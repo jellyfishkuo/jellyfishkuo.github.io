@@ -1584,7 +1584,7 @@
                     <ul class="howto">
                         <li><b>拖曳</b>積木到盤面，拖出盤面就收回</li>
                         <li><b>點一下</b>選取，再點或按 <kbd>R</kbd> 旋轉</li>
-                        <li>按 <kbd>F</kbd> 翻面，<b>滾輪</b>也能旋轉</li>
+                        <li>按 <kbd>F</kbd> 翻面；在積木上滾<b>滾輪</b>轉方向</li>
                     </ul>
                 </div>
 
@@ -2226,13 +2226,21 @@
         // 🎯 滾輪雙向旋轉控制
         // ==========================================
         document.addEventListener('wheel', (e) => {
-            const targetPiece = activeDragPiece || selectedPiece;
-            if (document.getElementById('play-view').classList.contains('hidden-view') || !targetPiece) return;
+            if (document.getElementById('play-view').classList.contains('hidden-view')) return;
             if (e.deltaY === 0) return;
-            // 只有游標在積木上（或正在拖曳）才轉；否則照常捲動頁面。
-            // 舊版只要有積木被選取，整頁滾輪都被拿去旋轉，頁面捲不動。
-            const overPiece = e.target.closest && e.target.closest('.piece-container') === targetPiece.el;
-            if (!activeDragPiece && !overPiece) return;
+            // 滾輪是拿來轉積木的，不要捲到頁面（使用者要求）：
+            // ① 拖曳中：轉手上那塊　② 游標在某塊積木上：轉那塊（沒選取就順便選起來）
+            // ③ 電腦版游標在三欄範圍內（說明卡、盤面、托盤）：有選取就轉選取的那塊；沒有也不捲頁面
+            // 手機排法（上下堆疊、頁面比較長）只有 ① ② 會擋，其他地方照常捲動。
+            const hovered = e.target.closest && e.target.closest('.piece-container');
+            const hoveredPiece = hovered ? pieces.find(p => p.el === hovered) : null;
+            const inWorkbench = !isMobileView && e.target.closest && e.target.closest('#play-view, .piece-container');
+            let targetPiece = activeDragPiece || hoveredPiece || (inWorkbench ? selectedPiece : null);
+            if (!targetPiece) {
+                if (inWorkbench) e.preventDefault();
+                return;
+            }
+            if (!activeDragPiece && targetPiece !== selectedPiece) select(targetPiece);
 
             e.preventDefault();
 
@@ -2241,7 +2249,7 @@
             setTimeout(() => { targetPiece._isRotating = false; }, 150);
 
             // 游標停在哪一格就繞那一格轉（拖曳中仍用重心，跟著游標走）
-            const hit = !activeDragPiece && e.target.closest('.p-block');
+            const hit = !activeDragPiece && hovered === targetPiece.el && e.target.closest('.p-block');
             const pivot = hit ? [...targetPiece.el.children].indexOf(hit) : null;
             if (e.deltaY > 0) {
                 targetPiece.rotate(pivot);        // 往下滾：順時針轉
