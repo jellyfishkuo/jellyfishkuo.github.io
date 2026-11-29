@@ -38,7 +38,7 @@ tools/                  產生頁面的原始檔與測試，見 tools/README.md
 
 | 頁面 | 重點 / 注意事項 |
 |---|---|
-| `games/pentomino.html` | 每日挑戰（拖曳）＋ 自由解答（求解器、可一鍵標出今天日期） |
+| `games/pentomino.html` | 每日挑戰（拖曳）＋ 自由解答（求解器、可一鍵標出今天日期）。電腦版（≥1024px）三欄：左 `.side-card`（說明、計時、按鈕、`.howto`）｜中盤面｜右 8×8 托盤（`solutionDesktop`，`.` 是空格）或「計算結果」卡；兩個模式三欄一樣寬，切換分頁盤面不動。手機（≤1023px）`.side-card` 是 `display: contents`、用 `order` 排成「表頭→盤面→按鈕」。斷點 JS `SIDE_BY_SIDE_MIN` 和 CSS 1023/1024 要一致 |
 | `games/game-set.html` | SET：單人、電腦對手、**多人連線（最多 6 人）**。房主權威制；WebRTC（PeerJS，自訂 iceServers 時要自己列 TURN）打不通 10 秒後改走 MQTT 備援（EMQX、HiveMQ）。暱稱、等待室、全員同意才重新開始、斷線同房號重回（同暱稱合併紀錄）、配對亮 0.8 秒＋上方縮圖提示、同一局鎖定牌面排法。 |
 | `games/1A2B.html`、`infinite-tictactoe.html`、`vertical-gomoku.html`、`coc-card.html` | 各有技術介紹頁 |
 | `games/bingo.html` | 賓果連線：每人 5×5 填 1～25（隨機排／自己排），輪流喊數字（每次 20 秒，超時系統用 `pickFor()` 代喊），先連成 5 條（房主可改 3 條）線的人贏、同時達標一起贏。跟電腦玩（1～3 隻，`BOT_NAMES`）或多人連線**最多 8 人**（`MAX_PLAYERS`；理由寫在 SET 技術介紹「為什麼最多 6 人」）。連線層照抄 SET（PeerJS＋MQTT 備援、hello／心跳／同名接回／房主重整恢復），topic `jellyfishkuo/bingo/v1/`、PeerJS 前綴 `jellyfish-bingo-room-`。權威端（電腦模式的自己、連線的房主）持有 `G`，每次變動 `publish()` 用 `viewFor(id)` 發給每人各自的畫面（看不到別人的格子，結束時才公開）；畫面一律只照 `V` 畫。中途加入的人觀戰到下一局；大家都離線時暫停。紀錄 localStorage `jfk-bingo-v1`（`games`、`wins`、`juice` 玩完 1 瓶贏 3 瓶、`best`）。測試 `tools/bingo/test_ai.py`、`test_online.py` |

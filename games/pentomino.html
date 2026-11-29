@@ -60,13 +60,12 @@
             --mono: 'Space Mono', ui-monospace, monospace;
 
             /* 兩個模式的棋盤都由這個變數推導，切換分頁時盤面尺寸完全一致 */
-            /* 桌機：格子依視窗高度縮放，讓盤面、旋轉／翻面鍵、托盤不用捲動就看得到
-               ① (100dvh - 345px) / 8：盤面上方的標題、分頁、表頭約 240px，下方到旋轉鍵約 90px（實測 8 格 + 335px）
-               ② (100dvh - 230px) / 10：托盤是 10 格高，上方約 150px、下方留 80px
-               ③ (100vw - 215px) / 20：三欄（托盤 6 格 ×2 + 盤面 8 格）加上框線、內距與捲軸要塞得進寬度，
-                  不然盤面會被擠偏，切換分頁時左右差幾 px
-               最大 50px，最小 30px */
-            --cell-size: max(30px, min(50px, (100dvh - 345px) / 8, (100dvh - 230px) / 10, (100vw - 215px) / 20));
+            /* 電腦版（≥1024px）是三欄：左邊說明與按鈕（--side-w）、中間盤面、右邊托盤（也是 8×8）。
+               ① (100dvh - 168px) / 8：盤面上方只有標題列和分頁（約 130px），下方留一點空，整個畫面不用捲動
+               ② (100vw - 側欄 - 120px) / 16：盤面＋托盤共 16 格，加上兩個欄距、框線、內距與捲軸
+               最大 72px，最小 34px */
+            --side-w: clamp(250px, 21vw, 300px);
+            --cell-size: max(34px, min(72px, (100dvh - 168px) / 8, (100vw - var(--side-w) - 120px) / 16));
             --board-pad: 8px;
             --board-frame: calc(var(--cell-size) * 8 + var(--board-pad) * 2);
         }
@@ -75,7 +74,7 @@
            ① 寬度：托盤在手機上是 10 格寬，10 × 9vw = 90vw 剛好塞得進畫面
            ② 高度：4.6dvh 讓棋盤隨畫面高度縮放，盡量讓棋盤與托盤同時看得到
            上限 44px 是為了平板不要過大 */
-        @media (max-width: 1190px) {
+        @media (max-width: 1023px) {
             :root {
                 --cell-size: min(9vw, 4.6dvh, 44px);
                 --board-pad: 6px;
@@ -86,10 +85,10 @@
            兩個模式看起來就不完全一樣（不支援 round() 的瀏覽器維持上面的寫法） */
         @supports (width: round(down, 10.5px, 1px)) {
             :root {
-                --cell-size: round(down, max(30px, min(50px, (100dvh - 345px) / 8, (100dvh - 230px) / 10, (100vw - 215px) / 20)), 1px);
+                --cell-size: round(down, max(34px, min(72px, (100dvh - 168px) / 8, (100vw - var(--side-w) - 120px) / 16)), 1px);
             }
 
-            @media (max-width: 1190px) {
+            @media (max-width: 1023px) {
                 :root {
                     --cell-size: round(down, min(9vw, 4.6dvh, 44px), 1px);
                 }
@@ -321,13 +320,13 @@
         }
 
         /* 桌機：托盤和左邊主面板的上緣對齊 */
-        @media (min-width: 1191px) {
+        @media (min-width: 1024px) {
             .right-tray {
                 justify-content: flex-start;
             }
         }
 
-        @media (max-width: 1190px) {
+        @media (max-width: 1023px) {
             .tray-panel {
                 padding: 8px;
                 border-radius: 14px;
@@ -456,7 +455,7 @@
             padding: 11px 8px;
         }
 
-        @media (max-width: 1190px) {
+        @media (max-width: 1023px) {
             .controls {
                 gap: 5px;
             }
@@ -502,7 +501,7 @@
             padding: 0;
         }
 
-        @media (max-width: 1190px) {
+        @media (max-width: 1023px) {
             .share-container {
                 height: 32px;
             }
@@ -526,7 +525,7 @@
             align-self: flex-start;
         }
 
-        @media (max-width: 1190px) {
+        @media (max-width: 1023px) {
             .tray-label {
                 align-self: center;
                 margin-bottom: 5px;
@@ -969,7 +968,7 @@
         }
         /* ── 手機版 play 模式的壓縮樣式 ──
            放在樣式表最後，確保能覆寫前面 .controls / .p-date / .tray-label 等基礎規則 */
-        @media (max-width: 1190px) {
+        @media (max-width: 1023px) {
             #play-view {
                 display: flex;
                 flex-direction: column;
@@ -1133,6 +1132,345 @@
             #tab-container { gap: 4px; }
             .tab-btn { padding: 9px 8px; white-space: nowrap; font-size: 0.82rem; }
         }
+        /* ══ 版面骨架 ══
+           .side-card 包著「表頭、按鈕、說明」：
+           手機（≤1023px）拆掉這層（display: contents），照「表頭 → 盤面 → 按鈕 → 結果」由上往下排，跟以前一樣；
+           電腦（≥1024px）它是左欄的一張卡片。.howto、.s-result-title 只在電腦版出現。 */
+        .p-panel,
+        .s-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-card {
+            display: contents;
+        }
+
+        .s-head { order: 0; }
+        #board-wrapper,
+        #s-board { order: 1; }
+        .controls,
+        .s-presets { order: 2; }
+        .s-controls { order: 3; }
+        .s-result { order: 4; }
+
+        .howto,
+        .s-result-title {
+            display: none;
+        }
+
+        /* ══ 電腦版（≥1024px）：三欄工作台 ══
+           左：說明、計時、按鈕　｜　中：盤面　｜　右：積木托盤（每日挑戰）／計算結果（自由解答）
+           三欄寬度兩個模式完全一樣，切換分頁時盤面不會動；盤面和托盤一樣大、上緣對齊。 */
+        @media (min-width: 1024px) {
+            :root {
+                /* 盤面外框：8 格 + 內距 + 1px 框線 ×2 */
+                --frame: calc(var(--cell-size) * 8 + var(--board-pad) * 2 + 2px);
+                --col-gap: 22px;
+                --wb-w: calc(var(--side-w) + var(--frame) * 2 + var(--col-gap) * 2);
+            }
+
+            body {
+                padding: 14px 16px 24px;
+            }
+
+            .page-head {
+                max-width: var(--wb-w);
+                margin-bottom: 12px;
+            }
+
+            #tab-container {
+                margin-bottom: 18px;
+            }
+
+            #play-view,
+            #solver-view {
+                display: grid;
+                grid-template-columns: var(--side-w) var(--frame) var(--frame);
+                column-gap: var(--col-gap);
+                justify-content: center;
+                align-items: start;
+                width: 100%;
+                max-width: none;
+                margin: 0;
+                padding: 0;
+            }
+
+            /* 外層包裝在電腦版拆掉，左欄卡片、盤面、托盤直接排進三欄 */
+            .left-spacer {
+                display: none;
+            }
+
+            .center-board,
+            .p-panel,
+            .s-panel,
+            .right-tray,
+            .tray-panel {
+                display: contents;
+            }
+
+            /* ── 左欄卡片：至少跟盤面一樣高，說明貼在最下面 ── */
+            .side-card {
+                grid-column: 1;
+                display: flex;
+                flex-direction: column;
+                align-self: stretch;
+                min-height: var(--frame);
+                padding: 18px;
+                background: linear-gradient(180deg, var(--panel-bg) 0%, var(--lt-0b0b14, #0b0b14) 100%);
+                border: 1px solid var(--line);
+                border-radius: 18px;
+                box-shadow: 0 18px 40px var(--lt-000000-45, rgba(0, 0, 0, 0.45));
+            }
+
+            /* 表頭：標題、說明各佔一整列；日期和計時並排，自由解答的障礙數佔滿一列 */
+            .s-head {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                align-items: center;
+                column-gap: 10px;
+                min-height: 0;
+                margin: 0 0 14px;
+                padding-bottom: 14px;
+                border-bottom: 1px dashed var(--line);
+                container-type: normal;
+            }
+
+            .s-head > div:first-child {
+                display: contents;
+            }
+
+            .s-head .s-title,
+            .s-head .s-sub,
+            .s-head .s-badge {
+                grid-column: 1 / -1;
+            }
+
+            /* 卡片裡照 HTML 的順序排（手機版的 order 只用在拆開的時候） */
+            .side-card > * {
+                order: 0;
+            }
+
+            .s-head .s-title {
+                font-size: 1.2rem;
+            }
+
+            .s-sub {
+                margin-top: 6px;
+                font-size: 0.82rem;
+            }
+
+            .p-hint,
+            .s-sub-more {
+                display: inline;
+            }
+
+            .p-date {
+                justify-self: start;
+                margin-top: 10px;
+                font-size: 0.9rem;
+                padding: 5px 9px;
+            }
+
+            /* 計時／障礙數：左邊標籤、右邊大數字 */
+            .s-head .s-badge {
+                display: flex;
+                flex-direction: row-reverse;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                min-width: 0;
+                margin-top: 10px;
+                padding: 5px 12px;
+                text-align: left;
+            }
+
+            .s-head .s-badge b {
+                font-size: 1.3rem;
+            }
+
+            .s-head .s-badge span {
+                margin-top: 0;
+                font-size: 0.72rem;
+                white-space: nowrap;
+            }
+
+            /* 每日挑戰：按鈕 2×2，進度提示在下面 */
+            .controls {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin: 0;
+                touch-action: manipulation;
+            }
+
+            .share-container {
+                height: 44px;
+                margin-top: 2px;
+            }
+
+            /* 自由解答：快速擺法、按鈕 */
+            .s-presets {
+                justify-content: flex-start;
+                margin: 0 0 14px;
+            }
+
+            .s-presets-label {
+                width: 100%;
+                margin-bottom: 2px;
+            }
+
+            /* 主要動作（開始計算／尋找下一個解／停止）佔一整列，字變長也不會折行把下面推開 */
+            .s-controls {
+                margin: 0;
+            }
+
+            #s-solveBtn,
+            #s-cancelBtn {
+                grid-column: 1 / -1;
+                white-space: nowrap;
+            }
+
+            #s-labelBtn {
+                grid-column: auto;
+            }
+
+            /* 操作說明：貼在左欄最下面 */
+            .howto {
+                display: block;
+                margin: auto 0 0;
+                padding: 12px 0 0;
+                list-style: none;
+                font-size: 0.78rem;
+                line-height: 1.55;
+                color: var(--muted);
+            }
+
+            .howto li {
+                position: relative;
+                padding-left: 14px;
+            }
+
+            .howto li + li {
+                margin-top: 6px;
+            }
+
+            .howto li::before {
+                content: '';
+                position: absolute;
+                left: 2px;
+                top: 0.62em;
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: var(--accent-cyan);
+            }
+
+            .howto b {
+                color: var(--lt-d4d4e6, #d4d4e6);
+            }
+
+            .howto kbd {
+                font-family: var(--mono);
+                font-size: 0.72rem;
+                padding: 0 5px;
+                border-radius: 4px;
+                border: 1px solid var(--line);
+                background: var(--panel-2);
+                color: var(--lt-d4d4e6, #d4d4e6);
+            }
+
+            /* ── 中欄：盤面 ── */
+            #board-wrapper,
+            #s-board {
+                grid-column: 2;
+                grid-row: 1;
+                margin: 0;
+            }
+
+            /* ── 右欄：托盤（跟盤面一樣大的 8×8 框） ── */
+            #tray-container {
+                grid-column: 3;
+                grid-row: 1;
+                box-sizing: content-box;
+                padding: var(--board-pad);
+            }
+
+            .tray-label {
+                display: none;
+            }
+
+            /* ── 右欄：計算結果（自由解答），跟左欄卡片一樣高 ── */
+            .s-result {
+                grid-column: 3;
+                grid-row: 1;
+                align-self: stretch;
+                display: flex;
+                flex-direction: column;
+                min-height: var(--frame);
+                padding: 20px;
+                background: linear-gradient(180deg, var(--panel-bg) 0%, var(--lt-0b0b14, #0b0b14) 100%);
+                border: 1px solid var(--line);
+                border-radius: 18px;
+                box-shadow: 0 18px 40px var(--lt-000000-45, rgba(0, 0, 0, 0.45));
+            }
+
+            .s-result-title {
+                display: block;
+                font-size: 1.2rem;
+                font-weight: 700;
+                letter-spacing: 1px;
+                padding-bottom: 14px;
+                border-bottom: 1px dashed var(--line);
+                color: var(--lt-f8fafc, #f8fafc);
+            }
+
+            #s-status {
+                text-align: left;
+                font-size: 1rem;
+                margin-top: 16px;
+            }
+
+            /* 還沒算：放一句提示，右欄不會空空的 */
+            #s-status:empty::before {
+                content: '放好 4 個障礙物，按左邊的「💡 開始計算」。\A找到的填法會直接畫在盤面上，可以一個一個翻。';
+                white-space: pre-line;
+                font-weight: 400;
+                font-size: 0.88rem;
+                color: var(--muted);
+            }
+
+            .s-nav {
+                margin-top: 18px;
+                padding-top: 16px;
+                flex-wrap: wrap;
+            }
+
+            .s-nav-info {
+                order: -1;
+                width: 100%;
+                text-align: center;
+                font-size: 0.95rem;
+                margin-bottom: 4px;
+            }
+
+            .s-nav-info b {
+                font-size: 1.4rem;
+            }
+
+            .s-nav .btn-style {
+                font-size: 0.85rem;
+                padding: 11px 6px;
+            }
+
+            .s-metrics {
+                margin-top: auto;
+                padding-top: 16px;
+                justify-content: flex-start;
+                gap: 8px 16px;
+                font-size: 0.78rem;
+            }
+        }
+
         /* 淺色（果汁龍樂園）：分頁鈕粗黑框、選中的是果汁橘 */
         [data-theme="light"] #tab-container { background: #fff; border: 2.5px solid #1d2b12; box-shadow: 3px 3px 0 #1d2b12; }
         [data-theme="light"] .tab-btn { color: #1d2b12; }
@@ -1183,6 +1521,18 @@
         [data-theme="light"] .btn-red { background: #fff; border: 1px solid #d93a2f; color: #c0291f; box-shadow: 2px 2px 0 #d93a2f; }
         [data-theme="light"] .btn-red:hover:not(:disabled),
         [data-theme="light"] .btn-red.confirming { background: #d93a2f; border-color: #1d2b12; color: #fff; box-shadow: 2px 2px 0 #1d2b12; }
+        /* 淺色的電腦版：左欄、計算結果也是白卡片粗黑框 */
+        @media (min-width: 1024px) {
+            [data-theme="light"] .side-card,
+            [data-theme="light"] .s-result { background: #fff; border: 2px solid #1d2b12; box-shadow: 5px 5px 0 #1d2b12; }
+            [data-theme="light"] .s-head,
+            [data-theme="light"] .s-result-title,
+            [data-theme="light"] .s-nav { border-color: #c9d6bb; }
+            [data-theme="light"] .s-result-title { color: #1d2b12; }
+            [data-theme="light"] .howto b { color: #1d2b12; }
+            [data-theme="light"] .howto kbd { background: #fff; border-color: #1d2b12; color: #1d2b12; }
+            [data-theme="light"] .howto li::before { background: #ffb02e; box-shadow: 0 0 0 1px #1d2b12; }
+        }
     </style>
     <link rel="stylesheet" href="../assets/theme.css">
 </head>
@@ -1205,32 +1555,41 @@
         <div class="left-spacer"></div>
         <div class="center-board">
             <div class="p-panel">
-                <div class="s-head">
-                    <div>
-                        <h2 class="s-title">📅 今天要留下的格子</h2>
-                        <p class="s-sub p-hint">用 12 塊骨牌填滿盤面，只留下發亮的 4 格</p>
-                        <span class="p-date" id="target-date">載入中...</span>
+                <!-- 左欄（電腦版是一張卡片；手機版拆開，照「表頭 → 盤面 → 按鈕」排，見 .side-card） -->
+                <div class="side-card">
+                    <div class="s-head">
+                        <div>
+                            <h2 class="s-title">📅 今天要留下的格子</h2>
+                            <p class="s-sub p-hint">用 12 塊骨牌填滿盤面，只留下發亮的 4 格</p>
+                            <span class="p-date" id="target-date">載入中...</span>
+                        </div>
+                        <div class="s-badge" id="timer-badge">
+                            <b id="timer">00:00</b>
+                            <span id="timer-label">計時</span>
+                        </div>
                     </div>
-                    <div class="s-badge" id="timer-badge">
-                        <b id="timer">00:00</b>
-                        <span id="timer-label">計時</span>
+
+                    <div class="controls">
+                        <button id="rotateBtn" class="btn-style btn-ghost" disabled>🔄 旋轉</button>
+                        <button id="flipBtn" class="btn-style btn-ghost" disabled>↔️ 翻面</button>
+                        <button id="toggleTextBtn" class="btn-style btn-ghost">👁️ 隱藏文字</button>
+                        <button id="resetBtn" class="btn-style btn-red">🧹 重排</button>
+                        <!-- 進度提示與戰績按鈕疊在同一格，過關時只切換 visibility，版面不會跳 -->
+                        <div class="share-container">
+                            <p class="p-status" id="p-status"><span class="p-progress" id="p-progress">0 / 12</span><span id="p-tip">把下方積木拖到盤面上</span></p>
+                            <button id="shareBtn" class="btn-style btn-green" style="visibility: hidden;">📸 產生戰績小卡</button>
+                        </div>
                     </div>
+                    <!-- 只有電腦版顯示（左欄下方的操作說明） -->
+                    <ul class="howto">
+                        <li><b>拖曳</b>積木到盤面，拖出盤面就收回</li>
+                        <li><b>點一下</b>選取，再點或按 <kbd>R</kbd> 旋轉</li>
+                        <li>按 <kbd>F</kbd> 翻面，<b>滾輪</b>也能旋轉</li>
+                    </ul>
                 </div>
 
                 <div id="board-wrapper">
                     <div id="board"></div>
-                </div>
-
-                <div class="controls">
-                    <button id="rotateBtn" class="btn-style btn-ghost" disabled>🔄 旋轉</button>
-                    <button id="flipBtn" class="btn-style btn-ghost" disabled>↔️ 翻面</button>
-                    <button id="toggleTextBtn" class="btn-style btn-ghost">👁️ 隱藏文字</button>
-                    <button id="resetBtn" class="btn-style btn-red">🧹 重排</button>
-                    <!-- 進度提示與戰績按鈕疊在同一格，過關時只切換 visibility，版面不會跳 -->
-                    <div class="share-container">
-                        <p class="p-status" id="p-status"><span class="p-progress" id="p-progress">0 / 12</span><span id="p-tip">把下方積木拖到盤面上</span></p>
-                        <button id="shareBtn" class="btn-style btn-green" style="visibility: hidden;">📸 產生戰績小卡</button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -1244,47 +1603,60 @@
 
     <div id="solver-view" class="hidden-view">
         <div class="s-panel">
-            <div class="s-head">
-                <div>
-                    <h2 class="s-title">🧩 自己出題</h2>
-                    <p class="s-sub">點格子放 4 個障礙物<span class="s-sub-more">，回溯演算法會逐一找出 12
-                            塊骨牌的所有填法</span></p>
+            <div class="side-card">
+                <div class="s-head">
+                    <div>
+                        <h2 class="s-title">🧩 自己出題</h2>
+                        <p class="s-sub">點格子放 4 個障礙物<span class="s-sub-more">，回溯演算法會逐一找出 12
+                                塊骨牌的所有填法</span></p>
+                    </div>
+                    <div class="s-badge" id="s-badge">
+                        <b id="s-count">0</b>
+                        <span>/ 4 障礙</span>
+                    </div>
                 </div>
-                <div class="s-badge" id="s-badge">
-                    <b id="s-count">0</b>
-                    <span>/ 4 障礙</span>
+
+                <!-- 快速擺法放在棋盤下方，讓棋盤上方只有表頭 ——
+                     這樣兩個模式的棋盤才會落在完全相同的位置，方便對照 -->
+                <div class="s-presets">
+                    <span class="s-presets-label">快速擺法</span>
+                    <button class="s-chip s-chip-today" id="s-preset-today">📅 今天</button>
+                    <button class="s-chip" id="s-preset-center">中央</button>
+                    <button class="s-chip" id="s-preset-corners">四角</button>
+                    <button class="s-chip" id="s-preset-diag">對角</button>
+                    <button class="s-chip" id="s-preset-random">🎲 隨機</button>
                 </div>
+
+                <div class="s-controls">
+                    <button id="s-solveBtn" class="btn-style btn-blue">💡 開始計算</button>
+                    <button id="s-cancelBtn" class="btn-style btn-red hidden-view">⏹ 停止計算</button>
+                    <button id="s-resetBtn" class="btn-style btn-red">🧹 重設網格</button>
+                    <button id="s-labelBtn" class="btn-style btn-ghost">🔤 顯示代號</button>
+                </div>
+
+                <!-- 只有電腦版顯示（左欄下方的操作說明） -->
+                <ul class="howto">
+                    <li><b>點格子</b>放障礙物，再點一次拿掉</li>
+                    <li><b>📅 今天</b>＝每日挑戰的題目</li>
+                    <li>按<b>開始計算</b>找出所有填法</li>
+                </ul>
             </div>
 
             <div id="s-board" role="grid" aria-label="8×8 求解盤面，點擊格子設定障礙物"></div>
 
-            <!-- 快速擺法放在棋盤下方，讓棋盤上方只有表頭 ——
-                 這樣兩個模式的棋盤才會落在完全相同的位置，方便對照 -->
-            <div class="s-presets">
-                <span class="s-presets-label">快速擺法</span>
-                <button class="s-chip s-chip-today" id="s-preset-today">📅 今天</button>
-                <button class="s-chip" id="s-preset-center">中央</button>
-                <button class="s-chip" id="s-preset-corners">四角</button>
-                <button class="s-chip" id="s-preset-diag">對角</button>
-                <button class="s-chip" id="s-preset-random">🎲 隨機</button>
+            <!-- 計算結果：手機在面板最下面，電腦版是右邊那一欄 -->
+            <div class="s-result">
+                <div class="s-result-title">📊 計算結果</div>
+                <div id="s-status" role="status" aria-live="polite"></div>
+
+                <div class="s-nav hidden-view" id="s-nav">
+                    <button id="s-prevBtn" class="btn-style btn-ghost">← 上一個</button>
+                    <span class="s-nav-info">第 <b id="s-solIndex">1</b> / <span id="s-solTotal">1</span> 個解</span>
+                    <button id="s-nextBtn" class="btn-style btn-ghost">下一個 →</button>
+                </div>
+
+                <div class="s-metrics" id="s-metrics"></div>
             </div>
-
-            <div class="s-controls">
-                <button id="s-solveBtn" class="btn-style btn-blue">💡 開始計算</button>
-                <button id="s-cancelBtn" class="btn-style btn-red hidden-view">⏹ 停止計算</button>
-                <button id="s-resetBtn" class="btn-style btn-red">🧹 重設網格</button>
-                <button id="s-labelBtn" class="btn-style btn-ghost">🔤 顯示代號</button>
-            </div>
-
-            <div id="s-status" role="status" aria-live="polite"></div>
-
-            <div class="s-nav hidden-view" id="s-nav">
-                <button id="s-prevBtn" class="btn-style btn-ghost">← 上一個</button>
-                <span class="s-nav-info">第 <b id="s-solIndex">1</b> / <span id="s-solTotal">1</span> 個解</span>
-                <button id="s-nextBtn" class="btn-style btn-ghost">下一個 →</button>
-            </div>
-
-            <div class="s-metrics" id="s-metrics"></div>
         </div>
     </div>
 
@@ -1399,7 +1771,8 @@
             return out;
         }
 
-        const solutionDesktop = ["UUXPPP", "UXXXPP", "UUXTTT", "YYYYTN", "IYWWTN", "IWWFNN", "IWFFNV", "IZZFFV", "IZLVVV", "ZZLLLL"];
+        // 電腦版托盤跟盤面一樣是 8×8（四個角空著，「.」= 空格），兩個框一樣大
+        const solutionDesktop = [".VVVZZN.", "TTTVLZNN", "ITFVLZZN", "ITFFLWWN", "IFFYLLWW", "IPYYUUXW", "IPPYUXXX", ".PPYUUX."];
         const solutionMobile = ["UUUYIIIIIZ", "UXUYYWWZZZ", "XXXYWWFZLL", "PXTYWFFFVL", "PPTTTNNFVL", "PPTNNNVVVL"];
 
         // 12 個色相平均分布、飽和度與亮度一致的柔和色，深色底上不刺眼、彼此又分得開
@@ -1428,11 +1801,9 @@
         let seconds = 0;
         let timerActive = false;
         let timerInt;
-        // 並排版面（棋盤在中央、托盤在右）需要的最小寬度：
-        // 面板 456px + 左右兩欄各 364px = 1184px。低於這個寬度就改成上下堆疊，
-        // 這樣兩個模式都是「面板置中」，切換分頁時棋盤的水平位置才會一致。
-        // CSS 的斷點（1190px）必須與這個值一致。
-        const SIDE_BY_SIDE_MIN = 1190;
+        // 電腦版三欄（說明｜盤面｜托盤）需要的最小寬度，低於這個寬度就改成上下堆疊。
+        // CSS 的斷點（1023px / 1024px）必須與這個值一致。
+        const SIDE_BY_SIDE_MIN = 1024;
         let isMobileView = window.innerWidth < SIDE_BY_SIDE_MIN;
         let activeDragPiece = null;
         let dragOffsetX = 0;
@@ -1456,7 +1827,7 @@
 
         function setupTrayAndPieces() {
             const tray = document.getElementById('tray-container');
-            const cols = isMobileView ? 10 : 6, rows = isMobileView ? 6 : 10;
+            const cols = isMobileView ? 10 : 8, rows = isMobileView ? 6 : 8;
             tray.style.width = `calc(var(--cell-size) * ${cols})`; tray.style.height = `calc(var(--cell-size) * ${rows})`;
 
             const matrix = isMobileView ? solutionMobile : solutionDesktop;
@@ -1464,6 +1835,7 @@
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
                     let char = matrix[r][c];
+                    if (char === '.') continue;
                     if (!extractedShapes[char]) extractedShapes[char] = { color: pieceColors[char], blocks: [] };
                     extractedShapes[char].blocks.push([r, c]);
                 }
@@ -1733,6 +2105,12 @@
 
             const bRect = board.getBoundingClientRect(), tRect = tray.getBoundingClientRect();
             const currentCellSize = board.querySelector('.cell').getBoundingClientRect().width;
+            // 托盤的內容區左上角（電腦版托盤有內距，跟盤面外框一樣）
+            const tcs = getComputedStyle(tray);
+            // （手機版托盤沒有內距，維持原本從外框左上角算）
+            const tPad = parseFloat(tcs.paddingLeft) || 0;
+            const tLeft = tRect.left + (tPad ? tray.clientLeft + tPad : 0);
+            const tTop = tRect.top + (tPad ? tray.clientTop + tPad : 0);
 
             pieces.forEach(p => {
                 if (p.isDragging) return;
@@ -1740,8 +2118,8 @@
                     p.x = bRect.left + window.scrollX + (p.gridPos.c * currentCellSize);
                     p.y = bRect.top + window.scrollY + (p.gridPos.r * currentCellSize);
                 } else {
-                    p.x = tRect.left + window.scrollX + (p.trayC * currentCellSize);
-                    p.y = tRect.top + window.scrollY + (p.trayR * currentCellSize);
+                    p.x = tLeft + window.scrollX + (p.trayC * currentCellSize);
+                    p.y = tTop + window.scrollY + (p.trayR * currentCellSize);
                 }
 
                 if (animate) {
