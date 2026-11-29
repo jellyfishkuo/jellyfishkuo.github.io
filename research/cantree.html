@@ -331,7 +331,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · INCREMENTAL MINING</div>
         <h1>CanTree 增量 FP-tree<small>商品順序事先定好，新交易來了直接插，不用重排</small></h1>
         <p class="intro">

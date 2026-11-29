@@ -114,7 +114,7 @@ def build(name):
     <div class="bg-glow-2"></div>
 
     <header>
-        <a href="../index.html" class="back-link"><span>←</span> RETURN TO PORTFOLIO</a>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
         <h1>{P['h1']}</h1>
         <div class="subtitle">{P['subtitle']}</div>
         <div class="meta-row">{chips}</div>

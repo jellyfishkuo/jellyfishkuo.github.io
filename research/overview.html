@@ -196,7 +196,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · OVERVIEW</div>
         <h1>Research 總覽<small>把所有研究 Demo 串起來的地圖：誰改良自誰、從哪裡開始看</small></h1>
         <p class="intro">

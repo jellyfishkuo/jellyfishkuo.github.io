@@ -296,7 +296,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · FREQUENT PATTERN MINING</div>
         <h1>Apriori 頻繁樣式探勘<small>從超商交易紀錄，找出大家常一起買的東西</small></h1>
         <p class="intro">

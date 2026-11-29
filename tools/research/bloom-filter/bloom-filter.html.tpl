@@ -350,7 +350,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · DATA STREAM MINING</div>
         <h1>Bloom Filter<small>只用 m 個位元回答「看過沒有」：說「一定沒看過」絕對準，說「可能看過」偶爾會錯</small></h1>
         <p class="intro">

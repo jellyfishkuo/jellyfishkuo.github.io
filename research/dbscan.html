@@ -282,7 +282,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · DENSITY-BASED CLUSTERING</div>
         <h1>DBSCAN 密度分群<small>鄰居夠多就長成一群：不用先說要分幾群，還會標出雜訊</small></h1>
         <p class="intro">

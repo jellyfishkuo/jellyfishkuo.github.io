@@ -391,7 +391,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · HIGH UTILITY OCCUPANCY · DATA STREAM</div>
         <h1>滑動視窗高效益佔有率樣式<small>HUOPS：交易一批一批進來，只看最近幾批，找「佔整筆消費比例高」的組合</small></h1>
         <p class="intro">

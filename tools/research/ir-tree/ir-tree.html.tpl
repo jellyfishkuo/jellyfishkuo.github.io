@@ -376,7 +376,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · SPATIAL KEYWORD QUERY</div>
         <h1>IR-tree 空間關鍵字查詢<small>R-tree 的每個節點掛一份倒排表，關鍵字湊不齊的框整個跳過</small></h1>
         <p class="intro">

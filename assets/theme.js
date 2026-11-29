@@ -112,25 +112,27 @@
     }
 
     /* 放切換鈕：頁面有 .jfk-switch-slot 就放那裡；不然放在「回首頁」連結同一列；都沒有就固定在右上角。
-       「回首頁」連結換成兩種主題各自的樣子（淺色是果汁龍貼紙）。 */
+       「回首頁」連結換成每頁都一樣的果汁龍按鈕。 */
     function mount() {
         if (document.querySelector('.theme-switch')) return;
         var sw = window.jfkTheme.makeSwitch();
         var slot = document.querySelector('.jfk-switch-slot');
         var back = document.querySelector('a.back, a.back-link');
         if (back) {
+            // 每一頁的「回首頁」都換成同一個樣子：果汁龍＋「回果汁龍首頁」（外觀在 theme.css 的 .jfk-back）
             var prefix = (back.getAttribute('href') || '').replace(/index\.html.*$/, '');
-            var dark = document.createElement('span');
-            dark.className = 'only-dark';
-            while (back.firstChild) dark.appendChild(back.firstChild);
+            while (back.firstChild) back.removeChild(back.firstChild);
             var img = document.createElement('img');
-            img.className = 'jfk-dragon only-light';
+            img.className = 'jfk-dragon';
             img.src = prefix + 'assets/dragon.svg';
             img.alt = '';
-            var light = document.createElement('span');
-            light.className = 'only-light';
-            light.textContent = back.getAttribute('data-light-label') || '回果汁龍首頁';
-            back.appendChild(dark); back.appendChild(img); back.appendChild(light);
+            var label = document.createElement('span');
+            label.className = 'jfk-back-label';
+            label.textContent = '回果汁龍首頁';
+            back.appendChild(img); back.appendChild(label);
+            back.classList.add('jfk-back');
+            back.removeAttribute('data-light-label');
+            back.setAttribute('title', '回到果汁龍的網站首頁');
             if (!slot) {
                 var bar = document.createElement('div');
                 bar.className = 'jfk-topbar';

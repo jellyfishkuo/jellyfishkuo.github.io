@@ -354,7 +354,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · INCREMENTAL MINING</div>
         <h1>增量探勘：FUP<small>資料一直進來，頻繁樣式怎麼更新才不用全部重算</small></h1>
         <p class="intro">

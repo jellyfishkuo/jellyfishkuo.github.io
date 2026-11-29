@@ -74,31 +74,14 @@ body {
 }
 
 header {
-    padding: 6rem 10vw 3rem;
+    padding: 1.5rem 10vw 3rem;
     position: relative;
 }
 
-.back-link {
-    font-family: 'Space Mono', monospace;
-    color: var(--accent2);
-    text-decoration: none;
-    font-size: 0.85rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 2.5rem;
-    transition: 0.3s;
-    padding: 8px 16px;
-    border: 1px solid var(--accent2);
-    border-radius: 100px;
-    background: var(--lt-06b6d4-5, rgba(6, 182, 212, 0.05));
-}
-
-.back-link:hover {
-    background: var(--lt-06b6d4-15, rgba(6, 182, 212, 0.15));
-    transform: translateX(-5px);
-    box-shadow: 0 0 15px var(--lt-06b6d4-30, rgba(6, 182, 212, 0.3));
-}
+/* 回首頁按鈕的外觀是全站共用的（assets/theme.css 的 .jfk-back），這裡只留位置 */
+.back-link { display: inline-flex; margin-bottom: 1rem; }
+header .jfk-topbar { margin-bottom: 4rem; }
+@media (max-width: 768px) { header .jfk-topbar { margin-bottom: 2.5rem; } }
 
 h1 {
     font-size: clamp(2.2rem, 6vw, 5rem);
@@ -504,7 +487,7 @@ strong {
     }
 
     header {
-        padding: 4rem 5vw 2rem;
+        padding: 1rem 5vw 2rem;
     }
 
     .sidebar {

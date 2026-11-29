@@ -370,7 +370,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · CLOSED &amp; MAXIMAL PATTERNS</div>
         <h1>封閉與最大頻繁樣式<small>頻繁樣式太多了，哪些才是真的需要記的？用 CHARM 直接找出來</small></h1>
         <p class="intro">

@@ -369,7 +369,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · UP-GROWTH HIGH-UTILITY MINING</div>
         <h1>UP-Growth 高效益樣式探勘<small>把交易壓成一棵樹，節點上記一個比 TWU 更緊的上界</small></h1>
         <p class="intro">

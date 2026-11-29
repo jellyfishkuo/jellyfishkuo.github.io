@@ -404,7 +404,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · UNCERTAIN STREAM MINING</div>
         <h1>不確定資料的滑動視窗探勘<small>SWUPA：每樣商品都有「存在機率」，交易一批一批進來，只看最近幾批</small></h1>
         <p class="intro">

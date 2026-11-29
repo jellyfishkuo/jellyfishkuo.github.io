@@ -375,7 +375,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · DATA STREAM MINING</div>
         <h1>Count-Min Sketch<small>不記商品名稱，只用 d × w 個格子數串流：只會多算，而且多算多少有機率保證</small></h1>
         <p class="intro">

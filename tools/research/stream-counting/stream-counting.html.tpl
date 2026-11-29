@@ -353,7 +353,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · DATA STREAM MINING</div>
         <h1>串流近似計數<small>Lossy Counting 與 Space-Saving：記憶體不夠記全部，數出來的次數還是有保證</small></h1>
         <p class="intro">

@@ -419,7 +419,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · DATA STREAM MINING</div>
         <h1>HyperLogLog<small>只用幾個位元組估計「有幾個不同的」：同一個人來幾次都只算一次，誤差大約 1.04/√m</small></h1>
         <p class="intro">

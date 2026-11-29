@@ -394,7 +394,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · PERIODIC-FREQUENT PATTERN</div>
         <h1>週期性頻繁樣式探勘<small>不只要常出現，還要出現得規律：PFP-tree</small></h1>
         <p class="intro">

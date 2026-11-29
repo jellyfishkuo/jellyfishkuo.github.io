@@ -69,7 +69,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 [data-theme="light"] .btn.btn-danger { background: var(--danger); color: #1d2b12; }
 [data-theme="light"] .reading-input { border: 2.5px solid #1d2b12; background: #fff; }
 .app-header { position: relative; }
-.app-header .jfk-switch-slot { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin-top: 6px; }
+/* 回首頁按鈕和深淺色切換鈕在最上面一排（theme.js 排的 .jfk-topbar） */
+.app > .jfk-topbar { padding-top: 16px; margin-bottom: 0; }
 
 * {
   box-sizing: border-box;

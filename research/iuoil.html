@@ -381,7 +381,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · PAPER · INCREMENTAL HIGH UTILITY OCCUPANCY</div>
         <h1>IUOIL 增量高效益佔有率樣式<small>每一格記住「同一筆交易的下一個商品在哪」，照著索引跳就能組出長樣式</small></h1>
         <p class="intro">

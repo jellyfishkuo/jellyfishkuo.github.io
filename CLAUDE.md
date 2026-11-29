@@ -15,7 +15,7 @@
 ```
 404.html                找不到頁面時 GitHub Pages 顯示的頁面（果汁龍迷路）；路徑一律 / 開頭；從首頁的連結猜使用者要找哪一頁
 index.html              首頁：開場 / 作品 / 研究 / 關於我（含技能）/ 競賽 / 聯絡；深色＝A 版面、淺色＝C「果汁龍樂園」版面
-assets/theme.js         深色／淺色切換（<head> 同步載入；localStorage `jfk-theme`，沒選過跟系統）；有 a.back 的頁面自動放切換鈕
+assets/theme.js         深色／淺色切換（<head> 同步載入；localStorage `jfk-theme`，沒選過跟系統）；有 a.back 的頁面自動放切換鈕。**左上角回首頁全站統一**：每頁放 `<a class="back" href="…index.html#projects">回果汁龍首頁</a>`（技術介紹頁是 `a.back-link`），theme.js 把內容換成果汁龍＋「回果汁龍首頁」並加 `.jfk-back`；外觀（高 36px，深色紫框膠囊、淺色白底黑框貼紙）只寫在 theme.css 的 `.jfk-back`，頁面自己只管位置。頁面沒有 `.jfk-switch-slot` 時，回首頁和切換鈕會排成最上面一排（`.jfk-topbar`）
 assets/theme.css        子頁共用的淺色樣式（後半段由 tools/theme/lightify.py 產生，不要手改）
 assets/dragon.svg       沒有底色的果汁龍（首頁開場、導覽列用）
 assets/dragon-hold.js   果汁龍手上拿的東西（蘋果汁／牛奶／可樂／檸檬汁／西瓜汁／珍奶／葡萄汁／芒果冰沙，寵物等級解鎖；黃金蘋果汁看禮物數）：`jfkDragonURL(id)` 畫出整隻龍、`jfkPetHold()` 讀寵物的 `hold`；寵物頁、首頁那隻、跑酷都用它。身體是 dragon.svg 的複本，改身體要兩邊一起改

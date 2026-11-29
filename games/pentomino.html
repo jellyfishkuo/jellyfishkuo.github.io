@@ -123,16 +123,22 @@
             display: none !important;
         }
 
-        /* 頁首：左邊回首頁、右邊技術介紹，標題置中 */
+        /* 頁首：左邊回首頁、右邊技術介紹，標題置中；手機放不下一排，標題換到第二排 */
         .page-head {
-            position: relative;
             width: 100%;
             max-width: 1200px;
-            display: flex;
-            justify-content: center;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
+            gap: 8px;
             margin-bottom: 10px;
             flex-shrink: 0;
+        }
+        .page-head .back { justify-self: start; }
+        .page-head .head-link.right { justify-self: end; }
+        @media (max-width: 640px) {
+            .page-head { grid-template-columns: 1fr auto; row-gap: 4px; }
+            .page-head h1 { grid-column: 1 / -1; grid-row: 2; }
         }
 
         h1 {
@@ -150,9 +156,6 @@
         }
 
         .head-link {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
             font-size: 0.75rem;
             color: var(--muted);
             text-decoration: none;
@@ -161,8 +164,6 @@
         }
 
         .head-link:hover { color: var(--accent-cyan); }
-        .head-link.left { left: 4px; }
-        .head-link.right { right: 4px; }
         #tab-container .jfk-switch-slot { align-self: center; }
 
         /* --- 模式切換標籤 (Tabs) --- */
@@ -1189,7 +1190,7 @@
 <body class="play-mode-locked">
 
     <header class="page-head">
-        <a class="head-link left" href="../index.html#projects">← <span class="long">回</span>首頁</a>
+        <a class="back" href="../index.html#projects">回果汁龍首頁</a>
         <h1>Pentomino 拼圖</h1>
         <a class="head-link right" href="pentomino-detail.html">技術<span class="long">介紹</span> →</a>
     </header>

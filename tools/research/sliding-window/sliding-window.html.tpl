@@ -423,7 +423,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · DATA STREAM MINING</div>
         <h1>滑動視窗頻繁樣式探勘<small>交易源源不絕地進來，只看最近 W 筆，每來一筆就即時更新</small></h1>
         <p class="intro">

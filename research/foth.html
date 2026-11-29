@@ -388,7 +388,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · PAPER · HIGH-UTILITY ITEMSET MINING</div>
         <h1>FOTH 不用 join 的高效益樣式探勘<small>讓每筆交易自己拆出子集合，取代 utility list 的合併</small></h1>
         <p class="intro">

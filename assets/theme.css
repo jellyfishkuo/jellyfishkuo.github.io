@@ -32,13 +32,35 @@
 
 /* 回首頁連結和切換鈕排在同一列 */
 .jfk-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1rem; }
-.jfk-topbar .back { margin-bottom: 0 !important; }
-.back .jfk-dragon { width: 26px; height: 22px; vertical-align: middle; }
+.jfk-topbar .back, .jfk-topbar .back-link { margin-bottom: 0 !important; }
+
+/* ── 回首頁：每一頁長得一樣 ──
+   theme.js 找到頁面上的 a.back／a.back-link，內容換成「果汁龍＋回果汁龍首頁」並加上 .jfk-back。
+   這裡只管外觀（大小、字、框、顏色），位置（position／margin）還是各頁自己排。
+   用 html a.jfk-back.jfk-back 提高權重，蓋掉各頁自己寫的 .back／.back-link 樣式。 */
+html a.jfk-back.jfk-back {
+    display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
+    width: auto; height: 36px; min-height: 0; padding: 0 14px 0 7px;
+    font: 900 0.875rem/1 'Noto Sans TC', -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap; flex: none;
+    color: #e8e8f2; background: #161626;   /* 不透明：放在淺底的頁面（例如 SET）也看得清楚 */
+    border: 1px solid rgba(124, 58, 237, 0.45); border-radius: 999px; box-shadow: none;
+    -webkit-text-fill-color: currentColor;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+html a.jfk-back.jfk-back:hover { color: #fff; background: #2a1d4a; border-color: #06b6d4; box-shadow: none; }
+html a.jfk-back.jfk-back:focus-visible { outline: 2px solid #06b6d4; outline-offset: 2px; }
+html a.jfk-back .jfk-dragon { display: block; flex: none; width: 26px; height: 22px; }
+html a.jfk-back .jfk-back-label { display: inline; }
+html[data-theme="light"] a.jfk-back.jfk-back {
+    color: #1d2b12; background: #fff; border: 2px solid #1d2b12; border-radius: 12px; box-shadow: 2px 2px 0 #1d2b12;
+}
+html[data-theme="light"] a.jfk-back.jfk-back:hover { color: #1d2b12; background: #ffb02e; }
+html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2b12; }
 .theme-switch.jfk-float { position: fixed; top: 10px; right: 10px; z-index: 900; }
 .jfk-switch-slot { display: inline-flex; vertical-align: middle; }
 /* 放在外框右上角（回首頁連結是絕對定位在左上角的頁面） */
 .jfk-switch-slot.corner { position: absolute; top: 1.1rem; right: 1rem; z-index: 5; }
-[data-theme="light"] .back-link.corner-back { padding: 3px 12px 3px 6px; min-height: 0; }
 
 /* ── 淺色：共用變數（研究 Demo、遊戲頁大多用這幾個名字） ── */
 :root[data-theme="light"] {
@@ -66,22 +88,6 @@
 [data-theme="light"] ::selection { background: #ffb02e; color: #1d2b12; -webkit-text-fill-color: #1d2b12; }
 [data-theme="light"] h1 { font-family: 'Noto Sans TC', -apple-system, 'PingFang TC', sans-serif; font-weight: 900; letter-spacing: 0; }
 [data-theme="light"] .kicker { color: #2b6b0e; font-weight: 700; }
-
-/* 回首頁：果汁龍貼紙 */
-[data-theme="light"] .back {
-    display: inline-flex; align-items: center; gap: 6px; color: #1d2b12;
-    font: 900 0.9rem 'Noto Sans TC', -apple-system, 'PingFang TC', sans-serif; letter-spacing: 0;
-    background: #fff; border: 2px solid #1d2b12; border-radius: 12px; padding: 3px 12px 3px 6px; box-shadow: 2px 2px 0 #1d2b12;
-}
-[data-theme="light"] .back-link {
-    display: inline-flex; align-items: center; gap: 6px; color: #1d2b12;
-    font: 900 0.9rem 'Noto Sans TC', -apple-system, 'PingFang TC', sans-serif; letter-spacing: 0;
-    background: #fff; border: 2px solid #1d2b12; border-radius: 12px; padding: 3px 12px 3px 6px; box-shadow: 2px 2px 0 #1d2b12;
-}
-[data-theme="light"] .back-link:hover { color: #1d2b12; background: #ffb02e; }
-.back-link .jfk-dragon { width: 26px; height: 22px; vertical-align: middle; }
-.jfk-topbar .back-link { margin-bottom: 0 !important; }
-[data-theme="light"] .back:hover { color: #1d2b12; background: #ffb02e; }
 
 /* 卡片：粗黑框＋硬陰影 */
 [data-theme="light"] .card { border: 2.5px solid #1d2b12; border-radius: 16px; box-shadow: 4px 4px 0 #1d2b12; }

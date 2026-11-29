@@ -391,7 +391,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · TOP-K HIGH-UTILITY ITEMSET MINING</div>
         <h1>Top-k 高效益樣式探勘<small>不用猜門檻，直接要前 k 名</small></h1>
         <p class="intro">

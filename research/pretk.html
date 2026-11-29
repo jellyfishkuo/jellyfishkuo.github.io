@@ -367,7 +367,7 @@
 
 <body>
     <div class="wrap">
-        <a class="back" href="../index.html#research">← RETURN TO PORTFOLIO</a>
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">RESEARCH DEMO · PAPER · INCREMENTAL TOP-K HIGH-UTILITY MINING</div>
         <h1>PreTK 增量資料庫的 Top-K<small>樹上多存幾名候補，新的一批夠小就不用重挖</small></h1>
         <p class="intro">

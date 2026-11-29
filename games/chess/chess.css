@@ -76,8 +76,10 @@ a { color: var(--c-accent2); }
     padding: 4px 8px; border-radius: 8px;
 }
 .cx-top .back:hover { color: var(--c-text); background: var(--c-btn); }
-.cx-top .back .short { display: none; }
-@media (max-width: 440px) { .cx-top .back .long { display: none; } .cx-top .back .short { display: inline; } .cx-top { gap: 8px; } }
+/* 回首頁按鈕的外觀是全站共用的（assets/theme.css 的 .jfk-back）；手機上讓標題縮一點 */
+@media (max-width: 440px) { .cx-top { gap: 8px; } .brand img { display: none; } }
+/* 手機窄螢幕放不下「Jellyfish Chess」整行：只留棋盤圖示 */
+@media (max-width: 400px) { .brand img { display: block; } .brand span { display: none; } }
 .brand { min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 8px; font-family: 'Syne', 'Noto Sans TC', sans-serif; font-weight: 800; font-size: clamp(1rem, 3.6vw, 1.25rem); letter-spacing: 0.01em; white-space: nowrap; margin-right: auto; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
 .brand span b { color: var(--c-accent); font-weight: 800; }
@@ -368,7 +370,6 @@ details.more[open] > summary { margin-bottom: 4px; }
     .player .clock { font-size: 0.9rem; padding: 2px 6px; min-width: 3.8em; }
     .brand { font-size: 0.95rem; }
     .brand img { width: 24px; height: 24px; }
-    .cx-top .back span.only-light { display: none !important; }   /* 淺色版只留果汁龍圖示，title 有寫「回到果汁龍的網站」 */
 }
 /* 被吃掉的子放在淺色小底上：黑棋在深色底上才看得清楚（深色主題） */
 .player .caps:has(img) { background: #d9cfbd; border-radius: 999px; padding: 1px 8px 1px 10px; }
