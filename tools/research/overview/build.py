@@ -221,6 +221,12 @@ NODES = [
          struct='HUOPS-List（節點記 sumUo、sumRuo，entry 照批次分組）、tempArray', fit='只在乎最近的資料，想找佔整筆消費比例高的組合',
          short='佔有率版的 utility list 搬上滑動視窗，舊批次整組刪。',
          frm=[('sw', 'solid', '一樣只看最近的視窗，改成一批一批進出')]),
+    dict(id='dhopm', name='DHOPM', sub='論文 2026', year='2026', page='dhopm', group='stream', x=C, y=720,
+         idea='佔有率（組合件數 ÷ 交易件數）再乘上衰減折扣 f^(最新 TID − 這筆 TID)，越舊的交易越輕；DHO-List 每批只掃新的、接上去後重算 DO；DUBO 上界帶著折扣剪枝',
+         scans='每批讀 1 次（舊交易不重掃）', cand='不會（DFS 合併 DHO-List）',
+         struct='DHO-List〈TID, 交易長度〉', fit='串流、要看最近的趨勢，又不想像滑動視窗那樣硬切',
+         short='舊交易慢慢打折，不是硬切掉。',
+         frm=[('cms', 'dash', '一樣是串流；舊資料不是丟掉，而是慢慢變輕')]),
     dict(id='swupa', name='SWUPA', sub='論文 2026', year='2026', page='uncertain-sw', group='stream', x=B, y=720,
          idea='每個商品一條 (TID, 機率) 串列（像 Eclat 的垂直格式加上機率），一批一批滑動視窗、從前面刪掉最舊的一批；合併前用 ExpSup×MaxEP 剪枝，合併中用 ppCLw 提早停',
          scans='單趟：每批進來、離開各處理一次', cand='不會（串列深度優先合併）',
@@ -295,7 +301,7 @@ ROUTES = [
     ]),
 ]
 ROUTE_EXTRA = {  # 路線走完可以接著看的
-    '串流與空間路線': ['bloom', 'hll', 'huops', 'swupa', 'skyline', 'irtree'],
+    '串流與空間路線': ['bloom', 'hll', 'huops', 'swupa', 'dhopm', 'skyline', 'irtree'],
     '入門路線': ['gsp', 'spade', 'gspan', 'pfp'],
     '高效益路線': ['foth', 'uspan', 'fup', 'cantree', 'ihup', 'pretk', 'iuoil'],
 }

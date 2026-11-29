@@ -202,7 +202,7 @@
         <p class="intro">
             這裡的 Demo 看起來主題很多，其實大部分都從同一個起點長出來：<b>Apriori</b> 的「不頻繁的組合，包含它的更大組合也一定不頻繁」。
             之後的方法有的換資料結構（樹、垂直格式、清單），有的換問題（看順序、看利潤、資料一直進來、資料有位置）。
-            下面的圖把 35 個演算法照「改良自／延伸自」連起來，點方框就能進那個 Demo；不知道從哪開始，就照<b>閱讀路線</b>走；
+            下面的圖把 36 個演算法照「改良自／延伸自」連起來，點方框就能進那個 Demo；不知道從哪開始，就照<b>閱讀路線</b>走；
             想一次比較，最下面有<b>比較表</b>。大部分 Demo 用的都是同一份 8 筆超商交易（☕🍞🥛🍙🥚🥔），換頁時可以直接對照數字。
         </p>
 
@@ -250,6 +250,7 @@
 <path class="e dash" data-s="bloom" data-t="cms" d="M580,652.0 L542,652.0" marker-end="url(#ar2)"><title>Bloom Filter → Count-Min Sketch：一樣把東西用好幾個雜湊撒進格子，只是格子改成計數</title></path>
 <path class="e dash" data-s="bloom" data-t="hll" d="M716,652.0 L748,652.0" marker-end="url(#ar2)"><title>Bloom Filter → HyperLogLog：一樣把東西雜湊進格子，改問「有幾個不同的」</title></path>
 <path class="e" data-s="sw" data-t="huops" d="M78,673.0 L78,697.0" marker-end="url(#ar)"><title>滑動視窗 → HUOPS 論文 2025：一樣只看最近的視窗，改成一批一批進出</title></path>
+<path class="e dash" data-s="cms" data-t="dhopm" d="M472,673.0 L472,697.0" marker-end="url(#ar2)"><title>Count-Min Sketch → DHOPM 論文 2026：一樣是串流；舊資料不是丟掉，而是慢慢變輕</title></path>
 <path class="e" data-s="sw" data-t="swupa" d="M146,652.0 C172,652.0 168,720.0 192,720.0" marker-end="url(#ar)"><title>滑動視窗 → SWUPA 論文 2026：一樣只看最近的資料，改成一批一批滑</title></path>
 <path class="e" data-s="rtree" data-t="irtree" d="M472,833.0 L472,861.0" marker-end="url(#ar)"><title>R-tree → IR-tree 關鍵字：R-tree 每個節點多掛一份倒排表</title></path>
 </g>
@@ -281,6 +282,7 @@
 <a class="node" href="bloom-filter.html" data-id="bloom" aria-label="Bloom Filter"><title>Bloom Filter：用很少的位元判斷「有沒有看過」，只會誤判成可能在。</title><rect x="580" y="631" width="136" height="42" rx="9" fill="#151527" stroke="#06b6d4"/><text x="648" y="653" class="nt">Bloom Filter</text><text x="648" y="668" class="ny">1970</text></a>
 <a class="node" href="hyperloglog.html" data-id="hll" aria-label="HyperLogLog"><title>HyperLogLog：幾百個位元組估計有幾個不同的，誤差約 1.04/√m。</title><rect x="750" y="631" width="136" height="42" rx="9" fill="#151527" stroke="#06b6d4"/><text x="818" y="653" class="nt">HyperLogLog</text><text x="818" y="668" class="ny">2007</text></a>
 <a class="node" href="sw-huop.html" data-id="huops" aria-label="HUOPS"><title>HUOPS：佔有率版的 utility list 搬上滑動視窗，舊批次整組刪。</title><rect x="10" y="699" width="136" height="42" rx="9" fill="#151527" stroke="#06b6d4"/><text x="78" y="721" class="nt">HUOPS 論文 2025</text><text x="78" y="736" class="ny">2025</text></a>
+<a class="node" href="dhopm.html" data-id="dhopm" aria-label="DHOPM"><title>DHOPM：舊交易慢慢打折，不是硬切掉。</title><rect x="404" y="699" width="136" height="42" rx="9" fill="#151527" stroke="#06b6d4"/><text x="472" y="721" class="nt">DHOPM 論文 2026</text><text x="472" y="736" class="ny">2026</text></a>
 <a class="node" href="uncertain-sw.html" data-id="swupa" aria-label="SWUPA"><title>SWUPA：不確定資料＋滑動視窗：期望支持度、兩種上界剪枝。</title><rect x="194" y="699" width="136" height="42" rx="9" fill="#151527" stroke="#06b6d4"/><text x="262" y="721" class="nt">SWUPA 論文 2026</text><text x="262" y="736" class="ny">2026</text></a>
 <a class="node" href="spatial.html" data-id="quad" aria-label="四元樹"><title>四元樹：把地圖依密度切格子，範圍查詢整塊跳過。</title><rect x="10" y="791" width="136" height="42" rx="9" fill="#151527" stroke="#60a5fa"/><text x="78" y="813" class="nt">四元樹</text><text x="78" y="828" class="ny">1974</text></a>
 <a class="node" href="spatial.html" data-id="coloc" aria-label="共位樣式"><title>共位樣式：頻繁樣式搬到地圖上：哪幾種店總是開在一起。</title><rect x="194" y="791" width="136" height="42" rx="9" fill="#151527" stroke="#60a5fa"/><text x="262" y="813" class="nt">共位樣式</text><text x="262" y="828" class="ny">2004</text></a>
@@ -330,6 +332,7 @@
 <li><a class="nm" href="bloom-filter.html">Bloom Filter</a><span class="yr">1970</span><p>用很少的位元判斷「有沒有看過」，只會誤判成可能在。</p></li>
 <li><a class="nm" href="hyperloglog.html">HyperLogLog</a><span class="yr">2007</span><p>幾百個位元組估計有幾個不同的，誤差約 1.04/√m。</p><div class="froms"><span class="from dash">借用 Bloom Filter</span></div></li>
 <li><a class="nm" href="sw-huop.html">HUOPS 論文 2025</a><span class="yr">2025</span><p>佔有率版的 utility list 搬上滑動視窗，舊批次整組刪。</p><div class="froms"><span class="from ">改良自 滑動視窗</span></div></li>
+<li><a class="nm" href="dhopm.html">DHOPM 論文 2026</a><span class="yr">2026</span><p>舊交易慢慢打折，不是硬切掉。</p><div class="froms"><span class="from dash">借用 Count-Min Sketch</span></div></li>
 <li><a class="nm" href="uncertain-sw.html">SWUPA 論文 2026</a><span class="yr">2026</span><p>不確定資料＋滑動視窗：期望支持度、兩種上界剪枝。</p><div class="froms"><span class="from ">改良自 滑動視窗</span></div></li>
 </ul></section>
 <section class="grp" style="--gc:#60a5fa"><h3>空間資料</h3><ul>
@@ -373,7 +376,7 @@
 <li><a class="nm" href="rtree.html">R-tree</a><p>依資料包框的索引，找最近的 k 家店。</p></li>
 <li><a class="nm" href="dbscan.html">DBSCAN</a><p>用密度把地圖上的點分群。</p></li>
 </ol>
-<p class="route-next">走完可以接著看：<a class="ex" href="bloom-filter.html">Bloom Filter</a>、<a class="ex" href="hyperloglog.html">HyperLogLog</a>、<a class="ex" href="sw-huop.html">HUOPS 論文 2025</a>、<a class="ex" href="uncertain-sw.html">SWUPA 論文 2026</a>、<a class="ex" href="skyline.html">Skyline BNL・SFS</a>、<a class="ex" href="ir-tree.html">IR-tree 關鍵字</a></p>
+<p class="route-next">走完可以接著看：<a class="ex" href="bloom-filter.html">Bloom Filter</a>、<a class="ex" href="hyperloglog.html">HyperLogLog</a>、<a class="ex" href="sw-huop.html">HUOPS 論文 2025</a>、<a class="ex" href="uncertain-sw.html">SWUPA 論文 2026</a>、<a class="ex" href="dhopm.html">DHOPM 論文 2026</a>、<a class="ex" href="skyline.html">Skyline BNL・SFS</a>、<a class="ex" href="ir-tree.html">IR-tree 關鍵字</a></p>
 </div>
         </div>
 
@@ -413,6 +416,7 @@
 <tr><th scope="row"><a class="nm" href="bloom-filter.html">Bloom Filter</a></th><td><span class="gtag" style="--gc:#06b6d4">資料串流</span></td><td>m 格位元、k 個雜湊；登錄時把 k 格設成 1，查詢時 k 格都是 1 才說「可能在」，有 0 就一定不在</td><td class="mono">單趟</td><td class="c-no">不會</td><td>m 格位元陣列、k 個雜湊函數</td><td>快速判斷「看過沒有」，可以接受偶爾誤判成「可能在」</td></tr>
 <tr><th scope="row"><a class="nm" href="hyperloglog.html">HyperLogLog</a></th><td><span class="gtag" style="--gc:#06b6d4">資料串流</span></td><td>雜湊成 32 位元，前 p 位選暫存器、剩下開頭幾個 0 記成 ρ，每格留最大值；用調和平均估計有幾個不同的，人少時改用 linear counting</td><td class="mono">單趟</td><td class="c-no">不會</td><td>m = 2^p 個小暫存器、一個雜湊函數</td><td>只要知道「有幾個不同的」，或要把各分店的結果合併</td></tr>
 <tr><th scope="row"><a class="nm" href="sw-huop.html">HUOPS 論文 2025</a></th><td><span class="gtag" style="--gc:#06b6d4">資料串流</span></td><td>樣式在出現的交易裡佔整筆效益的比例取平均（佔有率）；HUOPS-List 照批次分組，舊批次整組刪，要挖時照支持度重排、算剩餘佔有率，再用 UBUO1、UBUO2 剪枝（list 合併跟 HUI-Miner 同一套）</td><td class="mono">單趟（每批讀 1 次；挖時只讀 list）</td><td class="c-no">不會（list 合併）</td><td>HUOPS-List（節點記 sumUo、sumRuo，entry 照批次分組）、tempArray</td><td>只在乎最近的資料，想找佔整筆消費比例高的組合</td></tr>
+<tr><th scope="row"><a class="nm" href="dhopm.html">DHOPM 論文 2026</a></th><td><span class="gtag" style="--gc:#06b6d4">資料串流</span></td><td>佔有率（組合件數 ÷ 交易件數）再乘上衰減折扣 f^(最新 TID − 這筆 TID)，越舊的交易越輕；DHO-List 每批只掃新的、接上去後重算 DO；DUBO 上界帶著折扣剪枝</td><td class="mono">每批讀 1 次（舊交易不重掃）</td><td class="c-no">不會（DFS 合併 DHO-List）</td><td>DHO-List〈TID, 交易長度〉</td><td>串流、要看最近的趨勢，又不想像滑動視窗那樣硬切</td></tr>
 <tr><th scope="row"><a class="nm" href="uncertain-sw.html">SWUPA 論文 2026</a></th><td><span class="gtag" style="--gc:#06b6d4">資料串流</span></td><td>每個商品一條 (TID, 機率) 串列（像 Eclat 的垂直格式加上機率），一批一批滑動視窗、從前面刪掉最舊的一批；合併前用 ExpSup×MaxEP 剪枝，合併中用 ppCLw 提早停</td><td class="mono">單趟：每批進來、離開各處理一次</td><td class="c-no">不會（串列深度優先合併）</td><td>SWUPA-List（TID、機率、ExpSup、MaxEP）</td><td>資料帶信心值或機率（感測器、辨識），只想看最近的趨勢</td></tr>
 <tr><th scope="row"><a class="nm" href="spatial.html">四元樹</a></th><td><span class="gtag" style="--gc:#60a5fa">空間資料</span></td><td>依空間從中線切成四塊，點多的地方切細，範圍查詢時整塊跳過不相干的格子</td><td class="mono">—（不是交易資料；建樹時每個點插入一次）</td><td class="c-na">—</td><td>四元樹</td><td>點分布不平均、要做範圍查詢</td></tr>
 <tr><th scope="row"><a class="nm" href="spatial.html">共位樣式</a></th><td><span class="gtag" style="--gc:#60a5fa">空間資料</span></td><td>用「距離 ≤ r」取代交易，算參與指數 PI，照 Apriori 一層一層剪</td><td class="mono">—（每一層找一次列實例）</td><td class="c-yes">會（跟 Apriori 一樣合併＋剪枝）</td><td>鄰近關係、列實例</td><td>想知道哪幾種店總是開在彼此附近</td></tr>
@@ -455,7 +459,7 @@
 
     <script>
         // 圖上每條箭頭 [來源, 目標]，由 build.py 產生
-        const EDGES = [["apriori", "fp"], ["apriori", "eclat"], ["eclat", "charm"], ["apriori", "rules"], ["apriori", "gsp"], ["fp", "prefixspan"], ["eclat", "spade"], ["prefixspan", "gspan"], ["apriori", "twophase"], ["twophase", "upgrowth"], ["fp", "upgrowth"], ["upgrowth", "huiminer"], ["huiminer", "efim"], ["huiminer", "topk"], ["apriori", "fup"], ["fp", "cantree"], ["fp", "pfp"], ["prefixspan", "uspan"], ["huiminer", "uspan"], ["cantree", "ihup"], ["huiminer", "iuoil"], ["ihup", "pretk"], ["huiminer", "foth"], ["bloom", "cms"], ["bloom", "hll"], ["sw", "huops"], ["sw", "swupa"], ["rtree", "irtree"]];
+        const EDGES = [["apriori", "fp"], ["apriori", "eclat"], ["eclat", "charm"], ["apriori", "rules"], ["apriori", "gsp"], ["fp", "prefixspan"], ["eclat", "spade"], ["prefixspan", "gspan"], ["apriori", "twophase"], ["twophase", "upgrowth"], ["fp", "upgrowth"], ["upgrowth", "huiminer"], ["huiminer", "efim"], ["huiminer", "topk"], ["apriori", "fup"], ["fp", "cantree"], ["fp", "pfp"], ["prefixspan", "uspan"], ["huiminer", "uspan"], ["cantree", "ihup"], ["huiminer", "iuoil"], ["ihup", "pretk"], ["huiminer", "foth"], ["bloom", "cms"], ["bloom", "hll"], ["sw", "huops"], ["cms", "dhopm"], ["sw", "swupa"], ["rtree", "irtree"]];
 
         (function setupGraphFocus() {
             const svg = document.querySelector('svg.graph');
