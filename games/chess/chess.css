@@ -102,6 +102,7 @@ a { color: var(--c-accent2); }
     .cx-nav a { padding: 5px 6px; font-size: 0.82rem; flex: 1 1 0; min-width: 0; }
     .cx-nav a small { font-size: 0.56rem; }
 }
+@media (max-width: 360px) { .cx-nav a small { display: none; } }   /* 7 個分頁，很窄的手機只留中文 */
 
 /* ── 主畫面：棋盤是主角 ── */
 .cx-main {

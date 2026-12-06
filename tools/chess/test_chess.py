@@ -818,8 +818,100 @@ def t_new(b):
     check('沒有 JS 錯誤', not pg.errors, '; '.join(pg.errors[:2]))
     pg.context.close()
 
+INS_LICHESS = """[Event "Rated Blitz game"]
+[Site "https://lichess.org/aaaa0001"]
+[Date "2026.12.01"]
+[White "Juicer"]
+[Black "bob"]
+[Result "1-0"]
+[UTCDate "2026.12.01"]
+[UTCTime "10:00:00"]
+[TimeControl "180+0"]
+[Opening "Scholar's Mate"]
+[Termination "Normal"]
+
+1. e4 { [%clk 0:03:00] } 1... e5 { [%clk 0:03:00] } 2. Bc4 { [%clk 0:02:58] } 2... Nc6 { [%clk 0:02:57] } 3. Qh5 { [%clk 0:02:55] } 3... Nf6 { [%clk 0:02:50] } 4. Qxf7# { [%clk 0:02:49] } 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/aaaa0002"]
+[Date "2026.12.02"]
+[White "bob"]
+[Black "juicer"]
+[Result "1-0"]
+[UTCDate "2026.12.02"]
+[UTCTime "10:00:00"]
+[TimeControl "180+0"]
+[Termination "Time forfeit"]
+
+1. e4 { [%clk 0:03:00] } 1... e5 { [%clk 0:03:00] } 2. Nf3 { [%clk 0:02:58] } 2... Qh4 { [%clk 0:00:09] } 3. Nxh4 { [%clk 0:02:57] } 3... d6 { [%clk 0:00:05] } 1-0
+"""
+
+INS_CC_ARCH = {"archives": ["https://api.chess.com/pub/player/juicer/games/2026/12"]}
+INS_CC_MONTH = {"games": [
+    {"rules": "chess", "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.03\"]\n[White \"Juicer\"]\n[Black \"carol\"]\n[Result \"0-1\"]\n[TimeControl \"600\"]\n[ECOUrl \"https://www.chess.com/openings/Kings-Pawn-Opening-2.Qh5\"]\n[Termination \"carol won by resignation\"]\n[Link \"https://www.chess.com/game/live/999\"]\n\n1. e4 e5 2. Qh5 Nc6 3. Qxe5+ Nxe5 0-1"},
+    {"rules": "chess960", "pgn": "[Event \"x\"]\n\n1. e4 e5 *"},
+]}
+
+
+def t_insights(browser):
+    print('棋譜健檢')
+    pg = new_page(browser, mobile=True)
+    pg.route('https://lichess.org/api/games/user/**', lambda r: r.fulfill(status=200, body=INS_LICHESS, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/x-chess-pgn'}))
+    pg.route('https://lichess.org/api/games/user/nobody*', lambda r: r.fulfill(status=404, body='', headers={'Access-Control-Allow-Origin': '*'}))
+    pg.route('https://api.chess.com/pub/player/juicer/games/archives', lambda r: r.fulfill(status=200, json=INS_CC_ARCH, headers={'Access-Control-Allow-Origin': '*'}))
+    pg.route('https://api.chess.com/pub/player/juicer/games/2026/12', lambda r: r.fulfill(status=200, json=INS_CC_MONTH, headers={'Access-Control-Allow-Origin': '*'}))
+    open_chess(pg, 'insights')
+    pg.select_option('#ins-depth', '8')
+    pg.fill('#ins-li-name', 'nobody')
+    pg.click('#ins-li-go')
+    pg.wait_for_function("document.getElementById('ins-status').textContent.includes('找不到')", timeout=5000)
+    check('帳號不存在時說找不到', True)
+    pg.fill('#ins-li-name', 'Juicer')
+    pg.click('#ins-li-go')
+    pg.wait_for_function("document.getElementById('ins-status').textContent.includes('新增 2 盤')", timeout=5000)
+    check('從 Lichess 抓到 2 盤', pg.locator('#ins-games .item').count() == 2, pg.inner_text('#ins-status'))
+    pg.wait_for_function("document.getElementById('ins-count').textContent.includes('分析好 2 盤')", timeout=90000)
+    check('自動開始分析並分析完', True, pg.inner_text('#ins-count'))
+    pg.click('button[data-k="chesscom"]')
+    pg.fill('#ins-cc-name', 'Juicer')
+    pg.click('#ins-cc-go')
+    pg.wait_for_function("document.getElementById('ins-status').textContent.includes('新增 1 盤')", timeout=5000)
+    check('從 Chess.com 抓到 1 盤（略過 Chess960）', pg.locator('#ins-games .item').count() == 3, pg.inner_text('#ins-status'))
+    pg.wait_for_function("document.getElementById('ins-count').textContent.includes('分析好 3 盤')", timeout=90000)
+    rep = pg.inner_text('#ins-report')
+    check('報告有戰績', '1 勝' in pg.inner_text('#ins-overview') and '2 負' in pg.inner_text('#ins-overview'), pg.inner_text('#ins-overview').replace('\n', ' '))
+    check('輸棋原因有超時和認輸', '超時' in pg.inner_text('#ins-ends') and '認輸' in pg.inner_text('#ins-ends'), pg.inner_text('#ins-ends').replace('\n', ' '))
+    check('失誤類型認出掉子', '掉子' in pg.inner_text('#ins-motifs'), pg.inner_text('#ins-motifs').replace('\n', ' ')[:120])
+    check('最痛的幾步列出 Qxe5+ 或 Qh4', 'Qxe5+' in pg.inner_text('#ins-worst') or 'Qh4' in pg.inner_text('#ins-worst'), pg.inner_text('#ins-worst').replace('\n', ' ')[:120])
+    check('有改善建議', pg.locator('#ins-advice .item').count() >= 1, pg.inner_text('#ins-advice').replace('\n', ' ')[:160])
+    check('手機 375px 沒有被撐寬', pg.evaluate('document.documentElement.scrollWidth') <= 375, str(pg.evaluate('document.documentElement.scrollWidth')))
+    pg.screenshot(path=os.path.join(SHOTS, 'insights-mobile.png'), full_page=True)
+    # 貼 PGN：沒填名字時猜出你是誰
+    pg.click('button[data-k="pgn"]')
+    pg.fill('#ins-me', '')
+    pg.fill('#ins-pgn', '[White "zed"]\n[Black "amy"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1\n\n[White "amy"]\n[Black "kim"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 e6 1/2-1/2\n')
+    pg.click('#ins-pgn-go')
+    pg.wait_for_function("document.getElementById('ins-status').textContent.includes('新增 2 盤')", timeout=5000)
+    check('貼 PGN 自動猜出名字', '「amy」' in pg.inner_text('#ins-status'), pg.inner_text('#ins-status'))
+    # 從最痛的一步跳到分析頁，帶著已經算好的評估
+    pg.wait_for_function("document.getElementById('ins-count').textContent.includes('分析好 5 盤')", timeout=90000)
+    pg.locator('#ins-worst .item button').first.click()
+    pg.wait_for_function("window.jfkChess.route === 'analysis'")
+    pg.wait_for_timeout(500)
+    check('看這步：分析頁直接用存好的評估', '已載入' in pg.inner_text('#an-progress') or pg.locator('#an-moves .tag').count() > 0, pg.inner_text('#an-progress'))
+    # 重新整理後資料還在
+    open_chess(pg, 'insights')
+    pg.reload(); pg.wait_for_function("window.jfkChess && window.jfkChess.route === 'insights'")
+    pg.wait_for_selector('#ins-games .item')
+    check('重新整理後匯入的對局還在', pg.locator('#ins-games .item').count() == 5)
+    open_chess(pg, 'my')
+    check('「我的」有健檢入口', pg.is_visible('#my-insights'))
+    check('沒有 JS 錯誤', not pg.errors, '; '.join(pg.errors[:2]))
+    pg.context.close()
+
+
 GROUPS = {'home': t_home, 'board': t_board, 'rules': t_rules, 'ai': t_ai, 'pgn': t_pgn, 'analysis': t_analysis,
-          'tactics': t_tactics, 'openings': t_openings, 'storage': t_storage, 'mobile': t_mobile, 'subpath': t_subpath, 'offline': t_offline, 'new': t_new}
+          'tactics': t_tactics, 'openings': t_openings, 'storage': t_storage, 'mobile': t_mobile, 'subpath': t_subpath, 'offline': t_offline, 'new': t_new, 'insights': t_insights}
 
 if __name__ == '__main__':
     want = sys.argv[1:] or list(GROUPS)

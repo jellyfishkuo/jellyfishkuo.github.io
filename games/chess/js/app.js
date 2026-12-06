@@ -11,8 +11,9 @@ import tactics from './tactics.js';
 import openings from './openings.js';
 import endgames from './endgames.js';
 import my from './my.js';
+import insights from './insights.js';
 
-const MODULES = { play, tactics, analysis, openings, endgames, my };
+const MODULES = { play, tactics, analysis, openings, endgames, insights, my };
 const $ = s => document.querySelector(s);
 
 export const app = {

@@ -513,7 +513,7 @@ export default {
       if (params.analysisId) {
         const r = await db.get('analyses', params.analysisId);
         if (r) { ta.value = r.pgn; load(r.pgn, { id: r.id, evals: r.evals, vars: r.vars }); }
-      } else if (params.pgn) { ta.value = params.pgn; try { load(params.pgn); } catch (e) { app.toast('PGN 讀不懂：' + e.message); } }
+      } else if (params.pgn) { ta.value = params.pgn; try { load(params.pgn, { evals: params.evals ? params.evals.map(e => e && { ...e }) : null }); } catch (e) { app.toast('PGN 讀不懂：' + e.message); } }
       else if (!S.g) { ta.value = SAMPLE; load(SAMPLE); }
       else ta.value = S.g.pgn();
       if (S.g && params.ply !== undefined) S.ply = params.ply;

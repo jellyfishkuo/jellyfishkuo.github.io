@@ -33,6 +33,12 @@ async function render() {
       el('div', { class: 'stat' }, el('b', {}, attempts.filter(a => a.kind === 'endgame' && a.ok).length), el('span', {}, '殘局練習成功次數')),
     )));
 
+  // ── 外部對局健檢的入口 ──
+  root.append(el('div', { class: 'card' },
+    el('div', { class: 'row spread' },
+      el('div', { style: 'min-width:0;flex:1 1 200px' }, el('h2', { style: 'margin:0 0 4px' }, '棋譜健檢'), el('p', { class: 'small muted', style: 'margin:0' }, '把在 Lichess、Chess.com 或其他地方下的棋匯入，看你都輸在哪、怎麼改善。')),
+      el('button', { type: 'button', class: 'btn primary', id: 'my-insights', onclick: () => app.go('insights') }, '匯入對局 →'))));
+
   // ── 對局 ──
   const gl = el('div', { class: 'list', id: 'my-games' });
   if (!games.length) gl.append(el('p', { class: 'small muted' }, '還沒有對局。去「對弈」跟電腦下一盤吧！'));
