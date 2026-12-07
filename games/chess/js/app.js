@@ -12,8 +12,9 @@ import openings from './openings.js';
 import endgames from './endgames.js';
 import my from './my.js';
 import insights from './insights.js';
+import drill from './drill.js';
 
-const MODULES = { play, tactics, analysis, openings, endgames, insights, my };
+const MODULES = { play, tactics, analysis, openings, endgames, insights, drill, my };
 const $ = s => document.querySelector(s);
 
 export const app = {
@@ -43,7 +44,7 @@ export const app = {
     this.route = route;
     const params = this.pending || {}; this.pending = null;
     for (const a of document.querySelectorAll('.cx-nav a')) {
-      if (a.dataset.route === route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.route === route || (route === 'drill' && a.dataset.route === 'insights')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     this.panel.innerHTML = ''; this.tools.innerHTML = ''; this.wide.innerHTML = ''; this.wide.hidden = true;
     this.main.classList.remove('sticky-panel');

@@ -387,3 +387,25 @@ details.more[open] > summary { margin-bottom: 4px; }
 .eco.off { visibility: hidden; }
 .wdl-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--c-line); min-width: 60px; }
 .wdl-bar .w { background: #16a34a; } .wdl-bar .d { background: #94a3b8; } .wdl-bar .l { background: #dc2626; }
+
+/* ── 健檢：診斷、雷達、關鍵一步 ── */
+.diag { border-color: color-mix(in srgb, var(--c-bad) 45%, var(--c-line)); }
+.diag-head { font-size: 1.15rem; font-weight: 900; margin: 0; line-height: 1.5; }
+.diag-head b { font-size: 1.35rem; }
+.stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; border: var(--c-border); }
+.stack > span { min-width: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 0.78rem; color: var(--c-muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.stat .vs { font-size: 0.8rem; color: var(--c-muted); font-weight: 400; }
+.btn.big { padding: 12px 16px; font-size: 1rem; }
+.radar { display: block; width: 100%; max-width: 380px; margin: 0 auto; }
+.radar text { font-family: inherit; }
+.plan-no { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--c-accent); color: #1a1206; font-size: 0.85rem; margin-right: 6px; }
+[data-theme="light"] .plan-no { color: #fff; }
+.key-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.key-card { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; padding: 8px; border-radius: 10px; border: var(--c-border); background: var(--c-bg2); min-width: 0; }
+.mini-board { display: block; width: 100%; height: auto; border-radius: 4px; }
+.key-txt { min-width: 0; }
+.key-txt > b { display: block; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-curve { display: block; width: 100%; height: 34px; margin-top: 4px; border-radius: 4px; background: var(--c-panel2); }
+.trend { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }

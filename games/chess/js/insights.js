@@ -4,7 +4,8 @@ import { Chess } from '../vendor/chessjs/chess.js';
 import { db, prefs, setPref } from './store.js';
 import { el } from './ui.js';
 import { gameLine, evaluateGame } from './review.js';
-import { splitPgn, parseGame, outcomeOf, guessName, gameReport, aggregate, advise, TC_NAME, END_NAME, PHASE_NAME, MOTIF, openingFamily } from './insights-core.js';
+import { splitPgn, parseGame, outcomeOf, guessName, gameReport, aggregate, advise, lossBreakdown, skills, verdict, TC_NAME, END_NAME, PHASE_NAME, MOTIF, openingFamily } from './insights-core.js';
+import { miniBoard, radar, winCurve, trend } from './mini.js';
 
 let app, ui = {};
 const S = { recs: [], reports: new Map(), running: false, tok: 0, src: 'lichess', fTc: 'all', fColor: 'all', cur: null, lock: null };
@@ -215,24 +216,91 @@ function renderReport() {
   const A = aggregate(recs, reports);
   if (!A.games) { box.append(el('div', { class: 'card' }, el('p', { class: 'small muted' }, '這個篩選條件下沒有對局。'))); return; }
 
-  // 總覽
-  box.append(el('div', { class: 'card' },
-    el('div', { class: 'stats', id: 'ins-overview' },
-      el('div', { class: 'stat' }, el('b', { class: 'wdl' }, el('span', { class: 'w' }, `${A.w} 勝`), ' ', el('span', { class: 'd' }, `${A.d} 和`), ' ', el('span', { class: 'l' }, `${A.l} 負`)), el('span', {}, `${A.games} 盤・得分 ${pct((A.w + A.d / 2) / A.games)}`)),
-      el('div', { class: 'stat' }, el('b', {}, A.acc === null ? '—' : Math.round(A.acc) + '%'), el('span', {}, `平均準確度（${A.analysed} 盤分析過）`)),
-      el('div', { class: 'stat' }, el('b', {}, A.analysed ? (A.counts.blunder / A.analysed).toFixed(1) : '—'), el('span', {}, '每盤大錯 ??')),
-      el('div', { class: 'stat' }, el('b', {}, A.analysed ? (A.counts.mistake / A.analysed).toFixed(1) : '—'), el('span', {}, '每盤錯誤 ?'))),
-    A.analysed < 5 ? el('p', { class: 'small muted', style: 'margin-top:8px' }, `目前只分析了 ${A.analysed} 盤，結論還不太準；分析 10 盤以上會比較可靠。`) : null));
-
-  // 最需要改善
   const tips = advise(A).slice(0, 5);
+  const V = verdict(A);
+  const lb = lossBreakdown(A);
+  const drillN = A.errors.filter(e => e.bestUci).length;
+  const COLORS = { hanging: '#ef4444', allowMate: '#b91c1c', missedMate: '#f97316', missedTactic: '#f59e0b', punish: '#eab308', positional: '#a855f7', small: '#94a3b8' };
+
+  // ── 診斷：一眼看出最大的問題 ──
+  const vc = el('div', { class: 'card diag', id: 'ins-verdict' });
+  vc.append(el('h2', {}, '🩺 診斷結果 ', el('small', {}, `${A.games} 盤・分析 ${A.analysed} 盤`)));
+  if (V && V.drift) {
+    vc.append(el('p', { class: 'diag-head' }, '你最常輸在：', el('b', { style: 'color:#f59e0b' }, '一點一點被拉開')),
+      el('p', { class: 'small', style: 'margin:2px 0 10px;line-height:1.6' }, `你流失的勝率有 ${pct(V.drift.share)} 來自「小失誤累積」：沒有一步是大錯，但很多步都不是好棋，對手就慢慢領先。` + (V.top ? `大錯裡最傷的是「${V.top.name}」（${pct(V.top.share)}）。` : '') + '這種情況要練的是「每步都想清楚計畫」：先看對手想幹嘛，再找能改善最差那個子的走法。'));
+  } else if (V && V.top) {
+    vc.append(el('p', { class: 'diag-head' }, '你最常輸在：', el('b', { style: `color:${COLORS[V.top.key]}` }, V.top.name)),
+      el('p', { class: 'small', style: 'margin:2px 0 10px;line-height:1.6' }, `你在棋盤上流失的勝率，有 ${pct(V.top.share)} 是因為「${V.top.name}」：${MOTIF[V.top.key].desc}。`));
+  } else if (A.analysed) vc.append(el('p', { class: 'diag-head' }, '分析過的對局沒有大錯，表現很穩！'));
+  else vc.append(el('p', { class: 'small muted' }, '分析完對局後，這裡會告訴你最常輸在哪裡。'));
+  if (lb.length) {
+    vc.append(el('p', { class: 'small muted', style: 'margin:0 0 4px' }, '勝率都流失到哪裡（越長越傷）：'),
+      el('div', { class: 'stack', role: 'img', 'aria-label': lb.map(r => `${r.name} ${pct(r.share)}`).join('、') }, ...lb.map(r => el('span', { style: `flex:${r.share};background:${COLORS[r.key]}`, title: `${r.name} ${pct(r.share)}` }))),
+      el('div', { class: 'legend' }, ...lb.map(r => el('span', {}, el('i', { style: `background:${COLORS[r.key]}` }), `${r.name} ${pct(r.share)}`))));
+  }
+  const vs = (label, mine, theirs, fmt, lowerBetter) => {
+    const bad = mine !== null && theirs !== null && (lowerBetter ? mine > theirs * 1.15 + 0.05 : mine < theirs - 2);
+    return el('div', { class: 'stat' }, el('b', {}, el('span', { style: bad ? 'color:#ef4444' : '' }, mine === null ? '—' : fmt(mine)), el('span', { class: 'vs' }, ' vs ', theirs === null ? '—' : fmt(theirs))), el('span', {}, label));
+  };
+  vc.append(el('div', { class: 'stats', id: 'ins-overview', style: 'margin-top:10px' },
+    el('div', { class: 'stat' }, el('b', { class: 'wdl' }, el('span', { class: 'w' }, `${A.w} 勝`), ' ', el('span', { class: 'd' }, `${A.d} 和`), ' ', el('span', { class: 'l' }, `${A.l} 負`)), el('span', {}, `得分 ${pct((A.w + A.d / 2) / A.games)}`)),
+    vs('準確度：你 vs 對手', A.acc, A.oppAcc, v => Math.round(v) + '%'),
+    vs('每盤大錯：你 vs 對手', A.analysed ? A.counts.blunder / A.analysed : null, A.analysed ? A.opp.blunder / A.analysed : null, v => v.toFixed(1), true),
+    vs('每盤錯誤：你 vs 對手', A.analysed ? A.counts.mistake / A.analysed : null, A.analysed ? A.opp.mistake / A.analysed : null, v => v.toFixed(1), true)));
+  if (A.inLoss.n) vc.append(el('p', { class: 'small', style: 'margin-top:8px;line-height:1.6' }, `輸掉的 ${A.inLoss.n} 盤裡，你平均每盤 ${(A.inLoss.me / A.inLoss.n).toFixed(1)} 次大錯，對手只有 ${(A.inLoss.opp / A.inLoss.n).toFixed(1)} 次。` + (A.inLoss.me > A.inLoss.opp ? '你不是被對手下贏，多半是自己送掉的：把大錯減少，就會少輸很多盤。' : '')));
+  if (V && V.weakest) vc.append(el('p', { class: 'small', style: 'margin-top:4px;line-height:1.6' }, `最弱的能力是「${V.weakest.name}」（${V.weakest.v} 分）` + (V.strongest && V.strongest.v > V.weakest.v ? `，最強的是「${V.strongest.name}」（${V.strongest.v} 分）。` : '。')));
+  if (A.analysed < 5) vc.append(el('p', { class: 'small muted', style: 'margin-top:4px' }, `目前只分析了 ${A.analysed} 盤，結論還不太準；分析 10 盤以上會比較可靠。`));
+  if (drillN) vc.append(el('button', { type: 'button', class: 'btn primary big', id: 'ins-drill', style: 'margin-top:10px;width:100%', onclick: () => app.go('drill', V && V.top ? { motif: V.top.key } : {}) }, `🎯 用自己的失誤練習（${drillN} 題）`));
+  box.append(vc);
+
+  // ── 能力雷達 ──
+  if (A.analysed) {
+    const sk = skills(A);
+    const weak = sk.filter(x => x.v !== null && x.v < 50).sort((x, y) => x.v - y.v);
+    box.append(el('div', { class: 'card', id: 'ins-radar' }, el('h2', {}, '能力雷達 ', el('small', {}, '100 分最好，虛線是 50 分')),
+      radar(sk),
+      el('div', { class: 'list', style: 'margin-top:6px' }, ...(weak.length ? weak : sk.filter(x => x.v !== null).sort((x, y) => x.v - y.v).slice(0, 2)).map(x =>
+        el('p', { class: 'small', style: 'margin:0;line-height:1.6' }, el('b', { style: x.v < 50 ? 'color:#ef4444' : '' }, `${x.name} ${x.v} 分`), `：${x.tip}`)))));
+  }
+
+  // ── 改善計畫 ──
   const tl = el('div', { class: 'list', id: 'ins-advice' });
   if (!tips.length) tl.append(el('p', { class: 'small muted' }, A.analysed ? '目前沒有特別突出的弱點，繼續保持！多分析幾盤會看得更清楚。' : '分析完對局後，這裡會列出你最需要加強的地方。'));
-  tips.forEach((t, i) => tl.append(el('div', { class: 'item', style: 'flex-direction:column;align-items:stretch;gap:6px' },
-    el('b', {}, `${i + 1}. ${t.title}`),
+  tips.forEach((t, i) => tl.append(el('div', { class: 'item plan', style: 'flex-direction:column;align-items:stretch;gap:6px' },
+    el('b', {}, el('span', { class: 'plan-no' }, i + 1), t.title),
     el('p', { class: 'small', style: 'margin:0;line-height:1.6' }, t.body),
-    t.actions.length ? el('div', { class: 'row' }, ...t.actions.map(a => el('button', { type: 'button', class: 'btn sm', onclick: () => app.go(a.route, a.params) }, a.label + ' →'))) : null)));
-  box.append(el('div', { class: 'card' }, el('h2', {}, '最需要加強的地方 ', el('small', {}, 'How to improve')), tl));
+    t.actions.length ? el('div', { class: 'row' }, ...t.actions.map((a, j) => el('button', { type: 'button', class: 'btn sm' + (j === 0 ? ' primary' : ''), onclick: () => app.go(a.route, a.params) }, a.label + ' →'))) : null)));
+  box.append(el('div', { class: 'card' }, el('h2', {}, '改善計畫 ', el('small', {}, '照順序練，第 1 項最划算')), tl));
+
+  // ── 每盤輸棋的關鍵一步 ──
+  if (A.keys.length) {
+    const grid = el('div', { class: 'key-grid', id: 'ins-keys' });
+    for (const k of A.keys.slice(0, 6)) {
+      const no = Math.ceil(k.ply / 2) + (k.ply % 2 ? '.' : '…');
+      const arrows = [{ from: k.uci.slice(0, 2), to: k.uci.slice(2, 4), color: '#ef4444' }];
+      if (k.bestUci) arrows.push({ from: k.bestUci.slice(0, 2), to: k.bestUci.slice(2, 4), color: '#22c55e' });
+      grid.append(el('div', { class: 'key-card' },
+        miniBoard(k.fen, { flip: k.rec.me === 'b', arrows, label: `你走 ${k.san}，最佳 ${k.best || ''}` }),
+        el('div', { class: 'key-txt' },
+          el('b', {}, `vs ${opp(k.rec)}・${fmtDay(k.rec.date)}`),
+          el('p', { class: 'small', style: 'margin:2px 0' }, `第 ${no} 步你走 `, el('b', { style: 'color:#ef4444' }, k.san), k.best ? ['，該走 ', el('b', { style: 'color:#22c55e' }, k.best)] : '', `。勝率 ${pct(k.wb)} → ${pct(Math.max(0, k.wb - k.drop))}`),
+          el('p', { class: 'small muted', style: 'margin:0' }, `${MOTIF[k.motif].name}・${PHASE_NAME[k.phase]}${k.low ? '・時間快用完' : ''}`),
+          winCurve(k.curve, k.ply),
+          el('div', { class: 'row', style: 'margin-top:4px' }, el('button', { type: 'button', class: 'btn sm', onclick: () => openGame(k.rec, k.ply - 1) }, '看整盤')))));
+    }
+    box.append(el('div', { class: 'card' }, el('h2', {}, '每盤輸棋的關鍵一步 ', el('small', {}, '紅＝你走的，綠＝該走的')),
+      el('p', { class: 'small muted', style: 'margin:0 0 8px' }, '每盤輸棋找出「從還有機會變成快輸了」的那一步。小曲線是那盤你的勝率，紅線就是那一步。'), grid));
+  }
+
+  // ── 趨勢 ──
+  if (A.accList.length >= 3) {
+    const L = A.accList, recent = L.slice(-5), older = L.slice(0, -5);
+    const avg = xs => xs.reduce((s2, r) => s2 + r.acc, 0) / xs.length;
+    box.append(el('div', { class: 'card', id: 'ins-trend' }, el('h2', {}, '有沒有進步 ', el('small', {}, '每盤準確度')),
+      trend(L),
+      el('p', { class: 'small muted', style: 'margin-top:4px' }, '點的顏色：綠＝贏、紅＝輸、灰＝和；灰線是對手的準確度，粗的淡青線是最近 5 盤的平均。'),
+      older.length ? el('p', { class: 'small', style: 'margin-top:4px' }, `最近 5 盤平均 ${Math.round(avg(recent))}%，之前 ${Math.round(avg(older))}%：${avg(recent) >= avg(older) + 2 ? '有進步 👍' : avg(recent) <= avg(older) - 2 ? '最近有點退步，回頭看看改善計畫' : '差不多'}。`) : null));
+  }
 
   // 都輸在哪
   if (A.l) {
