@@ -27,13 +27,26 @@ async function loadItems() {
 }
 function pool() { return S.items.filter(it => S.motif === 'all' || it.e.motif === S.motif); }
 const learned = it => { const s = S.stats.items[keyOf(it)]; return !!(s && s.last === 'ok'); };
+// 間隔複習：S.stats.n 是總共答了幾題。答錯的題至少隔 FAIL_GAP 題才再出；答對的隔得越來越久（8、16、32…題）
+export const FAIL_GAP = 6;
+const OK_GAP = streak => 8 * 2 ** Math.max(0, streak - 1);
+const RECENT = 4;   // 最近出過的幾題不馬上再出（題目不夠多時會放寬）
 function pickNext() {
-  const list = pool().filter(it => it !== S.cur || pool().length === 1);
-  if (!list.length) return null;
-  const rank = it => { const s = S.stats.items[keyOf(it)]; return !s ? 1 : s.last === 'fail' ? 0 : 2; };   // 答錯過的先，再來沒做過的，最後才是練會的
-  list.sort((a, b) => rank(a) - rank(b) || b.e.drop - a.e.drop);
-  const best = rank(list[0]);
-  const same = list.filter(it => rank(it) === best).slice(0, 5);
+  const all = pool();
+  if (!all.length) return null;
+  const n = S.stats.n || 0;
+  const recent = (S.stats.recent || []).slice(-Math.min(RECENT, all.length - 1));
+  let list = all.filter(it => it !== S.cur && !recent.includes(keyOf(it)));
+  if (!list.length) list = all.filter(it => it !== S.cur);
+  if (!list.length) list = all;
+  const st = it => S.stats.items[keyOf(it)];
+  const due = it => { const s = st(it); return s ? (s.due ?? 0) : 0; };
+  const ready = list.filter(it => due(it) <= n);
+  if (!ready.length) { list.sort((a, b) => due(a) - due(b)); return list[0]; }   // 都還沒到時間：出最快到期的
+  const rank = it => { const s = st(it); return !s ? 1 : s.last === 'fail' ? 0 : 2; };   // 到期的錯題先，再來沒做過的，最後才是練會的
+  ready.sort((a, b) => rank(a) - rank(b) || b.e.drop - a.e.drop);
+  const best = rank(ready[0]);
+  const same = ready.filter(it => rank(it) === best).slice(0, 5);
   return same[Math.floor(Math.random() * same.length)];
 }
 function setStatus(t, cls) { ui.status.className = 'status' + (cls ? ' ' + cls : ''); ui.status.textContent = t; }
@@ -136,7 +149,7 @@ async function finish(solved, san, exact) {
   S.g = new Chess(e.fen); app.setGame(S.g); app.board.setLast(null);
   app.board.setArrows([{ from: e.uci.slice(0, 2), to: e.uci.slice(2, 4), color: 'rgba(239,68,68,0.85)' }, { from: e.bestUci.slice(0, 2), to: e.bestUci.slice(2, 4), color: 'rgba(34,197,94,0.9)' }]);
   app.board.setMarks({}); app.board.render();
-  setStatus(solved ? (clean ? `✓ 答對了！${san}${exact ? '' : '（也是好棋）'}` : `✓ 解出來了：${san}（有走錯過，這題還會再出現）`) : `答案是 ${e.best}，這題之後會再出現`, solved ? (clean ? 'good' : 'warn') : 'warn');
+  setStatus(solved ? (clean ? `✓ 答對了！${san}${exact ? '' : '（也是好棋）'}` : `✓ 解出來了：${san}（有走錯過，隔幾題後會再出現）`) : `答案是 ${e.best}，隔幾題後會再出現`, solved ? (clean ? 'good' : 'warn') : 'warn');
   const refute = pvToSan(e.fenAfter, e.refute, 5);
   const line = pvToSan(e.fen, e.line, 6);
   ui.explain.innerHTML = '';
@@ -150,7 +163,11 @@ async function finish(solved, san, exact) {
   const k = keyOf(S.cur);
   const s = S.stats.items[k] || { tries: 0, ok: 0 };
   s.tries++; if (clean) s.ok++; s.last = clean ? 'ok' : 'fail'; s.date = new Date().toISOString();
+  S.stats.n = (S.stats.n || 0) + 1;
+  s.streak = clean ? (s.streak || 0) + 1 : 0;
+  s.due = S.stats.n + (clean ? OK_GAP(s.streak) : FAIL_GAP);
   S.stats.items[k] = s;
+  S.stats.recent = [...(S.stats.recent || []).filter(x => x !== k), k].slice(-RECENT);
   await db.put('meta', S.stats).catch(() => {});
   if (clean && window.jfkPetCheer) window.jfkPetCheer('自己的錯題答對了！下次實戰就不會再犯');
   renderHead();
@@ -181,7 +198,7 @@ export default {
       el('div', { class: 'card' },
         el('div', { class: 'row spread' }, el('h2', { style: 'margin:0' }, '你的錯題本'), ui.count),
         el('div', { class: 'progress', style: 'margin-top:8px' }, ui.bar), ui.chips,
-        el('p', { class: 'small muted', style: 'margin-top:8px;line-height:1.6' }, '題目都是你自己在實戰犯過的錯。第一次就答對才算「練會」；答錯或看答案的題目會優先再出。不一定要走跟引擎一樣的步，只要差不多好就算對。')));
+        el('p', { class: 'small muted', style: 'margin-top:8px;line-height:1.6' }, '題目都是你自己在實戰犯過的錯。第一次就答對才算「練會」；答錯或看答案的題目會隔幾題再出，答對的隔得更久（越熟隔越久）。不一定要走跟引擎一樣的步，只要差不多好就算對。')));
     app.tools.append(el('button', { type: 'button', class: 'btn icon', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => app.board.flip() }, '⇅ 翻轉'));
     app.use({ canMove: c => !!S.cur && !S.busy && !S.done && c === S.cur.rec.me, onMove });
     await loadItems();
