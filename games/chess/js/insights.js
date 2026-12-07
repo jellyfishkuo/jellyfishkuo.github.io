@@ -206,7 +206,7 @@ function renderReport() {
   const tcs = [...new Set(withMe.map(r => r.tc.cls))];
   if (S.fTc !== 'all' && !tcs.includes(S.fTc)) S.fTc = 'all';
   const seg = (opts, cur, set) => el('div', { class: 'seg' }, ...opts.map(([v, label]) => el('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => { set(v); renderReport(); } }, label)));
-  box.append(el('div', { class: 'card' },
+  box.append(el('div', { class: 'card full ins-filter' },
     el('h2', {}, '健檢報告 ', el('small', {}, 'Report')),
     el('div', { class: 'row', style: 'gap:8px' },
       tcs.length > 1 ? seg([['all', '全部時制'], ...tcs.map(c => [c, TC_NAME[c]])], S.fTc, v => { S.fTc = v; }) : null,
@@ -214,7 +214,7 @@ function renderReport() {
   const recs = filtered();
   const reports = new Map(recs.map(r => [r.id, report(r)]).filter(x => x[1]));
   const A = aggregate(recs, reports);
-  if (!A.games) { box.append(el('div', { class: 'card' }, el('p', { class: 'small muted' }, '這個篩選條件下沒有對局。'))); return; }
+  if (!A.games) { box.append(el('div', { class: 'card full' }, el('p', { class: 'small muted' }, '這個篩選條件下沒有對局。'))); return; }
 
   const tips = advise(A).slice(0, 5);
   const V = verdict(A);
@@ -264,13 +264,13 @@ function renderReport() {
   }
 
   // ── 改善計畫 ──
-  const tl = el('div', { class: 'list', id: 'ins-advice' });
+  const tl = el('div', { class: 'list plan-grid', id: 'ins-advice' });
   if (!tips.length) tl.append(el('p', { class: 'small muted' }, A.analysed ? '目前沒有特別突出的弱點，繼續保持！多分析幾盤會看得更清楚。' : '分析完對局後，這裡會列出你最需要加強的地方。'));
   tips.forEach((t, i) => tl.append(el('div', { class: 'item plan', style: 'flex-direction:column;align-items:stretch;gap:6px' },
     el('b', {}, el('span', { class: 'plan-no' }, i + 1), t.title),
     el('p', { class: 'small', style: 'margin:0;line-height:1.6' }, t.body),
     t.actions.length ? el('div', { class: 'row' }, ...t.actions.map((a, j) => el('button', { type: 'button', class: 'btn sm' + (j === 0 ? ' primary' : ''), onclick: () => app.go(a.route, a.params) }, a.label + ' →'))) : null)));
-  box.append(el('div', { class: 'card' }, el('h2', {}, '改善計畫 ', el('small', {}, '照順序練，第 1 項最划算')), tl));
+  box.append(el('div', { class: 'card full' }, el('h2', {}, '改善計畫 ', el('small', {}, '照順序練，第 1 項最划算')), tl));
 
   // ── 每盤輸棋的關鍵一步 ──
   if (A.keys.length) {
@@ -288,7 +288,7 @@ function renderReport() {
           winCurve(k.curve, k.ply),
           el('div', { class: 'row', style: 'margin-top:4px' }, el('button', { type: 'button', class: 'btn sm', onclick: () => openGame(k.rec, k.ply - 1) }, '看整盤')))));
     }
-    box.append(el('div', { class: 'card' }, el('h2', {}, '每盤輸棋的關鍵一步 ', el('small', {}, '紅＝你走的，綠＝該走的')),
+    box.append(el('div', { class: 'card full' }, el('h2', {}, '每盤輸棋的關鍵一步 ', el('small', {}, '紅＝你走的，綠＝該走的')),
       el('p', { class: 'small muted', style: 'margin:0 0 8px' }, '每盤輸棋找出「從還有機會變成快輸了」的那一步。小曲線是那盤你的勝率，紅線就是那一步。'), grid));
   }
 
@@ -327,8 +327,8 @@ function renderReport() {
         : el('p', { class: 'small muted' }, '分析過的對局裡沒有大錯或錯誤，很棒！')));
     // 最痛的幾步
     const top = A.errors.slice(0, 8);
-    if (top.length) box.append(el('div', { class: 'card' }, el('h2', {}, '最痛的幾步 ', el('small', {}, '點進去看當時該怎麼走')),
-      el('div', { class: 'list', id: 'ins-worst' }, ...top.map(e => {
+    if (top.length) box.append(el('div', { class: 'card full' }, el('h2', {}, '最痛的幾步 ', el('small', {}, '點進去看當時該怎麼走')),
+      el('div', { class: 'list worst-grid', id: 'ins-worst' }, ...top.map(e => {
         const no = Math.ceil(e.ply / 2) + (e.ply % 2 ? '.' : '…');
         return el('div', { class: 'item' },
           el('span', { class: 'tag ' + e.cls, style: 'padding:2px 6px;border-radius:6px;font-weight:900' }, e.cls === 'blunder' ? '??' : '?'),
@@ -399,7 +399,8 @@ export default {
     };
     for (const [k, label] of [['lichess', 'Lichess'], ['chesscom', 'Chess.com'], ['pgn', '貼上 PGN']]) tabs.append(el('button', { type: 'button', 'data-k': k, onclick: () => show(k) }, label));
     ui.status = el('p', { class: 'small muted', id: 'ins-status', style: 'min-height:3.2em;margin:8px 0 0' });
-    root.append(el('div', { class: 'card' },
+    const side = el('aside', { class: 'ins-side' });
+    side.append(el('div', { class: 'card' },
       el('h2', {}, '棋譜健檢 ', el('small', {}, '匯入在別的地方下的棋，找出弱點')),
       el('p', { class: 'small muted', style: 'margin-bottom:10px;line-height:1.6' }, '輸入帳號就能抓公開的對局，或貼上 PGN。Stockfish 會在你的裝置上一盤一盤分析，最後告訴你：都輸在哪、最常犯哪種錯、哪個階段最弱，以及可以怎麼練。棋譜只存在這個瀏覽器。'),
       tabs, paneBox, ui.status));
@@ -410,12 +411,12 @@ export default {
     ui.runBtn = el('button', { type: 'button', class: 'btn', id: 'ins-run', onclick: runQueue }, '分析');
     ui.count = el('b', { id: 'ins-count' });
     ui.bar = el('div'); ui.prog = el('p', { class: 'small muted', id: 'ins-progress', style: 'min-height:3.2em;margin:6px 0 0' });
-    root.append(el('div', { class: 'card' },
+    side.append(el('div', { class: 'card' },
       el('div', { class: 'row spread', style: 'margin-bottom:8px' }, ui.count, el('div', { class: 'row' }, ui.depth, ui.runBtn)),
       el('div', { class: 'progress' }, ui.bar), ui.prog));
 
     ui.list = el('div', { class: 'list', id: 'ins-games', style: 'max-height:340px;overflow:auto' });
-    root.append(el('div', { class: 'card' },
+    side.append(el('div', { class: 'card' },
       el('div', { class: 'row spread' }, el('h2', { style: 'margin:0' }, '匯入的對局'),
         el('button', { type: 'button', class: 'btn sm danger', onclick: async () => {
           if (!S.recs.length || !(await app.confirm('刪除所有匯入的對局？', '分析結果也會一起刪掉。', '全部刪除'))) return;
@@ -423,12 +424,14 @@ export default {
           await db.clear('imports'); S.recs = []; S.reports.clear(); renderList(); renderReport(); renderRun();
         } }, '全部刪除')),
       el('div', { style: 'margin-top:8px' }, ui.list)));
-    ui.report = el('div', { id: 'ins-report', style: 'display:contents' });
-    root.append(ui.report);
+    ui.report = el('div', { id: 'ins-report', class: 'ins-report' });
+    // 電腦版：左邊是匯入、分析進度、對局清單（固定在畫面上），右邊是兩欄的報告
+    root.append(el('div', { class: 'ins-layout' }, side, ui.report));
+    app.main.classList.add('dash');
 
     S.recs = await db.all('imports').catch(() => []);
     if (app.route !== 'insights') return;
     renderList(); renderReport(); renderRun();
   },
-  unmount() { if (S.running) { S.running = false; S.tok++; app.engine.stop(); } S.cur = null; try { if (S.lock) S.lock.release(); } catch (e) { /* ignore */ } S.lock = null; ui = {}; },
+  unmount() { app.main.classList.remove('dash'); if (S.running) { S.running = false; S.tok++; app.engine.stop(); } S.cur = null; try { if (S.lock) S.lock.release(); } catch (e) { /* ignore */ } S.lock = null; ui = {}; },
 };

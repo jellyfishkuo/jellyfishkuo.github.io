@@ -42,7 +42,7 @@ export function miniBoard(fen, { flip = false, arrows = [], marks = {}, label = 
 /** 能力雷達：items = [{name, v(0~100 或 null)}] */
 export function radar(items) {
   const n = items.length, R = 100, C = 170;
-  const s = svg('0 0 340 270', 'radar', '能力雷達圖：' + items.map(i => `${i.name} ${i.v === null ? '資料不足' : i.v}`).join('、'));
+  const s = svg('0 0 340 290', 'radar', '能力雷達圖：' + items.map(i => `${i.name} ${i.v === null ? '資料不足' : i.v}`).join('、'));
   const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [C + Math.cos(a) * r, 135 + Math.sin(a) * r]; };
   const out = [];
   for (const k of [0.25, 0.5, 0.75, 1]) out.push(`<polygon points="${items.map((_, i) => pt(i, R * k).join(',')).join(' ')}" style="fill:none;stroke:var(--c-line)" stroke-width="1"/>`);

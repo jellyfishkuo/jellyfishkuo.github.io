@@ -47,7 +47,7 @@ export const app = {
       if (a.dataset.route === route || (route === 'drill' && a.dataset.route === 'insights')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     this.panel.innerHTML = ''; this.tools.innerHTML = ''; this.wide.innerHTML = ''; this.wide.hidden = true;
-    this.main.classList.remove('sticky-panel');
+    this.main.classList.remove('sticky-panel', 'dash');
     this.main.classList.toggle('no-board', !!MODULES[route].noBoard);
     this.evalbar(null);
     this.players(null);

@@ -409,3 +409,25 @@ details.more[open] > summary { margin-bottom: 4px; }
 .key-txt > b { display: block; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win-curve { display: block; width: 100%; height: 34px; margin-top: 4px; border-radius: 4px; background: var(--c-panel2); }
 .trend { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+
+/* ── 健檢的版面：手機一欄；電腦左邊工具列（固定）＋右邊兩欄報告 ── */
+.ins-layout, .ins-side, .ins-report { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.plan-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 1100px) {
+    .cx-main.no-board.dash { max-width: 1480px; }
+    .ins-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .ins-side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; scrollbar-width: thin; padding-bottom: 2px; }
+    .ins-side #ins-games { max-height: none !important; }
+    .ins-report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 14px; align-items: stretch; }
+    .ins-report > .card { margin: 0; min-width: 0; }
+    .ins-report > .full { grid-column: 1 / -1; }
+    .ins-report .ins-filter { padding-top: 10px; padding-bottom: 10px; }
+    .ins-report .ins-filter h2 { display: inline-block; margin: 0 14px 0 0; vertical-align: middle; }
+    .ins-report .ins-filter > .row { display: inline-flex; vertical-align: middle; }
+    .plan-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .key-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    .key-card { grid-template-columns: 140px minmax(0, 1fr); }
+    #ins-radar .radar { max-width: 400px; }
+    .ins-report #ins-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .worst-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+}
