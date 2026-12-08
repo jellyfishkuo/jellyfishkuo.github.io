@@ -111,6 +111,8 @@ a { color: var(--c-accent2); }
 }
 .cx-main { grid-template-areas: "stage panel" "wide panel"; grid-template-rows: auto 1fr; }
 .stage { grid-area: stage; } .panel { grid-area: panel; } .wide { grid-area: wide; }
+/* 電腦版（≥1200px）棋盤放中間，卡片由 app.balance() 分到左右兩邊；其他寬度左邊這欄不用 */
+.panel-left { grid-area: left; display: none; flex-direction: column; gap: 12px; min-width: 0; }
 .cx-main.no-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "panel" "wide"; max-width: 980px; }
 .cx-main.no-board .stage { display: none; }
 @media (max-width: 900px) { .cx-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "panel" "wide"; grid-template-rows: auto; } }
@@ -118,7 +120,7 @@ a { color: var(--c-accent2); }
 .wide { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
 .wide .card h2 { font-size: 1.1rem; }
 .wide .prose li, .wide .card p { font-size: 0.95rem; line-height: 1.7; }
-@media (min-width: 901px) { .cx-main.sticky-panel .panel { position: sticky; top: 64px; } }
+@media (min-width: 901px) { .cx-main.sticky-panel .panel, .cx-main.sticky-panel .panel-left { position: sticky; top: 64px; } }
 /* 開局選單：兩欄按鈕 */
 .op-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .op-grid button { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 7px 9px; border-radius: 9px; border: var(--c-border); background: var(--c-bg2); color: var(--c-text); cursor: pointer; text-align: left; min-width: 0; }
@@ -450,10 +452,10 @@ details.more[open] > summary { margin-bottom: 4px; }
 
 /* ── 電腦大螢幕（≥1200px）：棋盤照螢幕高度放大，右邊的卡片排成兩欄，不再只擠在 380px 的窄欄 ── */
 @media (min-width: 1200px) {
-    .cx-main:not(.no-board) { --bw: min(calc(100vh - 290px), 900px); max-width: 1760px; grid-template-columns: calc(var(--bw) + 40px) minmax(0, 1fr); }
+    .cx-main:not(.no-board) { --bw: min(calc(100vh - 290px), 900px); max-width: 1880px; grid-template-columns: minmax(0, 1fr) calc(var(--bw) + 40px) minmax(0, 1fr); grid-template-areas: "left stage panel" "left wide panel"; }
+    .cx-main.split .panel-left { display: flex; }
     .cx-main:not(.no-board) .stage-inner { width: var(--bw); }
-    .cx-main:not(.no-board) .panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-content: start; align-items: start; gap: 14px; }
-    .cx-main:not(.no-board) .panel > .full { grid-column: 1 / -1; }
+    
     .cx-main.no-board:not(.dash) { max-width: 1400px; }
     .cx-main.no-board:not(.dash) .panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
     .cx-main.no-board:not(.dash) .panel > .full, .cx-main.no-board:not(.dash) .panel > .status { grid-column: 1 / -1; }

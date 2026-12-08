@@ -16,9 +16,10 @@ import drill from './drill.js';
 
 const MODULES = { play, tactics, analysis, openings, endgames, insights, drill, my };
 const $ = s => document.querySelector(s);
+const WIDE = matchMedia('(min-width: 1200px)');
 
 export const app = {
-  board: null, panel: $('#panel'), tools: $('#tools'), main: $('#main'), wide: $('#wide'),
+  board: null, panel: $('#panel'), left: $('#panel-left'), tools: $('#tools'), main: $('#main'), wide: $('#wide'),
   ctl: null, route: null, params: {},
   engine: sharedEngine(),
   game: new Chess(),      // 目前棋盤顯示的局面（由各模組換掉）
@@ -46,7 +47,7 @@ export const app = {
     for (const a of document.querySelectorAll('.cx-nav a')) {
       if (a.dataset.route === route || (route === 'drill' && a.dataset.route === 'insights')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
-    this.panel.innerHTML = ''; this.tools.innerHTML = ''; this.wide.innerHTML = ''; this.wide.hidden = true;
+    this.left.innerHTML = ''; this.panel.innerHTML = ''; this.tools.innerHTML = ''; this.wide.innerHTML = ''; this.wide.hidden = true;
     this.main.classList.remove('sticky-panel', 'dash');
     this.main.classList.toggle('no-board', !!MODULES[route].noBoard);
     this.evalbar(null);
@@ -54,6 +55,28 @@ export const app = {
     this.ctl = null;
     document.title = `${MODULES[route].title} - Jellyfish Chess 西洋棋`;
     MODULES[route].mount(this, params);
+  },
+
+  // ── 電腦版（≥1200px）棋盤放中間：右邊 panel 的卡片照高度分一半到左邊 ──
+  // 模組照樣只 append 到 app.panel；這裡只搬 DOM 節點（參照不變）。只在卡片增減、跨過斷點時重分，
+  // 內容變長變短不重分（不然卡片會左右跳）。左邊在前、右邊在後＝原本的順序。
+  balance() {
+    const L = this.left, P = this.panel;
+    if (!L) return;
+    this._mo.disconnect();
+    const all = [...L.children, ...P.children];
+    const wide = WIDE.matches && !this.main.classList.contains('no-board');
+    this.main.classList.toggle('split', wide);
+    if (!wide) { if (L.children.length) P.prepend(...all); }
+    else {
+      P.prepend(...all);   // 先放回同一欄量高度
+      const h = all.map(c => c.offsetHeight), total = h.reduce((a, b) => a + b, 0);
+      let sum = 0, k = 0;
+      while (k < all.length - 1 && sum + h[k] / 2 <= total / 2) sum += h[k++];
+      if (k === 0 && all.length > 1) k = 1;
+      L.append(...all.slice(0, k));
+    }
+    this._mo.observe(P, { childList: true }); this._mo.observe(L, { childList: true });
   },
 
   // ── 棋盤上下的玩家列（名稱＋吃掉的子） ──
@@ -146,6 +169,10 @@ function start() {
     onMove: m => (app.ctl && app.ctl.onMove ? app.ctl.onMove(m) : false),
   });
   $('#board').classList.toggle('no-coords', !p.coords);
+  let raf = 0;
+  app._mo = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => app.balance()); });
+  WIDE.addEventListener('change', () => app.balance());
+  app._mo.observe(app.panel, { childList: true });
   window.addEventListener('hashchange', () => app.mount(location.hash.slice(1).split('?')[0]));
   app.mount(location.hash.slice(1).split('?')[0] || 'play');
   // 離線：Service Worker 把已經載入過的檔案（含引擎）留一份
