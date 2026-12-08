@@ -24,7 +24,7 @@ async function render() {
   const w = played.filter(g => g.outcome === 'win').length, l = played.filter(g => g.outcome === 'loss').length, d = played.filter(g => g.outcome === 'draw').length;
   const pz = attempts.filter(a => a.puzzleId);
   const ok = pz.filter(a => a.ok).length;
-  root.append(el('div', { class: 'card' },
+  root.append(el('div', { class: 'card full' },
     el('h2', {}, '我的西洋棋 ', el('small', {}, 'My Chess・資料只存在這台裝置')),
     el('div', { class: 'stats', id: 'my-overview' },
       el('div', { class: 'stat' }, el('b', { class: 'wdl' }, el('span', { class: 'w' }, `${w} 勝`), ' ', el('span', { class: 'd' }, `${d} 和`), ' ', el('span', { class: 'l' }, `${l} 負`)), el('span', {}, '對電腦的戰績')),
@@ -34,7 +34,7 @@ async function render() {
     )));
 
   // ── 外部對局健檢的入口 ──
-  root.append(el('div', { class: 'card' },
+  root.append(el('div', { class: 'card full' },
     el('div', { class: 'row spread' },
       el('div', { style: 'min-width:0;flex:1 1 200px' }, el('h2', { style: 'margin:0 0 4px' }, '棋譜健檢'), el('p', { class: 'small muted', style: 'margin:0' }, '把在 Lichess、Chess.com 或其他地方下的棋匯入，看你都輸在哪、怎麼改善。')),
       el('button', { type: 'button', class: 'btn primary', id: 'my-insights', onclick: () => app.go('insights') }, '匯入對局 →'))));

@@ -66,7 +66,7 @@ function newGame(fen = DEFAULT_POSITION, pgn = null) {
   S.startFen = pgn ? (S.g.getHeaders().FEN || DEFAULT_POSITION) : fen;
   S.view = null; S.thinking = false; S.id = uid('g'); S.over = null; S.resigned = false; S.hint = null;
   S.reviewTok++; S.review = null;
-  S.coachEval = null; S.coachScore = null; S.checking = false; S.coachWarn = null; S.coachSaved = 0;
+  S.coachEval = null; S.coachScore = null; S.coachAfter = null; S.checking = false; S.coachWarn = null; S.coachSaved = 0;
   S.tc = parseTc(S.pickTc);
   S.clock = S.tc ? { w: S.tc.base, b: S.tc.base } : null; S.clockHist = []; S.tickAt = performance.now();
   app.engine.newGame();
@@ -87,6 +87,9 @@ async function coachEvalPosition() {
   if (S.coachEval && S.coachEval.fen === fen) return;
   const e = await evalFen(fen);
   if (tok !== S.token || S.g.fen() !== fen || e.stopped) return;
+  // 對手走的就是引擎認為最好的那步：局勢沒變，評估條不要動（兩次搜尋各自有雜訊，不然會小跳一下）
+  const A = S.coachAfter, h = S.g.history({ verbose: true }), last = h[h.length - 1];
+  if (A && last && last.before === A.fen && A.best === last.from + last.to + (last.promotion || '') && A.score.mate === undefined && e.score.mate === undefined) e.score = A.score;
   S.coachEval = e; S.coachScore = e.score;
   sync();
 }
@@ -96,7 +99,9 @@ async function coachCheck(beforeFen, mv) {
   if (!before) { before = await evalFen(beforeFen); if (tok !== S.token) return; }
   const after = await evalFen(S.g.fen());
   if (tok !== S.token) return;
-  S.coachScore = after.score;
+  // 你走的就是最佳步：局勢沒變，沿用走之前的分數
+  if (before.best === mv.from + mv.to + (mv.promotion || '') && before.score.mate === undefined && after.score.mate === undefined) after.score = before.score;
+  S.coachScore = after.score; S.coachAfter = after;
   const c = classify(before.score, after.score, S.my, before.best, mv.from + mv.to + (mv.promotion || ''));
   if (c && (c.key === 'blunder' || c.key === 'mistake')) {
     let best = null;

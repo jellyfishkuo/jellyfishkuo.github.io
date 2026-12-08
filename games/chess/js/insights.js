@@ -4,7 +4,7 @@ import { Chess } from '../vendor/chessjs/chess.js';
 import { db, prefs, setPref } from './store.js';
 import { el } from './ui.js';
 import { gameLine, evaluateGame } from './review.js';
-import { splitPgn, parseGame, outcomeOf, guessName, gameReport, aggregate, advise, lossBreakdown, skills, verdict, TC_NAME, END_NAME, PHASE_NAME, MOTIF, openingFamily } from './insights-core.js';
+import { splitPgn, parseGame, outcomeOf, guessName, gameReport, aggregate, advise, dailyMenu, lossBreakdown, skills, verdict, TC_NAME, END_NAME, PHASE_NAME, MOTIF, openingFamily } from './insights-core.js';
 import { miniBoard, radar, winCurve, trend } from './mini.js';
 
 let app, ui = {};
@@ -183,6 +183,37 @@ function renderList() {
     box.append(el('div', { class: 'item game ' + oc }, el('span', { class: 'res ' + oc }, OUT[oc] || '?'), who, ...btns));
   }
 }
+/** 一條建議的詳細做法：原因、檢查表、目標、你自己的例子、練習菜單 */
+function planDetail(t, A, open) {
+  const d = t.detail;
+  const box = el('details', { class: 'plan-detail' }); if (open) box.open = true;
+  box.append(el('summary', {}, '詳細怎麼練'));
+  box.append(el('p', { class: 'small', style: 'line-height:1.7' }, el('b', {}, '為什麼會這樣：'), d.why));
+  box.append(el('p', { class: 'small', style: 'margin:6px 0 2px' }, el('b', {}, '下棋時這樣想：')), el('ol', { class: 'check-list' }, ...d.steps.map(x => el('li', {}, x))));
+  if (d.goal && d.goal.now > 0) {
+    const g = d.goal, max = Math.max(g.now, g.target) || 1;
+    box.append(el('div', { class: 'goal' }, el('b', { class: 'small' }, `目標：${g.label}`),
+      el('div', { class: 'goal-row' }, el('span', { class: 'small muted' }, '現在'), el('div', { class: 'progress' }, el('div', { style: `width:${Math.round(g.now / max * 100)}%;background:#ef4444` })), el('span', { class: 'mono small' }, `${g.now} ${g.unit}`)),
+      el('div', { class: 'goal-row' }, el('span', { class: 'small muted' }, '目標'), el('div', { class: 'progress' }, el('div', { style: `width:${Math.round(g.target / max * 100)}%;background:#22c55e` })), el('span', { class: 'mono small' }, `${g.target} ${g.unit}`))));
+  }
+  const ex = A.errors.filter(e => (d.motifs.length ? d.motifs.includes(e.motif) : d.phase ? e.phase === d.phase : false)).slice(0, 3);
+  if (ex.length) {
+    box.append(el('p', { class: 'small', style: 'margin:8px 0 4px' }, el('b', {}, '你自己的例子：'), '（紅＝你走的，綠＝該走的；點棋盤看整盤）'));
+    box.append(el('div', { class: 'ex-grid' }, ...ex.map(e => {
+      const arrows = [{ from: e.uci.slice(0, 2), to: e.uci.slice(2, 4), color: '#ef4444' }];
+      if (e.bestUci) arrows.push({ from: e.bestUci.slice(0, 2), to: e.bestUci.slice(2, 4), color: '#22c55e' });
+      const no = Math.ceil(e.ply / 2) + (e.ply % 2 ? '.' : '…');
+      return el('button', { type: 'button', class: 'ex', title: '看整盤', onclick: () => openGame(e.rec, e.ply - 1) },
+        miniBoard(e.fen, { flip: e.rec.me === 'b', arrows, label: `你走 ${e.san}，該走 ${e.best || ''}` }),
+        el('span', { class: 'small' }, `${no} ${e.san} → ${e.best || '?'}`));
+    })));
+  }
+  box.append(el('p', { class: 'small', style: 'margin:8px 0 4px' }, el('b', {}, '練習菜單：')));
+  box.append(el('div', { class: 'list' }, ...d.menu.map(m => el('div', { class: 'row spread menu-row' },
+    el('span', { class: 'small' }, (m.minutes ? `${m.minutes} 分鐘・` : '') + m.text),
+    m.route ? el('button', { type: 'button', class: 'btn sm', onclick: () => app.go(m.route, m.params) }, '去練 →') : null))));
+  return box;
+}
 function openGame(r, ply) {
   const p = { pgn: r.pgn, flip: r.me === 'b' };
   if (done(r)) p.evals = r.evals;
@@ -269,8 +300,25 @@ function renderReport() {
   tips.forEach((t, i) => tl.append(el('div', { class: 'item plan', style: 'flex-direction:column;align-items:stretch;gap:6px' },
     el('b', {}, el('span', { class: 'plan-no' }, i + 1), t.title),
     el('p', { class: 'small', style: 'margin:0;line-height:1.6' }, t.body),
+    t.detail ? planDetail(t, A, i === 0) : null,
     t.actions.length ? el('div', { class: 'row' }, ...t.actions.map((a, j) => el('button', { type: 'button', class: 'btn sm' + (j === 0 ? ' primary' : ''), onclick: () => app.go(a.route, a.params) }, a.label + ' →'))) : null)));
-  box.append(el('div', { class: 'card full' }, el('h2', {}, '改善計畫 ', el('small', {}, '照順序練，第 1 項最划算')), tl));
+  // 今天練什麼＋下一盤記得：放在改善計畫前面，一眼看到該做的事
+  if (tips.length) {
+    const menu = dailyMenu(tips);
+    const mins = menu.reduce((x, m) => x + (m.minutes || 0), 0);
+    box.append(el('div', { class: 'card', id: 'ins-menu' }, el('h2', {}, '📅 今天的訓練菜單 ', el('small', {}, `大約 ${mins} 分鐘`)),
+      el('div', { class: 'list' }, ...menu.map((m, i) => el('div', { class: 'menu-row' },
+        el('span', { class: 'plan-no' }, i + 1),
+        el('div', { class: 'grow', style: 'min-width:0;flex:1' }, el('b', { class: 'small', style: 'display:block' }, m.text), el('span', { class: 'small muted' }, `${m.minutes ? m.minutes + ' 分鐘・' : ''}針對：${m.why}`)),
+        m.route ? el('button', { type: 'button', class: 'btn sm primary', onclick: () => app.go(m.route, m.params) }, '開始 →') : null))),
+      el('p', { class: 'small muted', style: 'margin-top:6px' }, '每天照這個做，一兩週後再匯入新的對局，看下面的目標數字有沒有下降。')));
+    const check = tips.slice(0, 3).map(t => t.detail && t.detail.steps[0]).filter(Boolean);
+    box.append(el('div', { class: 'card', id: 'ins-checklist' }, el('h2', {}, '✅ 下一盤開始前看一眼'),
+      el('p', { class: 'small muted', style: 'margin:0 0 6px' }, '照你最常犯的錯挑出來的三件事，下棋時每一步都想一次：'),
+      el('ol', { class: 'check-list' }, ...check.map(x => el('li', {}, x))),
+      el('p', { class: 'small muted', style: 'margin-top:6px' }, '對手每走一步：先問「他想幹嘛？」，再想自己要走什麼。')));
+  }
+  box.append(el('div', { class: 'card full' }, el('h2', {}, '改善計畫 ', el('small', {}, '照順序練，第 1 項最划算；點「詳細怎麼練」看完整做法')), tl));
 
   // ── 每盤輸棋的關鍵一步 ──
   if (A.keys.length) {

@@ -4,7 +4,7 @@ import { fmtScore, whitePov, winChance, scoreNum } from './engine.js';
 import { db, prefs, setPref, uid } from './store.js';
 import { el, renderMoves, download, today, applyUci, pvToSan, fenProblem, openingLine } from './ui.js';
 
-import { CLS, classify, terminalScore } from './review.js';
+import { CLS, classify, terminalScore, reconcile } from './review.js';
 export { CLS, classify };
 
 // vars：試走的支線 [{ start（從主線第幾個局面分出去）, moves:[{san,uci,color,from,to}], fens:[…] }]；vi／vp：目前在第幾條支線的第幾步（vi = -1 是主線）
@@ -29,7 +29,7 @@ function load(pgnOrFen, { id = null, evals = null, vars: savedVars = null } = {}
     S.moves.push({ san: mv.san, uci: mv.from + mv.to + (mv.promotion || ''), color: mv.color, from: mv.from, to: mv.to });
     S.fens.push(replay.fen());
   }
-  S.g = g; S.id = id || uid('a'); S.evals = evals || []; S.ply = 0;
+  S.g = g; S.id = id || uid('a'); S.evals = evals ? reconcile(evals, S.moves) : []; S.ply = 0;
   S.vars = []; S.vi = -1; S.vp = 0;
   for (const v of savedVars || []) {
     try {
@@ -77,6 +77,7 @@ async function startFull() {
       const l = r.lines[0];
       S.evals[i] = { score: whitePov(l ? l.score : { cp: 0 }, c.turn()), best: r.best, pv: l ? l.pv : [], depth: l ? l.depth : depth };
     }
+    reconcile(S.evals, S.moves);   // 走了最佳步的地方，前後分數對齊（評估條和曲線才不會亂跳）
     ui.prog.style.width = ((i + 1) / S.fens.length * 100).toFixed(1) + '%';
     ui.progTxt.textContent = `分析中… ${i + 1} / ${S.fens.length}`;
     if (i % 3 === 0) renderMeta();
@@ -99,6 +100,7 @@ async function startFull() {
     }
   }
   if (tok !== S.runTok) return;
+  reconcile(S.evals, S.moves);
   const complete = S.evals.filter(Boolean).length === S.fens.length;
   S.running = false;
   ui.run.textContent = complete ? '重新分析' : '繼續分析';

@@ -1,7 +1,7 @@
 // 棋譜健檢的計算部分（不碰畫面，Node 也能跑）：拆 PGN、認出你是哪一方、整理每盤的失誤，再把很多盤合起來找弱點、給建議。
 import { Chess } from '../vendor/chessjs/chess.js';
 import { winChance } from './engine.js';
-import { classify, gameLine } from './review.js';
+import { classify, gameLine, reconcile } from './review.js';
 import { detectOpening } from './ui.js';
 
 // ── 拆開一個檔案裡的很多盤 ──
@@ -177,7 +177,7 @@ export const lowTime = tc => (tc && tc.base ? Math.min(60, Math.max(10, tc.base 
 export function gameReport(rec) {
   const g = new Chess(); g.loadPgn(rec.pgn);
   const { fens, moves } = gameLine(g);
-  const ev = rec.evals, me = rec.me, k = me === 'w' ? 1 : -1, opp = me === 'w' ? 'b' : 'w';
+  const ev = reconcile(rec.evals.map(e => e && { ...e }), moves), me = rec.me, k = me === 'w' ? 1 : -1, opp = me === 'w' ? 'b' : 'w';
   const rep = { n: 0, accSum: 0, counts: { blunder: 0, mistake: 0, inaccuracy: 0 }, phase: {}, errors: [], maxWin: 0, lowTimeMoves: 0, lowTimeErr: 0, motifs: {},
     lossBy: {}, smallLoss: 0, opp: { n: 0, accSum: 0, blunder: 0, mistake: 0 }, curve: ev.map(e => (e ? myWin(e.score, me) : null)) };
   for (const p of Object.keys(PHASE_NAME)) rep.phase[p] = { n: 0, loss: 0, err: 0, accSum: 0 };
@@ -357,11 +357,11 @@ export function advise(A) {
       const txt = `${PHASE_NAME[worst]}平均每 10 步出錯 ${rate(worst).toFixed(1)} 次，其他階段是 ${avg.toFixed(1)} 次。`;
       if (worst === 'opening') {
         const worstOp = [...A.openings.values()].filter(o => o.n >= 2).sort((a, b) => b.err / b.n - a.err / a.n)[0];
-        out.push({ key: 'phase', score: rate(worst) / 2, title: '開局就開始吃虧', body: txt + '開局不用背很多，記住三件事：搶中央、快出子（馬和象先出、不要同一個子走兩次）、早點入堡。挑一兩個開局練熟就好。' + (worstOp ? `最常出錯的開局是「${worstOp.name}」（你執${worstOp.color === 'w' ? '白' : '黑'}）。` : ''),
+        out.push({ key: 'phase', phase: 'opening', score: rate(worst) / 2, title: '開局就開始吃虧', body: txt + '開局不用背很多，記住三件事：搶中央、快出子（馬和象先出、不要同一個子走兩次）、早點入堡。挑一兩個開局練熟就好。' + (worstOp ? `最常出錯的開局是「${worstOp.name}」（你執${worstOp.color === 'w' ? '白' : '黑'}）。` : ''),
           actions: [{ label: '去開局頁', route: 'openings', params: openingParams(worstOp) }] });
-      } else if (worst === 'endgame') out.push({ key: 'phase', score: rate(worst) / 2, title: '殘局容易出錯', body: txt + '殘局子少，每一步的影響很大：王要出來幫忙、兵往前推、車放在兵的後面。先把基本殘局（王兵對王、車殘局）練到不用想。',
+      } else if (worst === 'endgame') out.push({ key: 'phase', phase: 'endgame', score: rate(worst) / 2, title: '殘局容易出錯', body: txt + '殘局子少，每一步的影響很大：王要出來幫忙、兵往前推、車放在兵的後面。先把基本殘局（王兵對王、車殘局）練到不用想。',
         actions: [{ label: '練殘局', route: 'endgames', params: {} }] });
-      else out.push({ key: 'phase', score: rate(worst) / 2, title: '中局容易出錯', body: txt + '中局戰術最多。每步走之前，先看雙方有沒有將軍、吃子、威脅，再想計畫；戰術題每天做幾題，看殺法和雙重攻擊的眼力會變快。',
+      else out.push({ key: 'phase', phase: 'middlegame', score: rate(worst) / 2, title: '中局容易出錯', body: txt + '中局戰術最多。每步走之前，先看雙方有沒有將軍、吃子、威脅，再想計畫；戰術題每天做幾題，看殺法和雙重攻擊的眼力會變快。',
         actions: [{ label: '做戰術題', route: 'tactics', params: { filter: 'all' } }] });
     }
   }
@@ -383,9 +383,110 @@ export function advise(A) {
   if (badOp) out.push({ key: 'opening', score: (0.5 - badOp.pts / badOp.n) * 2, title: `「${badOp.name}」成績不好`, body: `你執${badOp.color === 'w' ? '白' : '黑'}下這個開局 ${badOp.n} 盤，得分只有 ${pct(badOp.pts / badOp.n)}。可以去開局頁看這個開局的主要想法，或換一個比較熟的走法。`,
     actions: [{ label: '去開局頁', route: 'openings', params: openingParams(badOp) }] });
   out.sort((a, b) => b.score - a.score);
+  for (const it of out) it.detail = detailFor(it, A);
   return out;
 }
 function openingParams(o) {
   if (!o || !o.sample) return {};
   try { const g = new Chess(); g.loadPgn(o.sample.pgn); const d = detectOpening(g.history()); return d ? { id: d.o.id } : {}; } catch (e) { return {}; }
+}
+
+/**
+ * 每一條建議的「詳細怎麼練」：為什麼會這樣、下棋時的檢查表、練習菜單（每天幾分鐘）、可以量的目標、用哪幾種失誤當例子。
+ * 目標用「每盤幾次」：現在的數字砍一半（至少降到門檻以下），練一兩週後回來重新匯入就看得出有沒有進步。
+ */
+export function detailFor(it, A) {
+  const G = Math.max(1, A.analysed);
+  const per = n => +(n / G).toFixed(2);
+  const goal = (label, now, unit = '次／盤') => ({ label, now, target: +(Math.max(0, now / 2)).toFixed(2), unit });
+  const m = A.motifs;
+  const D = {
+    hanging: () => ({
+      why: '掉子幾乎都是「只想著自己要做什麼」：想好計畫就直接走，沒有回頭看對手能不能吃。快棋、時間少、局面複雜時特別容易發生。',
+      steps: ['走之前把手放開，先問：這個子走到的格子，對手有幾個子在攻擊？我有幾個子在保護？攻擊比保護多就不要走。', '再看「走開後」：這個子原本保護誰？走開以後那個子還安全嗎？', '看對手上一步：他的子現在多攻擊了哪些格子？', '吃子之前算到底：我吃、他吃回來、我再吃…最後誰多？'],
+      menu: [{ text: '錯題特訓：只練「掉子」這類', minutes: 10, route: 'drill', params: { motif: 'hanging' } }, { text: '戰術題：防守戰術', minutes: 10, route: 'tactics', params: { filter: 'defense' } }, { text: '跟電腦下一盤慢棋（不計時），每步都做一次安全檢查', minutes: 15, route: 'play', params: {} }],
+      goal: goal('掉子', per(m.hanging || 0)), motifs: ['hanging'],
+    }),
+    allowMate: () => ({
+      why: '被將死通常是王身邊的防守被拆掉，或底線沒有逃跑的格子（底線殺）。專心攻擊時最容易忘記自己的王。',
+      steps: ['每一步先看對手「所有」能將軍的走法，每一個都想一下我要怎麼應。', '底線有沒有讓王逃的空格？沒有的話找機會推一個王前兵（例如 h3 / h6）。', '對手的后和車／象對準我的王時，先防守再進攻。', '不要隨便推王前面的兵，那是王的牆。'],
+      menu: [{ text: '錯題特訓：只練「沒看到對手的殺棋」', minutes: 10, route: 'drill', params: { motif: 'allowMate' } }, { text: '戰術題：殺王（先學會殺法，才看得到別人怎麼殺你）', minutes: 10, route: 'tactics', params: { filter: 'mate' } }],
+      goal: goal('被對手抓到殺棋', per(m.allowMate || 0)), motifs: ['allowMate'],
+    }),
+    missed: () => ({
+      why: '錯過機會是因為沒有「找」：看到一步還不錯的棋就走了，沒有先檢查有沒有更強的強迫走法。',
+      steps: ['輪到你時，照順序列出：所有將軍 → 所有吃子 → 所有能威脅對方大子的走法。', '每一個都往下想一步：對手被迫怎麼應？應完之後我能不能吃到東西？', '對手的子有沒有「沒人保護」的？有的話一定有戰術。', '找不到強迫走法，再去想計畫。'],
+      menu: [{ text: '錯題特訓：只練「錯過的機會」', minutes: 10, route: 'drill', params: { motif: (m.missedTactic || 0) >= (m.missedMate || 0) ? 'missedTactic' : 'missedMate' } }, { text: '戰術題：雙重攻擊', minutes: 10, route: 'tactics', params: { filter: 'fork' } }, { text: '戰術題：殺王', minutes: 5, route: 'tactics', params: { filter: 'mate' } }],
+      goal: goal('錯過贏子／殺棋', per((m.missedTactic || 0) + (m.missedMate || 0))), motifs: ['missedTactic', 'missedMate'],
+    }),
+    punish: () => ({
+      why: '對手走錯之後通常只有一兩步能處罰他，錯過就沒了。常見原因是照自己原本的計畫走，沒注意對手剛剛留下的漏洞。',
+      steps: ['對手每走一步，先看「他剛剛那個子原本在保護什麼」：現在那個東西是不是沒人顧了？', '他的王是不是變危險了（兵推上去、子離開）？', '他剛走的子本身安不安全？可不可以直接吃？', '感覺對手走得怪怪的時候，多想 30 秒。'],
+      menu: [{ text: '錯題特訓：只練「沒抓住對手的失誤」', minutes: 10, route: 'drill', params: { motif: 'punish' } }, { text: '戰術題：消除保護者', minutes: 10, route: 'tactics', params: { filter: 'defender' } }],
+      goal: goal('沒抓住對手失誤', per(m.punish || 0)), motifs: ['punish'],
+    }),
+    time: () => ({
+      why: '時間不夠時大腦只能憑感覺走，失誤率會暴增。通常是開局或某一步想太久，後面就沒時間了。',
+      steps: ['開局前 8～10 步用熟悉的走法，不要每步都想很久。', '設定一個「一步最多想多久」的上限（例如 10 分鐘棋：最多 1 分鐘）。', '剩下不到 1/10 的時間：只走安全、簡單的棋，先保證不掉子。', '對手時間少的時候，把局面弄複雜一點，讓他去想。'],
+      menu: [{ text: '改下有加秒的時制（3+2、10+5），先習慣看時鐘', minutes: 0 }, { text: '戰術題限時做（每題 30 秒內決定）', minutes: 10, route: 'tactics', params: { filter: 'all' } }],
+      goal: { label: '時間快用完時出的錯', now: A.errTotal ? Math.round(A.lowTimeErr / A.errTotal * 100) : 0, target: 15, unit: '%' }, motifs: [],
+    }),
+    phase: () => {
+      const ph = it.phase;
+      const rateNow = A.phase[ph] && A.phase[ph].n ? +(A.phase[ph].err / A.phase[ph].n * 10).toFixed(2) : 0;
+      const base = { goal: { label: `${PHASE_NAME[ph]}每 10 步出錯`, now: rateNow, target: +(rateNow / 2).toFixed(2), unit: '次' }, motifs: [], phase: ph };
+      if (ph === 'opening') return { ...base,
+        why: '開局吃虧多半不是不會走，而是不懂每一步在幹嘛：同一個子走兩次、太早出后、忘記入堡，或對手走出書上沒有的步就亂掉了。',
+        steps: ['前 10 步只做三件事：佔中央、把馬和象出出來、入堡。', '不要在開局吃「送上門的兵」，除非你確定對手拿不回來。', '對手走出你不認得的步：問自己「他在威脅什麼？」，沒有威脅就照原則出子。', '白黑各挑一個開局就好，練到熟。'],
+        menu: [{ text: '開局頁：選一個開局，跟著練主線', minutes: 10, route: 'openings', params: {} }, { text: '分析頁：每盤對局看前 10 步，找出第一個離開原則的地方', minutes: 10, route: 'analysis', params: {} }] };
+      if (ph === 'endgame') return { ...base,
+        why: '殘局子少，每一步的影響都很大；很多人中局下得很好，殘局卻不知道王要出來、兵要推。',
+        steps: ['進殘局第一件事：王走到中央。', '有通路兵（前面沒有對手的兵擋）就推，車放在兵的後面。', '多一個子時就換子，換到只剩簡單殘局。', '先學會基本殘局：王兵對王（對位）、車殘局的盧塞納和斐利道爾局面。'],
+        menu: [{ text: '殘局頁：每天練 2～3 個基本殘局', minutes: 15, route: 'endgames', params: {} }, { text: '錯題特訓：挑殘局的錯題（看題目上方寫「殘局」）', minutes: 10, route: 'drill', params: {} }] };
+      return { ...base,
+        why: '中局選擇最多、戰術最多，最容易看漏。通常是沒有固定的思考順序，想到什麼就走什麼。',
+        steps: ['每步固定順序：對手想幹嘛 → 我有沒有將軍／吃子／威脅 → 我最差的子在哪、怎麼改善。', '不知道走什麼時：把最沒用的子移到更好的位置。', '換子前想一下：換完之後誰的子比較好？', '對手攻擊時先防守，不要急著反擊。'],
+        menu: [{ text: '戰術題（混合題型）', minutes: 15, route: 'tactics', params: { filter: 'all' } }, { text: '錯題特訓', minutes: 10, route: 'drill', params: {} }] };
+    },
+    thrown: () => ({
+      why: '領先之後放鬆，或想要贏得更漂亮而冒險，給了對手反擊機會。',
+      steps: ['領先時第一個念頭是「換子」，特別是換后。', '先看對手有沒有反擊手段（將軍、威脅），擋掉再進攻。', '不要為了吃遠方的兵讓王或子離開防守位置。', '把多出來的子轉換成簡單殘局。'],
+      menu: [{ text: '殘局頁：練把優勢收掉', minutes: 10, route: 'endgames', params: {} }, { text: '跟電腦從優勢局面下完（分析頁「從這個局面跟電腦下」）', minutes: 10, route: 'analysis', params: {} }],
+      goal: { label: '大幅領先卻沒贏的比例', now: A.nonWinsAnalysed ? Math.round(A.thrown / Math.max(1, A.ahead) * 100) : 0, target: 20, unit: '%' }, motifs: [],
+    }),
+    oneBlunder: () => ({
+      why: '一步大錯就輸，代表平常其實下得不差，只是缺少「最後檢查」。',
+      steps: ['每步按下去前：「這步走完，對手最強的回應是什麼？」', '特別注意對手的將軍和吃子。', '局面越緊張，越要多想 10 秒。'],
+      menu: [{ text: '錯題特訓（全部）', minutes: 15, route: 'drill', params: {} }],
+      goal: goal('大錯', per(A.counts.blunder)), motifs: ['hanging', 'allowMate'],
+    }),
+    color: () => ({
+      why: '兩種顏色成績差很多，通常是其中一邊的開局沒準備。',
+      steps: ['看下面「開局成績」，找出比較弱那一色最常遇到的開局。', '只練那一個開局的主線和最常見的 2 個變化。'],
+      menu: [{ text: '開局頁', minutes: 10, route: 'openings', params: {} }], goal: null, motifs: [],
+    }),
+    opening: () => ({
+      why: '同一個開局一直輸，代表那個開局的想法還不熟，或對手有固定的應法你沒準備。',
+      steps: ['在開局頁找到這個開局，看主線每一步「為什麼」。', '把你輸掉的那幾盤打開，找出你第一次離開主線的地方。', '練熟之後再回來下，或暫時換一個開局。'],
+      menu: [{ text: '開局頁', minutes: 10, route: 'openings', params: it.actions && it.actions[0] ? it.actions[0].params : {} }], goal: null, motifs: [],
+    }),
+  };
+  const f = D[it.key];
+  return f ? f() : null;
+}
+
+/** 每天的訓練菜單：取前三個建議的第一項練習，大約 20～30 分鐘 */
+export function dailyMenu(tips) {
+  const out = [];
+  for (const t of tips.slice(0, 3)) {
+    const d = t.detail; if (!d) continue;
+    for (const x of d.menu) { if (out.length >= 4) break; if (x.minutes && !out.some(o => o.text === x.text)) { out.push({ ...x, why: t.title }); break; } }
+  }
+  // 不到三項就從同一批建議補其他練習，湊成 20～30 分鐘
+  for (const t of tips.slice(0, 3)) for (const x of (t.detail ? t.detail.menu : [])) {
+    if (out.length >= 3) break;
+    if (x.minutes && !out.some(o => o.text === x.text)) out.push({ ...x, why: t.title });
+  }
+  if (!out.some(o => o.route === 'drill')) out.unshift({ text: '錯題特訓：複習自己犯過的錯', minutes: 5, route: 'drill', params: {}, why: '從自己的失誤學最快' });
+  return out;
 }

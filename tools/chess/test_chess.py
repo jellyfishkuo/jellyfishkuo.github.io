@@ -884,6 +884,14 @@ def t_insights(browser):
     check('失誤類型認出掉子', '掉子' in pg.inner_text('#ins-motifs'), pg.inner_text('#ins-motifs').replace('\n', ' ')[:120])
     check('最痛的幾步列出 Qxe5+ 或 Qh4', 'Qxe5+' in pg.inner_text('#ins-worst') or 'Qh4' in pg.inner_text('#ins-worst'), pg.inner_text('#ins-worst').replace('\n', ' ')[:120])
     check('有改善建議', pg.locator('#ins-advice .item').count() >= 1, pg.inner_text('#ins-advice').replace('\n', ' ')[:160])
+    check('改善建議有詳細做法（檢查表、練習菜單）', pg.locator('#ins-advice details.plan-detail').count() >= 1 and '下棋時這樣想' in pg.inner_text('#ins-advice'))
+    check('今天的訓練菜單', pg.locator('#ins-menu .menu-row').count() >= 1, pg.inner_text('#ins-menu').replace('\n', ' ')[:100])
+    check('下一盤檢查表', pg.locator('#ins-checklist li').count() >= 1)
+    rc = pg.evaluate("""import('./js/review.js').then(({ reconcile }) => {
+      const mv = [{ uci: 'e2e4', color: 'w' }, { uci: 'e7e5', color: 'b' }, { uci: 'g1f3', color: 'w' }];
+      const ev = [{ score: { cp: 30 }, best: 'e2e4' }, { score: { cp: 45 }, best: 'e7e5' }, { score: { cp: 20 }, best: 'b1c3' }, { score: { cp: 10 }, best: null }];
+      return reconcile(ev, mv).map(e => e.score.cp); })""")
+    check('走最佳步時前後評估一致（評估條不跳）', rc == [20, 20, 20, 10], str(rc))
     check('手機 375px 沒有被撐寬', pg.evaluate('document.documentElement.scrollWidth') <= 375, str(pg.evaluate('document.documentElement.scrollWidth')))
     pg.screenshot(path=os.path.join(SHOTS, 'insights-mobile.png'), full_page=True)
     check('診斷寫出最常輸在哪', '你最常輸在' in pg.inner_text('#ins-verdict'), pg.inner_text('#ins-verdict').replace('\n', ' ')[:100])

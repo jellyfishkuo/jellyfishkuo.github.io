@@ -1,6 +1,6 @@
 // 分析的共用部分：失誤分級、逐步評估一盤棋。分析頁和「對完自動復盤」都用這裡。
 import { Chess } from '../vendor/chessjs/chess.js';
-import { whitePov, winChance } from './engine.js';
+import { whitePov, winChance, scoreNum } from './engine.js';
 
 // 勝率掉多少算哪一級（Lichess 的門檻：勝率差 30%/20%/10%，這裡勝率是 0～1，所以除以 2）
 export const CLS = [
@@ -66,8 +66,27 @@ export async function evaluateGame(engine, fens, moves, { depth = 12, evals = []
     const l = r.lines[0];
     if (l) evals[j] = { score: whitePov(l.score, new Chess(fens[j]).turn()), best: r.best, pv: l.pv, depth: l.depth };
   }
+  return reconcile(evals, moves);
+}
+/**
+ * 讓前後的評估一致（每個局面是各自搜尋的，淺層搜尋會有雜訊，走了最佳步分數還是會跳）：
+ * - 走的就是引擎的最佳步 → 走之前的分數 = 走之後的分數（走之後那次搜尋等於多看一步，比較準）
+ * - 走的不是最佳步，但走完反而比「最佳」還好 → 代表引擎剛剛沒看到，走之前的分數提高到走之後的分數
+ * 從最後一步往前做，這樣一整串最佳步都會連成同一個分數。兩邊都是殺棋分數時不動（殺棋步數本來就會差 1）。
+ * evals 會直接改，也回傳同一個陣列。
+ */
+export function reconcile(evals, moves) {
+  for (let i = moves.length - 1; i >= 0; i--) {
+    const a = evals[i], b = evals[i + 1];
+    if (!a || !b || !a.score || !b.score) continue;
+    if (a.score.mate !== undefined && b.score.mate !== undefined) continue;
+    const k = moves[i].color === 'w' ? 1 : -1;
+    const sa = scoreNum(a.score) * k, sb = scoreNum(b.score) * k;
+    if ((a.best && a.best === moves[i].uci) || sb > sa) evals[i] = { ...a, score: { ...b.score }, raw: a.raw || a.score };
+  }
   return evals;
 }
+
 /** 某一方每一步的分級與勝率損失 */
 export function reviewSide(fens, moves, evals, color) {
   const out = [];
