@@ -55,6 +55,7 @@ export const app = {
     this.ctl = null;
     document.title = `${MODULES[route].title} - Jellyfish Chess 西洋棋`;
     MODULES[route].mount(this, params);
+    window.scrollTo(0, 0);   // 換到另一頁（例如健檢的「開始」按鈕）一律從最上面開始，不用自己往上滑
   },
 
   // ── 電腦版（≥1200px）棋盤放中間：右邊 panel 的卡片照高度分一半到左邊 ──
