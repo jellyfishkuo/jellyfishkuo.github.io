@@ -159,6 +159,22 @@
         <p class="sub">每篇都做成可以一步一步操作的 Demo，數字跟論文的範例對得起來。</p>
         <div class="mine">
             <article class="paper" style="--c: var(--t-hui)">
+                <div class="top"><span class="yr">2023</span><span class="tag">高效益樣式</span></div>
+                <h3>Efficient Method for Mining High Utility Occupancy Patterns Based on Indexed List Structure</h3>
+                <p class="zh">HUOMIL：第一個用 indexed list 找高效益佔有率樣式的方法</p>
+                <p class="cite">Hyeonmo Kim, Taewoong Ryu, Chanhee Lee, Sinyoung Kim, Bay Vo, Jerry Chun-Wei Lin, Unil Yun. <i>IEEE Access</i>, Vol. 11, pp. 43140–43158, 2023.</p>
+                <ul>
+                    <li><b>問題：</b>效益佔有率＝組合賺的錢 ÷ 整筆交易賺的錢。之前的方法（OCEAN、HUOPM）用串列，合併兩個串列時要一筆一筆找相同的交易，資料大或門檻低時很慢。</li>
+                    <li><b>做法：</b>兩種 indexed list：全域的 <b>GUO-IL</b>（每個商品一條）和挖掘時用的 <b>CUO-IL</b>（條件串列）。每一格記著同一筆交易的下一個商品在哪裡，往下長的時候照索引直接跳，不用比對交易。</li>
+                    <li><b>剪枝：</b>照順序三招：支持度不夠就停；好算但比較鬆的 lubuo；最後用比較緊的 ubuo。</li>
+                    <li><b>結果：</b>在 Mushroom、Accidents、Kosarak、Retail 等資料上比 OCEAN、HUOPM 快（有的資料快 4～7 倍），門檻變低時也比較穩。之後的 IUOIL 就是它的增量版。</li>
+                </ul>
+                <div class="acts">
+                    <a class="go" href="huomil.html">看互動 Demo →</a>
+                    <a href="https://doi.org/10.1109/ACCESS.2023.3271864" target="_blank" rel="noopener">DOI</a>
+                </div>
+            </article>
+            <article class="paper" style="--c: var(--t-hui)">
                 <div class="top"><span class="yr">2024</span><span class="tag">高效益樣式</span></div>
                 <h3>Efficient high utility itemset mining without the join operation</h3>
                 <p class="zh">FOTH：高效益樣式探勘，乾脆不做 utility list 的 join</p>
