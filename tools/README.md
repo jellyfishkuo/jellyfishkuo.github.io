@@ -82,3 +82,9 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `check_data.mjs`：檢查開局（每條棋譜合法、「典型戰術／常見錯誤」寫的優劣方向跟 Stockfish 一致）、殘局（起始局面合法，要贏的是勝勢、要守和的是和棋）、戰術題（每步合法）。有錯就以非 0 結束。
 - `test_chess.py [組名…]`：瀏覽器測試（首頁卡片、棋盤、棋規、Stockfish 對弈、PGN、分析、戰術、開局殘局、IndexedDB 備份還原、手機版、GitHub Pages 子路徑、離線）。先開 `python3 -m http.server 8770`。截圖在 `chess/shots/`。
 - `icon.py`：從 `assets/icons/chess.svg` 產生 32／180 px 的 PNG。
+
+## leaderboard/：全球排行榜（數字方格、跑酷）
+
+- `schema.sql`：在 Supabase 的 SQL Editor 整份貼上、按 Run（重複執行沒關係）。建立 `scores` 資料表（一台裝置一款遊戲一筆）和 `submit_score`、`top_scores` 兩個函式；資料表開了 RLS 而且沒有任何 policy，網頁只能呼叫這兩個函式。
+- 本機測試（不用連 Supabase）：容器裡的 Postgres 跑一次 `schema.sql`（先建 `anon`、`authenticated` 角色），再起一個把 `POST /rest/v1/rpc/<函式>` 轉成 `select <函式>(…)` 的小伺服器，頁面用 localStorage `jfk-board-test` = `{"url":"http://127.0.0.1:8771","key":"test"}` 指過去（只在 localhost 有效）。
+

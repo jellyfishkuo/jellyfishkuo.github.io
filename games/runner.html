@@ -21,6 +21,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="jfk-paint" content="off"><!-- 畫布自己依主題畫 -->
     <script src="../assets/theme.js"></script>
+    <script src="../assets/leaderboard.js" defer></script><!-- 全球排行榜 -->
     <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
     <script src="../assets/dragon-hold.js"></script>
     <link rel="stylesheet" href="../assets/theme.css">
@@ -67,6 +68,22 @@
         @media (max-width: 600px) { .stage { aspect-ratio: 4 / 3; } }
         [data-theme="light"] .stage { border: 3px solid #1d2b12; box-shadow: 5px 5px 0 #1d2b12; }
         #game { display: block; width: 100%; height: 100%; }
+        /* 結束畫面下方的「上傳到全球排行榜」：疊在畫面底部，不推動下面的區塊 */
+        .up-box { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; pointer-events: none; }
+        .up-box > * { pointer-events: auto; margin: 0; padding: 6px 10px; border-radius: 12px; background: rgba(5, 5, 10, 0.55); cursor: default; }
+        [data-theme="light"] .up-box > * { background: rgba(255, 255, 255, 0.85); }
+        /* 全球排行榜（有設定才出現，載入時就放好） */
+        .grank ol { list-style: none; padding: 0; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); overflow: hidden; }
+        [data-theme="light"] .grank ol { border: 2px solid #1d2b12; background: #fff; }
+        .grank li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto auto; gap: 0.6rem; align-items: center; height: 2.3rem; padding: 0 0.8rem; font-size: 0.88rem; border-top: 1px solid var(--border); }
+        .grank li:first-child { border-top: 0; }
+        .grank li .no { font: 700 0.85rem 'Space Mono', monospace; color: var(--muted); }
+        .grank li .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .grank li .t { font: 700 0.95rem 'Space Mono', monospace; }
+        .grank li .d { font-size: 0.75rem; color: var(--muted); }
+        .grank li.empty .t { color: var(--muted); font-weight: 400; font-family: inherit; }
+        .grank li.new { background: rgba(34, 197, 94, 0.14); }
+        [data-theme="light"] .grank li.new { background: #fff1d1; }
 
         .bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.9rem; }
         .bar div { padding: 0.45rem; border-radius: 12px; text-align: center; background: var(--panel); border: 1px solid var(--border); min-width: 0; }
@@ -90,6 +107,7 @@
 
         <div class="stage" id="stage" role="application" aria-label="跑酷遊戲：點一下或按空白鍵跳">
             <canvas id="game"></canvas>
+            <div class="up-box" id="upBox"></div>
         </div>
 
         <div class="bar">
@@ -106,6 +124,11 @@
                 <li>🍎 金蘋果：吃到之後 4 秒無敵。</li>
                 <li>每撿一瓶 🧃 就能拿去 <a href="pet.html">餵果汁龍</a>（每次最多算 10 瓶）。越跑越快，跑越遠分數越高。</li>
             </ul>
+        </section>
+
+        <section class="how grank" id="grankSec" hidden>
+            <h2>🌏 全球排行榜（最遠 10 名）</h2>
+            <ol id="grank"></ol>
         </section>
     </div>
 
@@ -189,6 +212,7 @@
                 requestAnimationFrame(loop);
             }
             function start() {
+                $('upBox').textContent = '';
                 reset();
                 state = 'run';
                 last = performance.now();
@@ -272,6 +296,10 @@
                 hud();
                 draw();
                 over = { m: m, got: got, gain: gain, best: isBest };
+                // 全球排行榜：有設定、跑超過 0 m 才出現；送遊戲時間給資料庫檢查距離合不合理
+                if (window.jfkBoard && jfkBoard.enabled && m > 0) {
+                    jfkBoard.uploadUI($('upBox'), 'runner', { score: m, secs: Math.round(t * 100) / 100 }, showGlobal);
+                }
                 if (isBest && m > 0) if (window.jfkPetCheer) jfkPetCheer('新紀錄 ' + m + ' m！我跑不了那麼遠');
             }
             var over = null;
@@ -417,6 +445,17 @@
             document.addEventListener('themechange', draw);
             window.addEventListener('resize', resize);
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+
+            // 全球排行榜區塊：leaderboard.js 是 defer，等它載完再決定要不要出現
+            function showGlobal() { jfkBoard.renderTop($('grank'), 'runner', function (v) { return v + ' m'; }, 10); }
+            window.addEventListener('DOMContentLoaded', function () {
+                if (!window.jfkBoard || !jfkBoard.enabled) return;
+                $('grankSec').hidden = false;
+                showGlobal();
+            });
+            // 上傳框裡的點擊不要變成「再跑一次」
+            $('upBox').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+            $('upBox').addEventListener('keydown', function (e) { e.stopPropagation(); });
 
             hud();
             resize();

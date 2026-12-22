@@ -21,6 +21,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="jfk-paint" content="off"><!-- 兩種主題的顏色都寫在下面，不用自動換色 -->
     <script src="../assets/theme.js"></script>
+    <script src="../assets/leaderboard.js" defer></script><!-- 全球排行榜 -->
     <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
     <link rel="stylesheet" href="../assets/theme.css">
     <style>
@@ -136,6 +137,14 @@
         .rank li .m, .rank li .d { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
         .rank li.empty .t { color: var(--muted); font-weight: 400; }
         .rank li.new { background: rgba(34, 197, 94, 0.14); }
+        .rank li .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+        .rank ol.global li { grid-template-columns: 2.2em minmax(0, 1fr) auto auto; }
+        /* 我的／全球 分頁（沒設定全球排行榜時不出現） */
+        .rank-tabs { display: inline-flex; gap: 4px; }
+        .rank-tabs button { font: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.3rem 0.7rem; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; text-decoration: none; }
+        .rank-tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent2, #06b6d4); }
+        [data-theme="light"] .rank-tabs button { border: 2px solid #1d2b12; color: #1d2b12; }
+        [data-theme="light"] .rank-tabs button[aria-selected="true"] { background: #ffb02e; }
         [data-theme="light"] .rank li.new { background: #fff1d1; }
 
         .rules { margin-top: 1.4rem; font-size: 0.9rem; color: var(--muted); }
@@ -184,8 +193,9 @@
 
         <div class="aside">
         <section class="rank">
-            <div class="rank-hd"><h2>我的排行榜（最快 10 次）</h2><button type="button" id="clear">清除紀錄</button></div>
+            <div class="rank-hd"><h2 id="rankTitle">我的排行榜（最快 10 次）</h2><button type="button" id="clear">清除紀錄</button></div>
             <ol id="rank"></ol>
+            <ol id="grank" class="global" hidden aria-label="全球排行榜"></ol>
         </section>
 
         <section class="rules">
@@ -196,7 +206,7 @@
                 <li>點錯會閃紅色、記一次失誤，不扣時間；點到 25 就停錶。</li>
             </ol>
             <p>這種練習叫「舒爾特方格」，常被拿來練專注力和眼睛掃視的速度：試著盯著中間那格，用眼角餘光找下一個數字。</p>
-            <p>排行榜只存在這台裝置的瀏覽器裡。每玩完一局可以拿 1 瓶蘋果汁，去「養一隻果汁龍」餵牠。</p>
+            <p><span id="boardNote">排行榜只存在這台裝置的瀏覽器裡。</span>每玩完一局可以拿 1 瓶蘋果汁，去「養一隻果汁龍」餵牠。</p>
         </section>
         </div>
         </div>
@@ -225,6 +235,7 @@
             var rec = load();
 
             var order = [], next = 1, t0 = 0, raf = 0, miss = 0, state = 'idle', countT = 0;
+            var taps = [];   // 每一下點對的時間（翻開後幾秒），全球排行榜用來確認是人點的
 
             function fmt(sec) { return sec.toFixed(2); }
             function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -274,7 +285,7 @@
                 state = 'count';
                 order = shuffle(Array.from({ length: TOTAL }, function (_, i) { return i + 1; }));
                 cells.forEach(function (c) { c.textContent = ''; c.classList.remove('done', 'miss'); c.setAttribute('aria-label', '還沒翻開'); });
-                next = 1; miss = 0;
+                next = 1; miss = 0; taps = [];
                 $('next').textContent = '1'; $('time').textContent = fmt(0);
                 say('準備……眼睛先看中間');
                 var n = 3;
@@ -311,6 +322,7 @@
                     return;
                 }
                 c.classList.add('done');
+                taps.push(Math.round(performance.now() - t0) / 1000);
                 next++;
                 if (next > TOTAL) return finish();
                 $('next').textContent = next;
@@ -338,9 +350,14 @@
                     (place >= 0 && !best ? '，排第 ' + (place + 1) + ' 名' : place < 0 ? '，沒有進前 10 名' : '') + '。🧃 +1', true);
                 if (best && window.confetti && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
                 if (window.jfkPetCheer) jfkPetCheer(best ? '新紀錄 ' + fmt(sec) + ' 秒！你的眼睛也太快了吧' : fmt(sec) + ' 秒，再一局一定更快');
-                // 之後要接全球排行榜：在這裡把 entry 送出去
-                coverIn.innerHTML = '<button type="button" class="big" id="start2">再一局</button><p>' + fmt(sec) + ' 秒' + (best ? '・新紀錄！' : '') + '</p>';
+                coverIn.innerHTML = '<button type="button" class="big" id="start2">再一局</button><p>' + fmt(sec) + ' 秒' + (best ? '・新紀錄！' : '') + '</p><div id="upBox"></div>';
                 $('start2').addEventListener('click', start);
+                // 全球排行榜：有設定才出現按鈕；成績用最後一下點對的時間，跟過程對得上
+                if (window.jfkBoard && jfkBoard.enabled) {
+                    jfkBoard.uploadUI($('upBox'), 'schulte', { score: taps[taps.length - 1], misses: miss, taps: taps.slice() }, function () {
+                        if (!$('grank').hidden) showGlobal();
+                    });
+                }
                 setTimeout(function () { if (state === 'done') cover.classList.add('on'); }, 900);
             }
 
@@ -374,6 +391,30 @@
 
             showBest();
             renderRank(-1);
+
+            // ── 我的／全球 分頁：leaderboard.js 是 defer，等它載完再看要不要出現 ──
+            function showGlobal() { jfkBoard.renderTop($('grank'), 'schulte', function (v) { return fmt(v) + ' 秒'; }, KEEP); }
+            function setTab(global) {
+                $('rank').hidden = global; $('grank').hidden = !global;
+                $('clear').style.visibility = global ? 'hidden' : 'visible';
+                tabs.forEach(function (b, k) { b.setAttribute('aria-selected', String(k === (global ? 1 : 0))); });
+                if (global) showGlobal();
+            }
+            var tabs = [];
+            window.addEventListener('DOMContentLoaded', function () {
+                if (!window.jfkBoard || !jfkBoard.enabled) return;
+                var wrap = document.createElement('div');
+                wrap.className = 'rank-tabs'; wrap.setAttribute('role', 'tablist');
+                ['我的最快 10 次', '🌏 全球'].forEach(function (label, k) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = label;
+                    b.addEventListener('click', function () { setTab(k === 1); });
+                    wrap.appendChild(b); tabs.push(b);
+                });
+                $('rankTitle').replaceWith(wrap);
+                $('boardNote').textContent = '「我的」排行榜存在這台裝置裡；玩完可以把成績上傳到全球排行榜（要取個暱稱）。';
+                setTab(false);
+            });
         })();
     </script>
 </body>
