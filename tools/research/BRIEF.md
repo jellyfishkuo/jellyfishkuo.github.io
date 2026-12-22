@@ -83,6 +83,8 @@
 
 **研究闖關**：模板 `<head>` 在 theme.js 後面加 `<script src="../assets/quest.js" defer></script>`，再把新 Demo 加進 `research/quest.html` 的 `WORLDS`。quest.js 靠 `.quiz`／`.done`／`.miss`／`.quiz-toggle` 這幾個 class 判斷答題，不要改名。
 
+**手機底部步驟列**：模板 `<head>` 在 quest.js 後面加 `<script src="../assets/step-dock.js" defer></script>`。它靠按鈕文字「上一步」「下一步」配對、在同一張 `.card` 裡找「步驟 n / N」文字，所以按鈕文字和步驟文字照現有寫法就好。
+
 ## 回報
 
 最後回覆：做了哪些檔案、步驟流程摘要（列出每種步驟）、驗證結果（數字）、截圖路徑、已知限制。簡潔即可。
