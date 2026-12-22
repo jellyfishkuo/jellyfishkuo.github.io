@@ -449,7 +449,8 @@
                 var today = dayKey();
                 var done = pet.days.indexOf(today) >= 0;
                 $('daily').disabled = done;
-                $('daily-t').textContent = done ? '明天再來' : '+3 瓶';
+                var streak = signStreak();
+                $('daily-t').textContent = done ? (streak >= 2 ? '🔥 連續 ' + streak + ' 天' : '明天再來') : (streak >= 1 ? '+3 瓶・🔥' + streak + ' 天' : '+3 瓶');
                 drawCloset();
                 drawGifts();
                 drawSources();
@@ -507,6 +508,15 @@
                 e.classList.remove('wiggle');
                 void e.offsetWidth;
                 e.classList.add('wiggle');
+            }
+            // 連續簽到幾天（今天還沒簽也從昨天往回算，不算斷）；days 的格式是 dayKey()，月日沒補 0
+            function signStreak() {
+                var set = {}; pet.days.forEach(function (k) { set[k] = 1; });
+                var d = new Date(), key = function (x) { return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+                if (!set[key(d)]) d.setDate(d.getDate() - 1);
+                var n = 0;
+                while (set[key(d)]) { n++; d.setDate(d.getDate() - 1); }
+                return n;
             }
             function dayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
             function floatUp(emoji, x, y) {

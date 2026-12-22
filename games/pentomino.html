@@ -687,6 +687,13 @@
             white-space: nowrap;
         }
 
+        /* 連續完成天數：一直佔著位置（0 天時用 visibility 藏），過關後出現也不會推動版面 */
+        .p-streak {
+            display: inline-block; margin-left: 6px; font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+            color: var(--lt-fb923c, #fb923c); visibility: hidden;
+        }
+        .p-streak.on { visibility: visible; }
+
         /* 今天完成過：計時徽章下方的小字改成最佳時間（不新增元素，表頭高度不變） */
         #timer-label.has-record {
             color: var(--lt-86efac, #86efac);
@@ -1561,7 +1568,7 @@
                         <div>
                             <h2 class="s-title">📅 今天要留下的格子</h2>
                             <p class="s-sub p-hint">用 12 塊骨牌填滿盤面，只留下發亮的 4 格</p>
-                            <span class="p-date" id="target-date">載入中...</span>
+                            <span class="p-date" id="target-date">載入中...</span><span class="p-streak" id="p-streak" title="每天完成挑戰，連續幾天">🔥 連續 0 天</span>
                         </div>
                         <div class="s-badge" id="timer-badge">
                             <b id="timer">00:00</b>
@@ -2287,10 +2294,36 @@
                 if (seconds < best) localStorage.setItem(TODAY_KEY, String(seconds));
             } catch (_) { }
             showTodayRecord();
+            markDay();
             // 果汁龍：每天的挑戰第一次完成 2 瓶，第一次完成還有拼圖抱枕
             if (window.jfkReward) jfkReward('pentomino', 2, { key: TODAY_KEY, gift: 'puzzle' });
             // 觸發過關煙火特效
             fireConfetti();
+        }
+
+        /* ── 連續天數：記下完成的日期（本機時間 YYYY-MM-DD），算到今天（或昨天，今天還沒拼也不算斷）為止連續幾天 ── */
+        const DAYS_KEY = 'jfk-pentomino-days-v1';
+        function dateKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+        function loadDays() {
+            try { const v = JSON.parse(localStorage.getItem(DAYS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+        }
+        function markDay() {
+            const days = loadDays(), k = dateKey(new Date());
+            if (!days.includes(k)) { days.push(k); try { localStorage.setItem(DAYS_KEY, JSON.stringify(days.slice(-400))); } catch (_) { } }
+            showStreak();
+        }
+        function streakOf(days) {
+            const set = new Set(days), d = new Date();
+            if (!set.has(dateKey(d))) d.setDate(d.getDate() - 1);
+            let n = 0;
+            while (set.has(dateKey(d))) { n++; d.setDate(d.getDate() - 1); }
+            return n;
+        }
+        function showStreak() {
+            const days = loadDays(), n = streakOf(days), el = document.getElementById('p-streak');
+            el.textContent = `🔥 連續 ${n} 天`;
+            el.title = `每天完成挑戰：連續 ${n} 天，總共 ${days.length} 天`;
+            el.classList.toggle('on', n >= 2 || (n === 1 && days.includes(dateKey(new Date()))));
         }
 
         function fmtTime(sec) {
@@ -2452,7 +2485,13 @@
 
         document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.piece-container') && !e.target.closest('.controls')) select(null); });
 
-        setTimeout(() => { initPlay(); syncAllPositions(false); showTodayRecord(); updateProgress(); }, 50);
+        setTimeout(() => {
+            initPlay(); syncAllPositions(false); showTodayRecord(); updateProgress();
+            // 舊紀錄只有「今天的題目做過沒」：做過就補記今天，連續天數從今天開始算
+            let doneToday = false;
+            try { doneToday = localStorage.getItem(TODAY_KEY) !== null; } catch (_) { }
+            if (doneToday) markDay(); else showStreak();
+        }, 50);
 
         // ==========================================
         //  💡 模組 2：自由解答 (Solver Mode)
