@@ -313,7 +313,9 @@
         .tile .links a { position: relative; z-index: 1; text-decoration: none; color: var(--accent2); }
         .tile .links a.go { color: #a78bfa; }
         @media (pointer: coarse) {   /* 手指點：「直接玩／技術介紹」的可點範圍加大，排版不變 */
-            .tile .links a { padding: 8px 0; margin: -8px 0; }
+            .tile .links a { padding: 10px 6px; margin: -10px -6px; }
+            .news a { padding: 6px 0; margin: -6px 0; }
+            .brand { padding: 8px 0; margin: -8px 0; }
             .hpet-say .row a, .hpet-say button { display: inline-block; padding: 8px 2px; margin: -8px -2px; }
         }
 
@@ -381,11 +383,24 @@
         /* ── 關於我 ── */
         .about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 5vw, 64px); align-items: start; }
         @media (max-width: 760px) { .about { grid-template-columns: minmax(0, 1fr); } }
+        /* 手機：開場下方一排「跳到哪一段」；競賽先只放前兩項，其他按一下展開 */
+        .jump, .ach-more { display: none; }
+        @media (max-width: 599px) {
+            .jump { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 2px -4px 0; padding: 4px 4px 8px; }
+            .jump::-webkit-scrollbar { display: none; }
+            .jump span { flex: none; color: var(--muted); font-size: 0.78rem; }
+            .jump a { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(124, 58, 237, 0.4); color: inherit; text-decoration: none; font-size: 0.82rem; white-space: nowrap; }
+            [data-theme="light"] .jump a { border: 2px solid var(--ink); background: #fff; font-weight: 700; box-shadow: 2px 2px 0 var(--ink); }
+            .ach:not(.open) > li.later { display: none; }
+            .ach-more { display: flex; }
+        }
         .about p { color: var(--muted); }
         .about p + p { margin-top: 0.9rem; }
         .about strong { color: var(--text); }
         .photo { border-radius: 16px; overflow: hidden; border: 1px solid rgba(124, 58, 237, 0.3); aspect-ratio: 1; max-width: 420px; }
+        .photo picture { display: block; height: 100%; }
         .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        @media (max-width: 760px) { .photo { max-width: 280px; margin: 0 auto; } }   /* 手機照片小一點，不用滑一整個螢幕 */
         [data-theme="light"] .about p { color: var(--ink); }
         [data-theme="light"] .photo { border: 2.5px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transform: rotate(1.5deg); }
 
@@ -465,7 +480,7 @@
         .hpet > * { pointer-events: auto; }
         .hpet-me {
             --w: 60px; position: relative; width: var(--w); aspect-ratio: 56 / 46; padding: 0; border: 0; background: none; cursor: pointer;
-            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)); transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1);
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)); transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1), translate 0.25s, opacity 0.25s;
             -webkit-tap-highlight-color: transparent; container-type: inline-size;
         }
         .hpet-me.egg { aspect-ratio: 60 / 74; }
@@ -481,6 +496,7 @@
         .hpet-me.bump { animation: hpetBump 0.45s; }
         @keyframes hpetBump { 30% { transform: translateY(-10px) scale(1.06, 0.95); } 60% { transform: translateY(0) scale(0.96, 1.04); } }
         .hpet.min .hpet-me { rotate: -12deg; opacity: 0.85; }
+        .hpet.away .hpet-me { translate: 0 150%; opacity: 0; pointer-events: none; } /* 手機捲動時先躲到螢幕外，停下來才回來 */
         .hpet-me.face-r { scale: -1 1; } /* dragon.svg 面向左，往右走時翻過來 */
         /* 走路的上下晃動加在整隻（含帽子等配件）上，用獨立的 translate 屬性，不會跟點一下的 bump 動畫打架 */
         .hpet.walking .hpet-me:not(.egg) { animation: hpetStep 0.7s ease-in-out infinite; }
@@ -580,6 +596,9 @@
                         <li><time datetime="2026-12-22">12/22</time><div><a href="games/hanoi.html">河內塔可以拖盤子、1A2B 多了數字筆記</a></div></li>
                     </ul>
                 </div>
+                <nav class="jump" aria-label="跳到">
+                    <span>跳到</span><a href="#projects">作品</a><a href="#research">研究</a><a href="#about">關於我</a><a href="#achievements">競賽</a><a href="#contact">聯絡</a>
+                </nav>
             </div>
         </div>
 
@@ -812,7 +831,7 @@
                             <span>🗄️ SQL</span><span>🐳 Docker</span><span>🌿 Git / GitHub</span><span>🐧 Linux / Bash</span><span>🔌 REST API</span>
                         </div>
                     </div>
-                    <div class="photo"><img src="assets/me.jpg" alt="果汁龍和三隻黃金獵犬的合照" width="800" height="800" loading="lazy" decoding="async"></div>
+                    <div class="photo"><picture><source srcset="assets/me.webp" type="image/webp"><img src="assets/me.jpg" alt="果汁龍和三隻黃金獵犬的合照" width="800" height="800" loading="lazy" decoding="async"></picture></div>
                 </div>
             </div>
         </section>
@@ -821,7 +840,7 @@
             <div class="wrap">
                 <div class="sec-label">// 04 — Achievements</div>
                 <h2>程式競賽</h2>
-                <ul class="ach">
+                <ul class="ach" id="achList">
                     <li class="feat">
                         <div class="hd"><span class="m" aria-hidden="true">🥇</span><div><div class="row"><span class="code">PUPC</span><span class="sum gold">金獎 ×4</span></div><span class="t">全國私立大專校院程式競賽</span></div></div>
                         <ul class="yrs"><li class="gold"><b>2023</b><span>第三名</span></li><li class="gold"><b>2024</b><span>第二名</span></li><li class="gold"><b>2025</b><span>第二名</span></li><li class="gold"><b>2026</b><span>第四名</span></li></ul>
@@ -830,19 +849,22 @@
                         <div class="hd"><span class="m" aria-hidden="true">🥈</span><div><div class="row"><span class="code">TOPC</span><span class="sum silver">銀牌 ×1・銅牌 ×2</span></div><span class="t">Asia Taiwan Online Programming Contest</span></div></div>
                         <ul class="yrs"><li class="bronze"><b>2023</b><span>銅牌</span></li><li class="bronze"><b>2024</b><span>銅牌</span></li><li class="silver"><b>2025</b><span>銀牌</span></li></ul>
                     </li>
-                    <li>
+                    <li class="later">
                         <div class="hd"><span class="m" aria-hidden="true">🏅</span><div><div class="row"><span class="code">NCPC</span><span class="sum honor">佳作 ×2・參賽 ×2</span></div><span class="t">全國大專院校電腦軟體設計競賽</span></div></div>
                         <ul class="yrs"><li class="part"><b>2022</b><span>參賽</span></li><li class="part"><b>2023</b><span>參賽</span></li><li class="honor"><b>2024</b><span>佳作</span></li><li class="honor"><b>2025</b><span>佳作</span></li></ul>
                     </li>
-                    <li>
+                    <li class="later">
                         <div class="hd"><span class="m" aria-hidden="true">🛡️</span><div><div class="row"><span class="code">GiCS</span><span class="sum honor">佳作</span></div><span class="t">尋找資安女婕思</span></div></div>
                         <ul class="yrs"><li class="honor"><b>2024</b><span>佳作</span></li></ul>
                     </li>
-                    <li>
+                    <li class="later">
                         <div class="hd"><span class="m" aria-hidden="true">🌏</span><div><div class="row"><span class="code">ICPC</span><span class="sum ">參賽 ×4</span></div><span class="t">ICPC Asia Regional Programming Contest</span></div></div>
                         <ul class="yrs"><li class="part"><b>2023</b><span>桃園站</span></li><li class="part"><b>2024</b><span>台中站</span></li><li class="part"><b>2025</b><span>台中站</span></li><li class="part"><b>2026</b><span>雲林站</span></li></ul>
                     </li>
                 </ul>
+                <div class="more-row ach-more">
+                    <button type="button" class="more-btn" id="achMoreBtn" aria-controls="achList" aria-expanded="false">再看 3 項競賽（NCPC、GiCS、ICPC）</button>
+                </div>
             </div>
         </section>
 
@@ -1171,16 +1193,17 @@
             const xp = xp0 >= 3 ? xp0 : 0; // 喝滿 3 瓶才孵出來，之前都還是蛋
             // 跟 pet.html 的 STAGES 一樣：餵越多越大
             const STAGES = [[0, 0], [3, 0.62], [15, 0.74], [40, 0.85], [90, 1]];
+            const PHONE = document.documentElement.clientWidth < 600;
             let sz = 0, stg = 0;
             STAGES.forEach((x, i) => { if (xp >= x[0]) { sz = x[1]; stg = i; } });
             const full = !xp ? 10 : Math.max(0, Math.min(10, (pet.full || 0) - Math.floor((Date.now() - (pet.fedAt || 0)) / (10 * 60e3)))); // 跟 pet.html 一樣每 10 分鐘少 1 格
             if (!xp) {
                 me.classList.add('egg');
-                me.style.setProperty('--w', '34px');
+                me.style.setProperty('--w', PHONE ? '26px' : '34px');
                 me.innerHTML = '<svg viewBox="0 0 60 74" aria-hidden="true"><ellipse cx="30" cy="40" rx="26" ry="32" fill="#fff8e6" stroke="#1d2b12" stroke-width="2.5"/>' +
                     '<circle cx="20" cy="30" r="5" fill="#9bd72f"/><circle cx="38" cy="22" r="3.5" fill="#9bd72f"/><circle cx="40" cy="48" r="6" fill="#9bd72f"/><circle cx="22" cy="54" r="3" fill="#9bd72f"/></svg>';
             } else {
-                me.style.setProperty('--w', Math.round(40 + 32 * sz) + 'px');
+                me.style.setProperty('--w', Math.round(PHONE ? 30 + 22 * sz : 40 + 32 * sz) + 'px'); // 手機小一號，最大 52px，不擋卡片
                 if (!full) me.classList.add('flat');
                 const body = document.createElement('span');
                 body.className = 'body';
@@ -1396,9 +1419,11 @@
                 clearTimeout(walkT);
                 if (!canWalk()) { walkT = setTimeout(wander, 3000); return; }
                 const v = view(), z = size();
-                const band = Math.min(140, v.h * 0.2);          // 只在視窗最下面這條走，不擋中間的內容
+                const phone = v.w < 600;
+                const band = phone ? 24 : Math.min(140, v.h * 0.2);   // 只在視窗最下面這條走，不擋中間的內容
+                const x0 = phone ? v.w * 0.55 : 8;                     // 手機只在右下角附近走，左邊的卡片不擋
                 let tx, tries = 0;
-                do { tx = 8 + Math.random() * Math.max(0, v.w - z.w - 16); } while (Math.abs(tx - pos.x) < 60 && ++tries < 5);
+                do { tx = x0 + Math.random() * Math.max(0, v.w - z.w - 8 - x0); } while (Math.abs(tx - pos.x) < (phone ? 30 : 60) && ++tries < 5);
                 const ty = v.h - z.h - 8 - Math.random() * band;
                 const sec = Math.hypot(tx - pos.x, ty - pos.y) / SPEED;
                 me.classList.toggle('face-r', tx > pos.x);
@@ -1419,6 +1444,14 @@
             place(corner(), 0);
             walkT = setTimeout(wander, 2500);
             window.addEventListener('resize', () => { freeze(); place(box.classList.contains('min') ? corner() : clampPos(pos), 0); walkT = setTimeout(wander, 2000); });
+            // 手機捲動時躲起來，停下來 0.9 秒後再出現（講話中、收起來時不躲）
+            let awayT = 0;
+            window.addEventListener('scroll', () => {
+                if (view().w >= 600 || bubble.classList.contains('show') || box.classList.contains('min')) return;
+                box.classList.add('away');
+                clearTimeout(awayT);
+                awayT = setTimeout(() => box.classList.remove('away'), 900);
+            }, { passive: true });
             const hideBubble = () => { if (bubble.classList.contains('show')) { bubble.classList.remove('show'); walkT = setTimeout(wander, 2500); } };
 
             me.addEventListener('click', e => {
@@ -1478,6 +1511,17 @@
                 if (parts.length) live.textContent = '目前第一：' + parts.join('・');   // 暱稱是別人打的字，用 textContent
             });
         });
+        // 手機：競賽先只放前兩項，按一下展開其他（再按收回）
+        (function () {
+            var btn = document.getElementById('achMoreBtn'), list = document.getElementById('achList');
+            if (!btn || !list) return;
+            var label = btn.textContent;
+            btn.addEventListener('click', function () {
+                var open = list.classList.toggle('open');
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                btn.textContent = open ? '收起來' : label;
+            });
+        })();
     </script>
 </body>
 

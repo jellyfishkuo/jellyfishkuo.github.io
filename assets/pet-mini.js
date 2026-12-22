@@ -63,6 +63,8 @@
         '.jfk-mini.tuck .jfk-mini-me{opacity:.55}' +
         '.jfk-mini.tuck.cheer{transform:none}' +
         '.jfk-mini.tuck.cheer .jfk-mini-me{opacity:1}' +
+        '.jfk-mini.away{transform:translateY(140%)}.jfk-mini.away>*{pointer-events:none}' +
+        '@media (max-width:599px){.jfk-mini .jfk-mini-me{width:calc(var(--w,46px)*.8)}}' +
         '.jfk-mini>*{pointer-events:auto}' +
         '.jfk-mini-me{position:relative;display:block;width:var(--w,46px);aspect-ratio:56/46;padding:0;border:0;background:none;cursor:pointer;' +
         'filter:drop-shadow(0 3px 8px rgba(0,0,0,.4));-webkit-tap-highlight-color:transparent;container-type:inline-size}' +
@@ -214,6 +216,14 @@
         }
         function queueDodge() { if (!dodgeQ) dodgeQ = requestAnimationFrame(dodge); }
         window.addEventListener('scroll', queueDodge, { passive: true });
+        // 手機捲動時先躲到螢幕外，停下來 0.9 秒後再出現（講話、過關歡呼時不躲）
+        var awayT = 0;
+        window.addEventListener('scroll', function () {
+            if (document.documentElement.clientWidth >= 600 || say.classList.contains('show') || box.classList.contains('cheer')) return;
+            box.classList.add('away');
+            clearTimeout(awayT);
+            awayT = setTimeout(function () { box.classList.remove('away'); }, 900);
+        }, { passive: true });
         window.addEventListener('resize', queueDodge);
         setInterval(queueDodge, 900);                   // 遊戲畫面會自己變（跳出視窗、換題），定時再看一次
         queueDodge();
