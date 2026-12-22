@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做一筆畫 Zip（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #board { display: grid; gap: 2px; background: #333; padding: 2px; user-select: none; touch-action: none; }
+  .cell { aspect-ratio: 1; background: #fff; display: grid; place-items: center; font-weight: 700; font-size: 1.2rem; }
+  .cell.on { background: #fde68a; }
+  .cell.head { background: #f59e0b; }
+  .cell.num span { background: #111; color: #fff; border-radius: 50%; width: 1.8em; height: 1.8em; display: grid; place-items: center; }
+  #msg { min-height: 1.6em; }
+</style>
+</head>
+<body>
+<h1>一筆畫 Zip</h1>
+<p>從 1 開始，按住拖過格子（或一格一格點），照順序經過每個數字、走遍所有格子，最後停在最大的數字上。</p>
+<div id="board"></div>
+<p id="msg"></p>
+<button id="new">換一題</button> <button id="undo">退一步</button>
+
+<script>
+// #region rng
+// 會「記得種子」的亂數：同一個種子每次產生同一串數字，所以題號放在網址就能分享同一題。
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;   // 0～1 之間
+  };
+}
+// #endregion
+
+// #region neighbors
+// 格子用一個數字表示：第 r 列第 c 行 = r * n + c。方向 0 上、1 右、2 下、3 左。
+const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1];
+function stepOf(n, a, d) {
+  const r = Math.floor(a / n) + DR[d], c = a % n + DC[d];
+  return r < 0 || c < 0 || r >= n || c >= n ? -1 : r * n + c;   // 出界回傳 -1
+}
+function dirBetween(n, a, b) {   // a 走到 b 是哪個方向（不相鄰回傳 -1）
+  for (let d = 0; d < 4; d++) if (stepOf(n, a, d) === b) return d;
+  return -1;
+}
+// #endregion
+
+// #region path
+// 隨機產生一條「走遍每一格、每格只走一次」的路線。
+// 先排一條蛇形（第一列往右、第二列往左…），再做很多次 backbite：
+// 尾巴往隨便一個方向伸出去，碰到路線上的格子 v，就把 v 後面那一段整段倒過來。
+// 倒過來之後還是一條合法的路線，但形狀變了；做幾千次就看不出原本是蛇形。
+function randomPath(n, rnd) {
+  const p = [];
+  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) p.push(r * n + (r % 2 ? n - 1 - i : i));
+  for (let m = 0; m < n * n * 30; m++) {
+    if (rnd() < 0.5) p.reverse();                 // 頭尾輪流當尾巴
+    const tail = p[p.length - 1];
+    const v = stepOf(n, tail, Math.floor(rnd() * 4));
+    if (v < 0) continue;
+    const i = p.indexOf(v);
+    if (i === p.length - 2) continue;             // 碰到自己前一格，沒變化
+    const rest = p.splice(i + 1).reverse();       // v 後面那段整段倒過來
+    p.push(...rest);
+  }
+  return p;
+}
+// #endregion
+
+// #region solve
+// 解題器：從 1 出發，照順序經過數字、走遍所有格子，最後停在最大的數字。
+// 找到 limit 組解就停（出題時只要知道「是不是只有 1 組」，所以 limit = 2）。
+function solve(n, walls, clue, limit) {
+  const N2 = n * n;
+  let start = -1, end = -1, K = 0;
+  for (let i = 0; i < N2; i++) if (clue[i]) { if (clue[i] === 1) start = i; if (clue[i] > K) { K = clue[i]; end = i; } }
+  const seen = new Uint8Array(N2), path = [start], sols = [];
+  seen[start] = 1;
+  function canGo(a, b) { const d = dirBetween(n, a, b); return d >= 0 && !walls[a * 4 + d]; }
+  // 剪枝：還沒走的格子，只要有一格「能走進去的鄰居」少於 2 個（終點只要 1 個），這條路一定走不完
+  function hopeless(head) {
+    for (let u = 0; u < N2; u++) {
+      if (seen[u]) continue;
+      let deg = 0;
+      for (let d = 0; d < 4; d++) { const v = stepOf(n, u, d); if (v >= 0 && canGo(u, v) && (!seen[v] || v === head)) deg++; }
+      if (deg < (u === end ? 1 : 2)) return true;
+    }
+    return false;
+  }
+  function dfs(head, next) {
+    if (path.length === N2) { sols.push(path.slice()); return sols.length >= limit; }
+    if (head === end || hopeless(head)) return false;   // 太早走到終點、或已經走不完
+    for (let d = 0; d < 4; d++) {
+      const v = stepOf(n, head, d);
+      if (v < 0 || seen[v] || !canGo(head, v)) continue;
+      if (clue[v] && clue[v] !== next) continue;        // 數字要照順序
+      seen[v] = 1; path.push(v);
+      const stop = dfs(v, clue[v] ? next + 1 : next);
+      path.pop(); seen[v] = 0;
+      if (stop) return true;
+    }
+    return false;
+  }
+  dfs(start, 2);
+  return sols;
+}
+// #endregion
+
+// #region generate
+// 出題：路線 → 在路線上挑幾格放數字 → 解題器檢查 → 不唯一就在「兩組解開始不一樣的地方」補數字。
+// 最後再試著一個一個拿掉數字：拿掉之後還是唯一解，就不需要它（數字越少越難）。
+function cluesFrom(n, path, idxs) {
+  const clue = new Int32Array(n * n);
+  idxs.slice().sort((a, b) => a - b).forEach((ix, k) => { clue[path[ix]] = k + 1; });
+  return clue;
+}
+function generate(n, seed) {
+  const rnd = mulberry32(seed), N2 = n * n;
+  const path = randomPath(n, rnd), walls = new Uint8Array(N2 * 4);   // 這個簡化版不加牆
+  let idxs = [0, N2 - 1];                                            // 起點、終點一定有數字
+  while (idxs.length < N2 / 6) { const ix = 1 + Math.floor(rnd() * (N2 - 2)); if (!idxs.includes(ix)) idxs.push(ix); }
+  for (;;) {
+    const sols = solve(n, walls, cluesFrom(n, path, idxs), 2);
+    if (sols.length === 1) break;
+    const other = sols.find(s => s.some((c, i) => c !== path[i]));
+    let j = 0;
+    while (other[j] === path[j]) j++;                                // 兩條路線從第 j 步開始分岔
+    let ix = j;                                                      // 在分岔那一格放數字，兩條路就只剩一條對得上
+    while (idxs.includes(ix)) ix = 1 + Math.floor(rnd() * (N2 - 2));   // 已經有數字了就隨便換一格（不能重複，不然編號會亂掉）
+    idxs.push(ix);
+  }
+  for (const ix of idxs.slice(2)) {                                  // 試著拿掉多餘的數字
+    const fewer = idxs.filter(x => x !== ix);
+    if (solve(n, walls, cluesFrom(n, path, fewer), 2).length === 1) idxs = fewer;
+  }
+  return { n, path, walls, clue: cluesFrom(n, path, idxs), K: idxs.length };
+}
+// #endregion
+
+// #region play
+// 玩家走一步之前的檢查：鄰格、沒走過、沒有牆、數字要照順序、走到最大的數字就不能再前進。
+let P, walk;
+function nextNum() { let k = 1; for (const c of walk) if (P.clue[c]) k = P.clue[c] + 1; return k; }
+function canStep(a, b) {
+  if (walk.includes(b)) return false;
+  if (P.clue[a] === P.K) return false;                // 終點走到就停
+  const d = dirBetween(P.n, a, b);
+  if (d < 0 || P.walls[a * 4 + d]) return false;
+  if (P.clue[b] && P.clue[b] !== nextNum()) return false;
+  return true;
+}
+function won() { return walk.length === P.n * P.n && P.clue[walk[walk.length - 1]] === P.K; }
+// #endregion
+
+// ── 畫面（不是重點，簡單畫就好） ──
+const board = document.getElementById('board'), msg = document.getElementById('msg');
+function draw() {
+  board.style.gridTemplateColumns = `repeat(${P.n}, 1fr)`;
+  board.innerHTML = '';
+  for (let i = 0; i < P.n * P.n; i++) {
+    const d = document.createElement('div');
+    d.className = 'cell' + (walk.includes(i) ? ' on' : '') + (i === walk[walk.length - 1] ? ' head' : '') + (P.clue[i] ? ' num' : '');
+    d.dataset.i = i;
+    if (P.clue[i]) { const s = document.createElement('span'); s.textContent = P.clue[i]; d.appendChild(s); }
+    board.appendChild(d);
+  }
+  msg.textContent = won() ? '🎉 過關！' : `下一個要經過 ${nextNum()}，還剩 ${P.n * P.n - walk.length} 格`;
+}
+function tryCell(e) {
+  const t = document.elementFromPoint(e.clientX, e.clientY);
+  const c = t && t.closest('.cell');
+  if (!c) return;
+  const i = +c.dataset.i, head = walk[walk.length - 1];
+  if (walk.length > 1 && i === walk[walk.length - 2]) { walk.pop(); draw(); }      // 往回走 = 收回
+  else if (canStep(head, i)) { walk.push(i); draw(); }
+}
+let down = false;
+board.addEventListener('pointerdown', e => { down = true; tryCell(e); });
+board.addEventListener('pointermove', e => { if (down) tryCell(e); });
+addEventListener('pointerup', () => { down = false; });
+document.getElementById('undo').onclick = () => { if (walk.length > 1) { walk.pop(); draw(); } };
+document.getElementById('new').onclick = start;
+function start() { P = generate(5, Math.floor(Math.random() * 1e9)); walk = [P.path[0]]; draw(); }
+start();
+</script>
+</body>
+</html>

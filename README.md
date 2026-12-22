@@ -20,14 +20,14 @@
 | Pentomino 8×8 求解器 | 演算法 / 拖曳互動 | [pentomino.html](games/pentomino.html) | [pentomino-detail.html](games/pentomino-detail.html) |
 | 無限井字棋 | 賽局論 / AI | [infinite-tictactoe.html](games/infinite-tictactoe.html) | [infinite-tictactoe-detail.html](games/infinite-tictactoe-detail.html) |
 | 立式五子棋 | 重力棋盤 / AI 搜尋 | [vertical-gomoku.html](games/vertical-gomoku.html) | [vertical-gomoku-detail.html](games/vertical-gomoku-detail.html) |
-| 西洋棋 Jellyfish Chess | Stockfish WASM 對弈・戰術・分析・開局・殘局 | [games/chess/](games/chess/) | — |
+| 西洋棋 Jellyfish Chess | Stockfish WASM 對弈・戰術・分析・開局・殘局 | [games/chess/](games/chess/) | [chess-detail.html](games/chess-detail.html) |
 | SET 練功房 | 組合數學 / SVG | [game-set.html](games/game-set.html) | [game-set-detail.html](games/game-set-detail.html) |
 | 1A2B 猜數字 | 邏輯推理 / 資訊論 | [1A2B.html](games/1A2B.html) | [1A2B-detail.html](games/1A2B-detail.html) |
 | 部落衝突卡牌交易站 | 狀態管理 / localStorage | [coc-card.html](games/coc-card.html) | [coc-card-detail.html](games/coc-card-detail.html) |
 | 電費紀錄 | 工具 / Canvas 圖表 | [electricity-tracker/](electricity-tracker/) | [electricity-detail.html](games/electricity-detail.html) |
-| 賓果連線 Bingo | 多人連線（WebRTC＋MQTT 備援，最多 8 人）/ 電腦對手 | [bingo.html](games/bingo.html) | — |
+| 賓果連線 Bingo | 多人連線（WebRTC＋MQTT 備援，最多 8 人）/ 電腦對手 | [bingo.html](games/bingo.html) | [bingo-detail.html](games/bingo-detail.html) |
 | 河內塔 | 遞迴教學 | [hanoi.html](games/hanoi.html) | （頁面本身就是講解） |
-| 一筆畫 Zip | 隨機出題＋唯一解檢查 / SVG | [zip.html](games/zip.html) | — |
+| 一筆畫 Zip | 隨機出題＋唯一解檢查 / SVG | [zip.html](games/zip.html) | [zip-detail.html](games/zip-detail.html) |
 | 數字方格 1→25 | 反應力 / 計時排行榜（全球排行榜：Supabase） | [schulte.html](games/schulte.html) | [leaderboard-detail.html](games/leaderboard-detail.html) |
 | 超商店長 | 關聯規則（支持度、信賴度、提升度）/ 模擬 | [store-manager.html](games/store-manager.html) | — |
 | 碩一生模擬器 | 文字冒險 / 數值平衡 | [lab-life.html](games/lab-life.html) | — |

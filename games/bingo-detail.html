@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/bingo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/bingo-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/bingo-180.png">
+    <title>技術剖析 | 賓果連線 Bingo</title>
+    <meta name="description" content="賓果連線的技術剖析：12 條線怎麼數、電腦怎麼挑數字（4,000 局實測）、房主權威制與「每個人只看得到自己的格子」，以及超時代喊、斷線暫停。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 賓果連線 Bingo">
+    <meta property="og:description" content="賓果連線的技術剖析：12 條線怎麼數、電腦怎麼挑數字（4,000 局實測）、房主權威制與「每個人只看得到自己的格子」，以及超時代喊、斷線暫停。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/bingo-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-bingo-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>賓果連線 Bingo</h1>
+        <div class="subtitle">每個人只看得到自己的格子，輸贏只有房主說了算</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">線 <b>12</b> 條</span><span class="meta-chip">最多 <b>8</b> 人</span><span class="meta-chip">每次喊 <b>20</b> 秒</span><span class="meta-chip">連線：<b>WebRTC＋MQTT</b></span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🎯 遊戲核心</button><button class="tab-btn" aria-controls="online">🌐 多人連線</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#rule">I. 規則與 12 條線</a></li><li><a href="#count">II. 數線：每次都重算</a></li><li><a href="#ai">III. 電腦怎麼挑數字</a></li><li><a href="#timer">IV. 20 秒沒喊，系統幫你喊</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>怎麼知道連成幾條線？</strong>把 12 條線各記成 5 個位置，檢查那 5 格的數字是不是都被喊過。</li>
+<li><strong>電腦怎麼挑數字？</strong>幫每個數字打分數，越能讓快完成的線連起來的分數越高，挑最高分的。</li>
+<li><strong>多人連線誰說了算？</strong>房主。大家的動作都先送給房主檢查，房主再把結果發給每個人，每個人只拿到自己能看的那一份。</li>
+<li><strong>想自己做一個？</strong>需要陣列、迴圈和一點點物件。下面每一段都附了關鍵程式碼，拼起來就是一個能跟電腦對戰的小版本。</li>
+</ul></div></section><section class="section-block" id="rule"><h2>I. 規則與 12 條線</h2>
+<p>每個人把 1～25 填進自己的 5×5 格子（可以隨機排，也可以自己一格一格排）。大家輪流喊一個還沒喊過的數字，<strong>所有人</strong>的格子上有那個數字的都圈起來。誰先連成 5 條線就贏；同一個數字讓好幾個人同時達標，就一起贏。</p>
+<p>一張格子總共有 12 條線：5 條橫的、5 條直的、2 條斜的。程式把每條線記成 5 個位置（0～24），判斷時只要看「這 5 個位置上的數字是不是都被喊過」。</p>
+<div class="callout good"><span class="callout-title">為什麼用「位置」不用「數字」</span><p>每個人的格子排法不一樣，同一個數字在不同人的格子上位置不同，但 12 條線的位置是固定的。所以先把 12 條線寫死成位置，再用 <code>board[位置]</code> 查那格是什麼數字，所有人都能共用同一份線的表。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">12 條線：存每條線的 5 個位置</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 5×5 的格子用位置 0～24 表示。一共 12 條線：5 橫、5 直、2 斜。</span>
+const SIZE = 5, N = 25;
+const LINES = [];
+for (let r = 0; r &lt; SIZE; r++) LINES.push([0, 1, 2, 3, 4].map(c =&gt; r * SIZE + c));   <span class="cm">// 橫</span>
+for (let c = 0; c &lt; SIZE; c++) LINES.push([0, 1, 2, 3, 4].map(r =&gt; r * SIZE + c));   <span class="cm">// 直</span>
+LINES.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);                                    <span class="cm">// 兩條斜</span></code></pre></div></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">隨機排一張格子、檢查別人傳來的格子</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 隨機排一張：1～25 洗牌。board[位置] = 那格的數字。</span>
+function shuffle(a) {
+  for (let i = a.length - 1; i &gt; 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function randomBoard() { return shuffle(Array.from({ length: N }, (_, i) =&gt; i + 1)); }
+<span class="cm">// 別人傳來的格子不能直接相信：要剛好 25 個、都是 1～25、不能重複</span>
+function validBoard(b) {
+  if (!Array.isArray(b) || b.length !== N) return false;
+  const seen = new Set();
+  for (const x of b) { if (!Number.isInteger(x) || x &lt; 1 || x &gt; N || seen.has(x)) return false; seen.add(x); }
+  return true;
+}</code></pre></div></div></section><section class="section-block" id="count"><h2>II. 數線：每次都重算</h2>
+<p>每喊一個數字，就把每個人的 12 條線全部重新檢查一遍：一條線 5 格都喊過了就算連成。8 個人也才 8 × 12 × 5＝480 次比對，電腦一眨眼就算完，所以不用另外記「誰已經連了哪幾條」。少記一份資料，就少一個「兩份紀錄對不起來」的機會。</p>
+<p>已喊過的數字放在 <code>Set</code> 裡，「這個數字喊過了嗎」只要一步就能查到，不用每次把清單從頭找一遍。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">數連成幾條線</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 數這張格子連成幾條線：一條線上 5 格的數字都被喊過，就算連成</span>
+function doneLines(board, called) {
+  return LINES.filter(line =&gt; line.every(pos =&gt; called.has(board[pos]))).length;
+}</code></pre></div></div></section><section class="section-block" id="ai"><h2>III. 電腦怎麼挑數字</h2>
+<p>電腦把自己格子上每個還沒喊的數字打一個分數，挑最高分的：</p>
+<ul>
+<li>看這格在哪幾條線上：正中間那格在 4 條線上（橫、直、兩條斜），兩條斜線經過的其他 8 格在 3 條上，剩下的格子在 2 條上。</li>
+<li>每條線已經圈了 m 格：如果 m＝4（差這一格就連成），加 100 分；不然加 (m+1)² 分。</li>
+<li>再加一點點亂數，同分時不會每次都挑同一格。</li>
+</ul>
+<p>平方的意思是：一條已經圈了 3 格的線（加 16 分），比兩條剛開始的線（各加 1～4 分）重要得多，電腦會集中火力把快成的線做完。另外電腦有 25% 的機會隨便喊一個，比較像人，也讓玩家有機會贏。</p>
+<p>我讓兩種玩家各對打 4,000 局，看看這個打分到底有沒有用：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>對戰</th><th>前者有連成 5 條</th><th>後者有連成 5 條</th><th>平均喊幾個數字結束</th></tr></thead><tbody><tr><td>打分電腦 vs 亂喊</td><td>99.3%</td><td>4.8%</td><td>18.7</td></tr><tr><td>網站上的電腦（25% 亂喊）vs 亂喊</td><td>95.9%</td><td>15.2%</td><td>19.4</td></tr><tr><td>打分電腦 vs 打分電腦</td><td>60.5%</td><td>57.9%</td><td>18.1</td></tr></tbody></table></div>
+<p>兩邊加起來超過 100%，是因為有「同時達標、一起贏」的局。兩隻一樣聰明的電腦對打，大約有 18% 的局是平手：輪流喊的數字兩邊都會圈，所以快到終點時，常常一個數字同時幫兩個人完成最後一條線。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">電腦挑數字：快完成的線優先</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 電腦挑數字：每個還沒喊的數字打一個分數，挑最高分的。</span>
+<span class="cm">// 這格所在的每條線，已經圈了 m 格：差最後一格（m = 4）就 +100（喊了馬上連線），不然 +(m+1)²。</span>
+<span class="cm">// 平方讓「快連成的線」比「剛開始的線」重要很多；加一點亂數，電腦才不會每局都一樣。</span>
+function pickFor(board, called, sloppy = 0) {
+  const open = board.filter(n =&gt; !called.has(n));
+  if (Math.random() &lt; sloppy) return open[Math.floor(Math.random() * open.length)];   <span class="cm">// 偶爾亂喊，比較像人</span>
+  let best = -1, pick = open[0];
+  for (const n of open) {
+    const pos = board.indexOf(n);
+    let score = Math.random() * 0.5;
+    for (const line of LINES) {
+      if (!line.includes(pos)) continue;
+      const m = line.filter(p =&gt; called.has(board[p])).length;
+      score += m === 4 ? 100 : (m + 1) * (m + 1);
+    }
+    if (score &gt; best) { best = score; pick = n; }
+  }
+  return pick;
+}</code></pre></div></div></section><section class="section-block" id="timer"><h2>IV. 20 秒沒喊，系統幫你喊</h2>
+<p>多人連線最怕有人去倒水，大家乾等。所以每次喊數字限時 20 秒，超過就由系統用<strong>同一套打分</strong>幫他挑一個對他最有利的數字喊出去，並通知大家「某某想太久了，系統幫他喊了 7」。代喊挑的是對他有利的數字，所以不會因為晚一點按就被懲罰。</p>
+<p>倒數用的是各自手機上的時鐘（<code>performance.now()</code>），只從房主那邊拿「還剩幾毫秒」。每台手機的時間可能差好幾秒，但「還剩幾秒」是一樣的。</p></section></div><div class="tab-content" id="online" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#authority">I. 只有房主說了算</a></li><li><a href="#hide">II. 每個人只看得到自己的格子</a></li><li><a href="#trust">III. 收到的訊息都不能直接相信</a></li><li><a href="#transport">IV. 連線方式：跟 SET 同一套</a></li><li><a href="#max">V. 為什麼最多 8 人</a></li></ol></div><section class="section-block" id="authority"><h2>I. 只有房主說了算</h2>
+<p>連線版的整局狀態只放在一個地方：房主的手機（跟電腦玩的時候就是你自己）。這叫<strong>權威端</strong>。其他人按下一個數字，只是送一則「我想喊 7」給房主；房主檢查過（是不是輪到你、7 合不合法、有沒有喊過）才真的記下來，再把新的畫面發給每個人。</p>
+<p>每個人的畫面一律照房主發來的資料畫，自己不算輸贏。這樣就不會發生「我這邊顯示我贏了、你那邊顯示你贏了」的情況，也不用處理兩個人同時喊的衝突：房主一次只處理一則，先到先處理。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">權威端：所有動作都經過 actCall 檢查</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 「權威端」：整局的真正狀態 G 只放在一個地方（跟電腦玩是自己，連線時是房主）。</span>
+<span class="cm">// 每個人喊數字都要經過 actCall，所有檢查都在這裡做，作弊或亂傳的訊息直接丟掉。</span>
+let G;
+function newGame() {
+  G = { players: [{ id: &#x27;me&#x27;, board: randomBoard() }, { id: &#x27;bot&#x27;, board: randomBoard(), bot: true }],
+        called: [], turn: 0, target: 5, winners: [] };
+}
+function actCall(pid, n) {
+  if (G.winners.length) return false;                         <span class="cm">// 已經結束</span>
+  if (G.players[G.turn].id !== pid) return false;              <span class="cm">// 不是你的回合</span>
+  if (!Number.isInteger(n) || n &lt; 1 || n &gt; N || G.called.includes(n)) return false;   <span class="cm">// 數字不合法或喊過了</span>
+  G.called.push(n);
+  const set = new Set(G.called);
+  G.winners = G.players.filter(p =&gt; doneLines(p.board, set) &gt;= G.target).map(p =&gt; p.id);   <span class="cm">// 可能同時有好幾個人贏</span>
+  if (!G.winners.length) G.turn = (G.turn + 1) % G.players.length;
+  return true;
+}</code></pre></div></div></section><section class="section-block" id="hide"><h2>II. 每個人只看得到自己的格子</h2>
+<p>賓果有一個 SET 沒有的問題：每個人的格子是秘密。如果把所有人的格子都發給大家，懂一點技術的人打開開發者工具就能偷看，甚至能算出「喊哪個數字最能卡別人」。</p>
+<p>所以房主不是發同一份資料給所有人，而是用 <code>viewFor(玩家)</code> 幫每個人各做一份：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>資料</th><th>你自己</th><th>別人</th></tr></thead><tbody><tr><td>格子排法</td><td>看得到</td><td>看不到（結束時才公開）</td></tr><tr><td>連成幾條</td><td>看得到</td><td>看得到（只有數字）</td></tr><tr><td>已經喊過的數字、誰喊的</td><td>看得到</td><td>看得到</td></tr><tr><td>輪到誰、還剩幾秒</td><td>看得到</td><td>看得到</td></tr></tbody></table></div>
+<p>格子在玩家按「準備好了」時送給房主一次，之後就只存在房主那邊。這也代表<strong>房主本人</strong>技術上看得到所有人的格子，這是房主權威制的代價（見「取捨與限制」）。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">發給每個人各自的畫面</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 發給每個人的畫面：只有自己的格子，別人只看得到「連了幾條」，結束時才公開所有格子。</span>
+<span class="cm">// 連線版就是把這個物件傳給對方；對方只照它畫，不自己算輸贏。</span>
+function viewFor(pid) {
+  const set = new Set(G.called);
+  return {
+    called: G.called.slice(),
+    myTurn: G.players[G.turn].id === pid &amp;&amp; !G.winners.length,
+    you: G.players.find(p =&gt; p.id === pid).board.slice(),
+    others: G.players.filter(p =&gt; p.id !== pid).map(p =&gt; ({ id: p.id, lines: doneLines(p.board, set) })),
+    winners: G.winners.slice(),
+    boards: G.winners.length ? Object.fromEntries(G.players.map(p =&gt; [p.id, p.board.slice()])) : null,
+  };
+}</code></pre></div></div></section><section class="section-block" id="trust"><h2>III. 收到的訊息都不能直接相信</h2>
+<p>網路另一端送來的東西，可能是被改過的程式送的。所以兩邊都要檢查：</p>
+<ul>
+<li><strong>房主收到格子：</strong>要剛好 25 個、都是 1～25 的整數、不能重複，不然當作沒收到。</li>
+<li><strong>房主收到「我要喊 n」：</strong>要輪到他、n 是 1～25 的整數、還沒喊過，才算數。</li>
+<li><strong>玩家收到畫面：</strong>每個欄位重新整理一遍（<code>sanitizeView</code>）：暱稱最多 12 個字並拿掉奇怪的字元、數字限制在合理範圍、名單最多幾個人。暱稱一律用 <code>textContent</code> 放進畫面，不會被當成網頁程式碼執行。</li>
+</ul></section><section class="section-block" id="transport"><h2>IV. 連線方式：跟 SET 同一套</h2>
+<p>連線層是從 <a href="game-set-detail.html">SET 練功房</a>直接搬過來的：先用 WebRTC（PeerJS）讓手機之間直接連，10 秒內打不通就改走 MQTT 公開伺服器轉送。另外還有每 5 秒一次的心跳、同暱稱斷線接回、房主重新整理後恢復這一局。連線的原理（為什麼兩支手機不能直接講話、STUN／TURN 差在哪）在 SET 技術介紹的「📡 連線入門」寫得很完整，這裡就不重複。</p>
+<p>賓果多處理了兩種情況：</p>
+<ul>
+<li><strong>中途加入的人</strong>先觀戰，下一局才能玩，因為這一局已經喊過的數字對他不公平。</li>
+<li><strong>除了房主，大家都斷線</strong>時整局暫停，倒數停住；有人回來再從剩下的秒數繼續。輪到離線的人時直接跳過。</li>
+</ul></section><section class="section-block" id="max"><h2>V. 為什麼最多 8 人</h2>
+<p>SET 上限 6 人、賓果 8 人，用的卻是同一套連線。差別在遊戲本身：賓果是輪流喊，沒有「好幾個人搶同一組牌」的問題；每次要轉送的資料也很小。一局大約喊 18～20 個數字就結束，8 個人時每人還能喊到 2～3 次，再多人大部分時間都在等。詳細比較寫在 <a href="game-set-detail.html#limit">SET 技術介紹「為什麼最多 6 人」</a>。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>房主看得到所有人的格子。</strong>權威端一定要知道每個人的格子才能判斷輸贏。要連房主都看不到，得用密碼學的承諾（commitment）或交給中立的伺服器，對朋友間的小遊戲來說太重了。</li>
+<li><strong>房主手機休眠，整局就停住。</strong>所有狀態都在房主那邊，房主切到別的 App 太久，瀏覽器可能把連線斷掉。重新打開頁面可以接回同一局（存在 sessionStorage，30 分鐘內有效）。</li>
+<li><strong>電腦不會看別人的格子。</strong>它只照自己的格子挑最有利的數字，不會刻意去卡別人。這其實也是「看不到別人格子」的結果。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/bingo.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">跟 1～3 隻電腦玩，或開房間把房號傳給朋友，最多 8 個人一起喊。</p>
+                <a href="bingo.html" class="btn">去玩賓果</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>格子</span><span>5×5，填 1～25</span></li><li><span>線</span><span>5 橫＋5 直＋2 斜</span></li><li><span>獲勝</span><span>5 條（可改 3 條）</span></li><li><span>每次喊</span><span>20 秒，超時代喊</span></li><li><span>人數</span><span>2～8 人</span></li><li><span>連線</span><span>PeerJS＋MQTT 備援</span></li><li><span>紀錄</span><span>localStorage</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

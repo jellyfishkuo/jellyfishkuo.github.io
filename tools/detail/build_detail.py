@@ -22,6 +22,9 @@ GAMES = [
     ('coc-card', 'coc-card', '卡牌交易站'),
     ('electricity', 'electricity', '電費紀錄'),
     ('leaderboard', 'leaderboard', '全球排行榜'),
+    ('chess', 'chess', '西洋棋'),
+    ('zip', 'zip', '一筆畫 Zip'),
+    ('bingo', 'bingo', '賓果連線'),
 ]
 
 

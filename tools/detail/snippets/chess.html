@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己接 Stockfish（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  input { width: 100%; font-family: monospace; font-size: 0.9rem; padding: 0.4rem; box-sizing: border-box; }
+  button { font-size: 1rem; padding: 0.4rem 1rem; margin-top: 0.5rem; }
+  pre { background: #f4f4f5; padding: 0.8rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>問 Stockfish：這步好不好？</h1>
+<p>貼一個局面（FEN），再寫你想走的棋（例如 <code>e2e4</code>，也可以寫 <code>Nf3</code>）。電腦會算出最好的一步，並告訴你你的那一步掉了多少勝率。</p>
+<label>局面（FEN）<input id="fen" value="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 3"></label>
+<label>你想走<input id="move" value="Nc3"></label>
+<button id="go">分析</button>
+<pre id="out">（第一次按會先下載引擎，約 7 MB）</pre>
+
+<script type="module">
+// 這個範例放在 tools/detail/snippets/，所以用相對路徑借用網站上的 chess.js 和 Stockfish。
+// 自己做的時候把這兩個檔案下載到同一個資料夾，路徑改成 './chess.js'、'./stockfish-18-lite-single.js'。
+import { Chess } from '../../../games/chess/vendor/chessjs/chess.js';
+const ENGINE = '../../../games/chess/vendor/stockfish/stockfish-18-lite-single.js';
+
+// #region engine
+// Stockfish 跑在 Web Worker（另一條執行緒）裡，算再久畫面也不會卡。
+// 跟它講話用 UCI 文字指令：送 "uci"、"position fen …"、"go depth 12"，它一行一行回話。
+const worker = new Worker(ENGINE);
+const listeners = new Set();
+worker.onmessage = e => { for (const f of [...listeners]) f(String(e.data)); };
+const send = cmd => worker.postMessage(cmd);
+function waitFor(test, onLine) {                       // 等到某一行出現
+  return new Promise(resolve => {
+    const f = line => { if (onLine) onLine(line); if (test(line)) { listeners.delete(f); resolve(line); } };
+    listeners.add(f);
+  });
+}
+const ready = (async () => {
+  send('uci'); await waitFor(l => l === 'uciok');
+  send('isready'); await waitFor(l => l === 'readyok');
+})();
+// 算一個局面：回傳最好的一步和分數（分數是「輪到走的那一方」的觀點）
+async function analyse(fen, depth = 12) {
+  await ready;
+  let score = null;
+  send(`position fen ${fen}`);
+  send(`go depth ${depth}`);
+  const last = await waitFor(l => l.startsWith('bestmove'), l => {
+    // info depth 12 … score cp 35 … pv e2e4 e7e5 …   （cp = 百分之一個兵；mate 3 = 3 步將死）
+    const t = l.split(' '), i = t.indexOf('score');
+    if (l.startsWith('info') && i > 0 && !l.includes('bound')) score = t[i + 1] === 'mate' ? { mate: +t[i + 2] } : { cp: +t[i + 2] };
+  });
+  return { best: last.split(' ')[1], score };
+}
+// #endregion
+
+// #region win
+// 把分數換成勝率（Lichess 用的公式）：+1 兵大約 59%，+3 兵大約 75%，殺棋就是 100%。
+// 用勝率而不是分數來判斷失誤，是因為「+8 掉到 +5」跟「+1 掉到 -2」同樣是 3 兵，但後者才真的要命。
+function winChance(s) {
+  if (!s) return 0.5;
+  if (s.mate !== undefined) return s.mate > 0 ? 1 : s.mate < 0 ? 0 : 0.5;
+  const cp = Math.max(-1000, Math.min(1000, s.cp));
+  return 1 / (1 + Math.exp(-0.00368208 * cp));
+}
+// #endregion
+
+// #region classify
+// 走完一步，自己的勝率掉多少（0～1）：掉 15% 以上是大錯（??）、10% 錯誤（?）、5% 不精確（?!）
+const CLS = [[0.15, '?? 大錯'], [0.10, '? 錯誤'], [0.05, '?! 不精確']];
+function classify(before, after) {             // 兩個都是「走這步的人」的勝率
+  const drop = before - after;
+  for (const [min, label] of CLS) if (drop >= min) return { label, drop };
+  return { label: '還可以', drop: Math.max(0, drop) };
+}
+// #endregion
+
+// #region review
+// 評一步棋：走之前算一次、走之後再算一次，比較兩次的勝率。
+// 走之後輪到對手，所以引擎給的分數要翻過來（對手 +2 = 我 -2）。
+async function judgeMove(fen, moveText) {
+  const game = new Chess(fen);
+  const me = await analyse(fen);
+  const mv = game.move(moveText);              // chess.js 會檢查合不合法，不合法會丟錯誤
+  let afterWin;
+  if (game.isCheckmate()) afterWin = 1;        // 直接將死，不用再問引擎
+  else if (game.isDraw()) afterWin = 0.5;
+  else { const opp = await analyse(game.fen()); afterWin = 1 - winChance(opp.score); }
+  const bestSan = new Chess(fen).move({ from: me.best.slice(0, 2), to: me.best.slice(2, 4), promotion: me.best[4] }).san;
+  const r = { played: mv.san, best: bestSan, before: winChance(me.score), after: afterWin, ...classify(winChance(me.score), afterWin) };
+  if (mv.san === bestSan) r.label = '★ 最佳走法';   // 走的就是引擎第一名，直接給星星
+  return r;
+}
+// #endregion
+
+// #region elo
+// 戰術積分（Elo）：答對一題，加多少分看「本來預期你答對的機會」。
+// 題目比你難（題目分數高）還答對，加很多；題目很簡單卻答錯，扣很多。
+function updateRating(me, puzzle, solved, played) {
+  const expect = 1 / (1 + Math.pow(10, (puzzle - me) / 400));   // 預期答對的機率
+  const K = played < 20 ? 40 : 20;                              // 前 20 題變動大，比較快找到你的程度
+  return Math.max(400, Math.round(me + K * ((solved ? 1 : 0) - expect)));
+}
+// 例：1200 分的人答對 1500 分的題 → 1200 + 40 × (1 − 0.15) ≈ 1234
+// #endregion
+window.updateRating = updateRating;
+
+const pct = x => (x * 100).toFixed(1) + '%';
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  out.textContent = '計算中…';
+  try {
+    const r = await judgeMove(document.getElementById('fen').value.trim(), document.getElementById('move').value.trim());
+    out.textContent = `你走 ${r.played}，引擎最想走 ${r.best}\n走之前你的勝率 ${pct(r.before)}，走之後 ${pct(r.after)}\n評語：${r.label}（掉了 ${pct(r.drop)}）`;
+  } catch (e) { out.textContent = '出錯了：' + e.message; }
+};
+window.judgeMove = judgeMove;   // 方便在 F12 主控台自己試
+</script>
+</body>
+</html>

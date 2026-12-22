@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/zip.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/zip-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/zip-180.png">
+    <title>技術剖析 | 一筆畫 Zip</title>
+    <meta name="description" content="一筆畫 Zip 怎麼出「保證只有一種解」的題目：backbite 隨機路線、回溯解題器與剪枝、補數字與拿掉數字，還有手指拖曳跟得上的小技巧。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 一筆畫 Zip">
+    <meta property="og:description" content="一筆畫 Zip 怎麼出「保證只有一種解」的題目：backbite 隨機路線、回溯解題器與剪枝、補數字與拿掉數字，還有手指拖曳跟得上的小技巧。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/zip-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-zip-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>一筆畫 Zip</h1>
+        <div class="subtitle">題目是電腦當場出的，但每一題都保證只有一種走法</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">棋盤 <b>5×5～8×8</b></span><span class="meta-chip">難度 <b>3</b> 段</span><span class="meta-chip">題目 <b>無限</b>多</span><span class="meta-chip">每題 <b>唯一解</b></span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🧩 怎麼出題</button><button class="tab-btn" aria-controls="touch">👆 拖曳手感</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#rule">I. 規則：其實就是「漢米爾頓路徑」</a></li><li><a href="#idea">II. 出題的想法：先畫答案，再挖題目</a></li><li><a href="#path">III. 隨機路線：backbite</a></li><li><a href="#solve">IV. 解題器：回溯＋剪枝</a></li><li><a href="#unique">V. 讓解變唯一、再拿掉多餘的數字</a></li><li><a href="#seed">VI. 題號：同一個種子就是同一題</a></li><li><a href="#play">VII. 玩家那一側：每走一步要檢查什麼</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>題目怎麼來？</strong>電腦先隨便畫一條走遍全部格子的路線（這就是答案），再在路線上挑幾格標數字。</li>
+<li><strong>怎麼保證只有一種解？</strong>寫一個會自己解題的程式，找到兩種走法就在它們分岔的地方多標一個數字，直到只剩一種。</li>
+<li><strong>為什麼數字有多有少？</strong>最後會試著把數字一個一個拿掉，拿掉後還是只有一種解就不留，數字越少越難。</li>
+<li><strong>想自己做一個？</strong>需要陣列、迴圈和遞迴（函式呼叫自己）。下面每一段都附了關鍵程式碼，照順序拼起來就是一個能玩的小版本。</li>
+</ul></div></section><section class="section-block" id="rule"><h2>I. 規則：其實就是「漢米爾頓路徑」</h2>
+<p>棋盤上有幾個數字。從 1 出發，一格一格往上下左右走，照順序經過 1、2、3…，<strong>每一格剛好走一次</strong>，最後停在最大的那個數字上。有些格子之間有牆，牆不能穿過。</p>
+<p>「每個點剛好經過一次」的路線，在圖論裡叫<strong>漢米爾頓路徑</strong>。一般的圖要判斷有沒有這種路徑是出了名的難題（NP-complete），沒有已知的快速解法。但我們的棋盤最大才 8×8＝64 格，再加上數字和牆把可能性砍掉一大半，用「一條一條試」的方法就夠快了。</p>
+<div class="callout good"><span class="callout-title">格子怎麼編號</span><p>程式裡每一格用一個整數表示：第 r 列第 c 行就是 <code>r × n + c</code>。往上是減 n、往下是加 n、往左右是減加 1（要小心換行）。這樣整個棋盤就是一個一維陣列，比二維陣列好處理。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">格子編號與上下左右的鄰居</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 格子用一個數字表示：第 r 列第 c 行 = r * n + c。方向 0 上、1 右、2 下、3 左。</span>
+const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1];
+function stepOf(n, a, d) {
+  const r = Math.floor(a / n) + DR[d], c = a % n + DC[d];
+  return r &lt; 0 || c &lt; 0 || r &gt;= n || c &gt;= n ? -1 : r * n + c;   <span class="cm">// 出界回傳 -1</span>
+}
+function dirBetween(n, a, b) {   <span class="cm">// a 走到 b 是哪個方向（不相鄰回傳 -1）</span>
+  for (let d = 0; d &lt; 4; d++) if (stepOf(n, a, d) === b) return d;
+  return -1;
+}</code></pre></div></div></section><section class="section-block" id="idea"><h2>II. 出題的想法：先畫答案，再挖題目</h2>
+<p>直接亂放數字再去找解，常常會沒有解，或有一大堆解。所以反過來做：</p>
+<ol class="steps">
+<li><strong>先隨機畫一條走遍全部格子的路線。</strong>這條路線就是答案。</li>
+<li><strong>在路線上挑幾格放數字。</strong>路線的第一格是 1，最後一格是最大的數字，中間的照路線上的先後編號。</li>
+<li><strong>用解題器檢查是不是只有一種解。</strong>如果還有別的走法，就在兩條路線開始分岔的地方補一個數字（或加一道牆），再檢查一次。</li>
+<li><strong>最後試著拿掉多餘的數字。</strong>一個一個拿，拿掉後還是唯一解，就不需要它。數字越少，題目越難。</li>
+</ol>
+<p>因為答案是先畫好的，所以<strong>一定有解</strong>；第 3 步保證<strong>只有一種解</strong>。這個「先做答案再挖洞」的方法，數獨出題也常用。</p></section><section class="section-block" id="path"><h2>III. 隨機路線：backbite</h2>
+<p>要怎麼隨機畫出一條走遍所有格子的路線？從蛇形開始（第一列往右、第二列往左…），這已經是一條合法路線，只是太規律。</p>
+<p>接著做很多次 <strong>backbite（咬尾巴）</strong>：把路線的尾巴往隨便一個方向伸出去，碰到路線上的某一格 v。這時把「v 後面那一段」整段倒過來接，就得到一條新的、仍然合法的路線。每次隨機決定要動頭還是動尾，重複 n²×30 次（6×6 就是 1,080 次），蛇形的痕跡就完全看不出來了。</p>
+<div class="callout warn"><span class="callout-title">為什麼倒過來還是合法</span><p>原本路線是 …→v→a→b→…→尾。尾巴跟 v 相鄰，所以可以改成 …→v→尾→…→b→a：v 先接到尾巴，再沿著原路倒著走回 a。每一格還是剛好一次，相鄰的格子也都還相鄰。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">隨機路線：蛇形＋backbite</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 隨機產生一條「走遍每一格、每格只走一次」的路線。</span>
+<span class="cm">// 先排一條蛇形（第一列往右、第二列往左…），再做很多次 backbite：</span>
+<span class="cm">// 尾巴往隨便一個方向伸出去，碰到路線上的格子 v，就把 v 後面那一段整段倒過來。</span>
+<span class="cm">// 倒過來之後還是一條合法的路線，但形狀變了；做幾千次就看不出原本是蛇形。</span>
+function randomPath(n, rnd) {
+  const p = [];
+  for (let r = 0; r &lt; n; r++) for (let i = 0; i &lt; n; i++) p.push(r * n + (r % 2 ? n - 1 - i : i));
+  for (let m = 0; m &lt; n * n * 30; m++) {
+    if (rnd() &lt; 0.5) p.reverse();                 <span class="cm">// 頭尾輪流當尾巴</span>
+    const tail = p[p.length - 1];
+    const v = stepOf(n, tail, Math.floor(rnd() * 4));
+    if (v &lt; 0) continue;
+    const i = p.indexOf(v);
+    if (i === p.length - 2) continue;             <span class="cm">// 碰到自己前一格，沒變化</span>
+    const rest = p.splice(i + 1).reverse();       <span class="cm">// v 後面那段整段倒過來</span>
+    p.push(...rest);
+  }
+  return p;
+}</code></pre></div></div></section><section class="section-block" id="solve"><h2>IV. 解題器：回溯＋剪枝</h2>
+<p>解題器做的事跟人一樣：從 1 出發，四個方向一個一個試；走不下去就退回上一步換方向（這叫<strong>回溯</strong>）。只靠這樣，8×8 會試到天荒地老，所以要提早發現「這條路已經不可能了」，直接放棄（這叫<strong>剪枝</strong>）：</p>
+<ul>
+<li><strong>數字要照順序。</strong>下一格如果是數字，就必須是下一個要經過的數字。</li>
+<li><strong>太早走到終點就不行。</strong>最大的數字是終點，還有格子沒走就到達，一定失敗。</li>
+<li><strong>死巷檢查。</strong>還沒走過的格子，如果「還能走進去的鄰居」少於 2 個（進來一次、出去一次），它就會變成死巷，除非它是終點。</li>
+<li><strong>連通檢查（正式版才有）。</strong>還沒走的格子必須全部連在一起、而且連得到目前的線頭。被切成兩塊的話，不可能一筆走完。</li>
+</ul>
+<p>出題時只關心「是不是只有 1 組解」，所以解題器<strong>找到 2 組就停</strong>，不用把所有解都找出來。正式版還有一個步數上限（6 萬步），超過就當作「太難判斷」，換一個方式修題目，手機才不會卡住。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">解題器：回溯＋死巷剪枝，找到 limit 組就停</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 解題器：從 1 出發，照順序經過數字、走遍所有格子，最後停在最大的數字。</span>
+<span class="cm">// 找到 limit 組解就停（出題時只要知道「是不是只有 1 組」，所以 limit = 2）。</span>
+function solve(n, walls, clue, limit) {
+  const N2 = n * n;
+  let start = -1, end = -1, K = 0;
+  for (let i = 0; i &lt; N2; i++) if (clue[i]) { if (clue[i] === 1) start = i; if (clue[i] &gt; K) { K = clue[i]; end = i; } }
+  const seen = new Uint8Array(N2), path = [start], sols = [];
+  seen[start] = 1;
+  function canGo(a, b) { const d = dirBetween(n, a, b); return d &gt;= 0 &amp;&amp; !walls[a * 4 + d]; }
+  <span class="cm">// 剪枝：還沒走的格子，只要有一格「能走進去的鄰居」少於 2 個（終點只要 1 個），這條路一定走不完</span>
+  function hopeless(head) {
+    for (let u = 0; u &lt; N2; u++) {
+      if (seen[u]) continue;
+      let deg = 0;
+      for (let d = 0; d &lt; 4; d++) { const v = stepOf(n, u, d); if (v &gt;= 0 &amp;&amp; canGo(u, v) &amp;&amp; (!seen[v] || v === head)) deg++; }
+      if (deg &lt; (u === end ? 1 : 2)) return true;
+    }
+    return false;
+  }
+  function dfs(head, next) {
+    if (path.length === N2) { sols.push(path.slice()); return sols.length &gt;= limit; }
+    if (head === end || hopeless(head)) return false;   <span class="cm">// 太早走到終點、或已經走不完</span>
+    for (let d = 0; d &lt; 4; d++) {
+      const v = stepOf(n, head, d);
+      if (v &lt; 0 || seen[v] || !canGo(head, v)) continue;
+      if (clue[v] &amp;&amp; clue[v] !== next) continue;        <span class="cm">// 數字要照順序</span>
+      seen[v] = 1; path.push(v);
+      const stop = dfs(v, clue[v] ? next + 1 : next);
+      path.pop(); seen[v] = 0;
+      if (stop) return true;
+    }
+    return false;
+  }
+  dfs(start, 2);
+  return sols;
+}</code></pre></div></div></section><section class="section-block" id="unique"><h2>V. 讓解變唯一、再拿掉多餘的數字</h2>
+<p>解題器找到兩組解時，從頭比對這兩條路線，找到第一個不一樣的位置 j。在原本答案的第 j 格放一個數字，另一條路線就對不上了。正式版的困難模式還有另一招：在另一條路線第 j 步要穿過的地方加一道牆。</p>
+<p>題目變成唯一解之後，數字通常太多（太簡單）。所以把數字打亂順序，一個一個試著拿掉：拿掉之後解題器還是只找到 1 組解，就真的拿掉；不是的話放回去。三個難度的差別：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>難度</th><th>一開始放的數字</th><th>最少保留</th><th>牆</th></tr></thead><tbody><tr><td>簡單</td><td>約 格數÷6</td><td>約 格數÷7</td><td>不加</td></tr><tr><td>普通</td><td>約 格數÷9</td><td>約 格數÷11</td><td>最多 n÷2 道</td></tr><tr><td>困難</td><td>約 格數÷12</td><td>能拿就拿</td><td>最多 n 道</td></tr></tbody></table></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">出題：補數字直到唯一解，再拿掉多餘的</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 出題：路線 → 在路線上挑幾格放數字 → 解題器檢查 → 不唯一就在「兩組解開始不一樣的地方」補數字。</span>
+<span class="cm">// 最後再試著一個一個拿掉數字：拿掉之後還是唯一解，就不需要它（數字越少越難）。</span>
+function cluesFrom(n, path, idxs) {
+  const clue = new Int32Array(n * n);
+  idxs.slice().sort((a, b) =&gt; a - b).forEach((ix, k) =&gt; { clue[path[ix]] = k + 1; });
+  return clue;
+}
+function generate(n, seed) {
+  const rnd = mulberry32(seed), N2 = n * n;
+  const path = randomPath(n, rnd), walls = new Uint8Array(N2 * 4);   <span class="cm">// 這個簡化版不加牆</span>
+  let idxs = [0, N2 - 1];                                            <span class="cm">// 起點、終點一定有數字</span>
+  while (idxs.length &lt; N2 / 6) { const ix = 1 + Math.floor(rnd() * (N2 - 2)); if (!idxs.includes(ix)) idxs.push(ix); }
+  for (;;) {
+    const sols = solve(n, walls, cluesFrom(n, path, idxs), 2);
+    if (sols.length === 1) break;
+    const other = sols.find(s =&gt; s.some((c, i) =&gt; c !== path[i]));
+    let j = 0;
+    while (other[j] === path[j]) j++;                                <span class="cm">// 兩條路線從第 j 步開始分岔</span>
+    let ix = j;                                                      <span class="cm">// 在分岔那一格放數字，兩條路就只剩一條對得上</span>
+    while (idxs.includes(ix)) ix = 1 + Math.floor(rnd() * (N2 - 2));   <span class="cm">// 已經有數字了就隨便換一格（不能重複，不然編號會亂掉）</span>
+    idxs.push(ix);
+  }
+  for (const ix of idxs.slice(2)) {                                  <span class="cm">// 試著拿掉多餘的數字</span>
+    const fewer = idxs.filter(x =&gt; x !== ix);
+    if (solve(n, walls, cluesFrom(n, path, fewer), 2).length === 1) idxs = fewer;
+  }
+  return { n, path, walls, clue: cluesFrom(n, path, idxs), K: idxs.length };
+}</code></pre></div></div></section><section class="section-block" id="seed"><h2>VI. 題號：同一個種子就是同一題</h2>
+<p>JavaScript 內建的 <code>Math.random()</code> 每次都不一樣，沒辦法「重現同一題」。所以出題用的是自己寫的小亂數產生器（mulberry32）：給它同一個種子，它就會吐出同一串數字，出題的每一步就都一樣。</p>
+<p>題號寫成 <code>#大小-難度-種子</code> 放在網址後面，例如 <code>zip.html#6-1-123456</code>。重新整理、分享給朋友，打開都是同一題；改網址的 # 後面，頁面會聽到 <code>hashchange</code> 直接換題。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">可以重現的亂數 mulberry32</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 會「記得種子」的亂數：同一個種子每次產生同一串數字，所以題號放在網址就能分享同一題。</span>
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed &gt;&gt;&gt; 15, 1 | seed);
+    t = t + Math.imul(t ^ t &gt;&gt;&gt; 7, 61 | t) ^ t;
+    return ((t ^ t &gt;&gt;&gt; 14) &gt;&gt;&gt; 0) / 4294967296;   <span class="cm">// 0～1 之間</span>
+  };
+}</code></pre></div></div></section><section class="section-block" id="play"><h2>VII. 玩家那一側：每走一步要檢查什麼</h2>
+<p>玩家拖到一格時，程式要判斷能不能走過去：</p>
+<ol class="steps">
+<li>是線頭的上下左右鄰居，中間沒有牆。</li>
+<li>那一格還沒走過。</li>
+<li>如果那一格有數字，必須是下一個要經過的數字。</li>
+<li>線頭已經在最大的數字上時，不能再往前（它是終點）。</li>
+</ol>
+<p>拖回剛剛走過的格子就是「收回」。全部格子都走過、而且最後停在最大的數字上，就過關。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">玩家走一步之前的檢查</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 玩家走一步之前的檢查：鄰格、沒走過、沒有牆、數字要照順序、走到最大的數字就不能再前進。</span>
+let P, walk;
+function nextNum() { let k = 1; for (const c of walk) if (P.clue[c]) k = P.clue[c] + 1; return k; }
+function canStep(a, b) {
+  if (walk.includes(b)) return false;
+  if (P.clue[a] === P.K) return false;                <span class="cm">// 終點走到就停</span>
+  const d = dirBetween(P.n, a, b);
+  if (d &lt; 0 || P.walls[a * 4 + d]) return false;
+  if (P.clue[b] &amp;&amp; P.clue[b] !== nextNum()) return false;
+  return true;
+}
+function won() { return walk.length === P.n * P.n &amp;&amp; P.clue[walk[walk.length - 1]] === P.K; }</code></pre></div></div></section></div><div class="tab-content" id="touch" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#t-fast">手指移太快會跳格</a></li><li><a href="#t-back">往回收的規則</a></li><li><a href="#t-draw">畫面跟手指走，但不影響判定</a></li><li><a href="#t-mouse">電腦不用一直按著</a></li></ol></div><section class="section-block" id="t-fast"><h2>手指移太快會跳格</h2>
+<p>瀏覽器不會每移動 1 像素就通知一次，手指快速一劃，兩次通知之間可能已經跨過 2、3 格，甚至斜斜切過某格的角落。如果只看「現在在哪一格」，線就會斷掉或停住。</p>
+<p>做法是把「上一次的位置到這一次的位置」切成每段 0.1 格的小段，一小段一小段走過去，經過的每一格都依序處理。斜切過角落時，補上中間那一格，而且優先補「沿著原本方向」的那格，因為人轉彎時通常是切掉正前方那格的角。</p>
+<p>另外，瀏覽器會把很密集的移動事件合併起來，<code>getCoalescedEvents()</code> 可以把合併前的每一筆都拿回來，線就能貼著手指的軌跡走。</p></section><section class="section-block" id="t-back"><h2>往回收的規則</h2>
+<p>往回拖要能收線，但也不能太敏感：手指在格線附近抖一下，線就一直收回又前進，會很煩。目前的規則是：</p>
+<ul>
+<li>手指要走進「線頭旁邊、最近走過的 3 格之一」的<strong>中間區域</strong>才收回，在格線附近抖動不算。</li>
+<li>包含斜對角，所以轉彎處往回斜切過轉角也收得回去。</li>
+<li>更早以前的線只是劃過不會收，只有直接點下去才收，避免一不小心整段被剪掉。</li>
+</ul></section><section class="section-block" id="t-draw"><h2>畫面跟手指走，但不影響判定</h2>
+<p>線的尾端會連續地跟著手指伸縮，不是一格一格跳。這只是「畫」的時候多畫一小段到手指的位置，哪些格子算走過完全不受影響。</p>
+<p>重畫用 <code>requestAnimationFrame</code> 排隊，一幀最多畫一次：手指一秒可能觸發上百次移動事件，但螢幕一秒只更新 60 次，多畫的都是浪費。</p></section><section class="section-block" id="t-mouse"><h2>電腦不用一直按著</h2>
+<p>用滑鼠拖一整條長線很累，所以電腦版可以「點一下線的尾端」進入跟隨模式：放開按鍵後線還是跟著滑鼠走，再點一下才停。也可以用方向鍵或 WASD 一格一格走、Backspace 退一步。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-daily">為什麼不做每日一題</a></li><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-daily"><h2>為什麼不做每日一題</h2>
+<p>LinkedIn 的 Zip 是每天一題。這裡刻意做成題目無限多，想玩幾題就玩幾題。代價是沒有「大家今天都在解同一題」的話題感，不過題號可以分享，想比的話把網址丟給朋友就好。</p></section><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>8×8 困難在舊手機上出題要一兩秒。</strong>解題器跑在主執行緒上，出題時會先顯示「出題中」再開始算。搬到 Web Worker 就不會卡畫面，但目前還能接受。</li>
+<li><strong>步數上限可能誤判。</strong>超過 6 萬步就當作「不確定」，會多補一個數字。所以困難模式偶爾會比理論上多一兩個數字。</li>
+<li><strong>難度只看數字和牆的數量。</strong>真正的難易其實跟「需要往前想幾步」有關，這個還沒量化。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/zip.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">選大小和難度，電腦當場出一題給你。題號會放在網址後面，複製網址給朋友就是同一題。</p>
+                <a href="zip.html" class="btn">去玩一筆畫</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>棋盤</span><span>5×5～8×8</span></li><li><span>難度</span><span>簡單／普通／困難</span></li><li><span>出題</span><span>backbite＋回溯</span></li><li><span>唯一解檢查</span><span>找到 2 組就停</span></li><li><span>題號</span><span>#大小-難度-種子</span></li><li><span>紀錄</span><span>localStorage</span></li><li><span>外部依賴</span><span>canvas-confetti</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

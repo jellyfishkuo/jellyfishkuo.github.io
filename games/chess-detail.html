@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/chess.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/chess-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/chess-180.png">
+    <title>技術剖析 | 西洋棋 Jellyfish Chess</title>
+    <meta name="description" content="Jellyfish Chess 的技術剖析：Stockfish 怎麼跑在瀏覽器裡、分數怎麼變成勝率和失誤等級、戰術題怎麼出、健檢怎麼從你的對局找出弱點，以及離線快取。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 西洋棋 Jellyfish Chess">
+    <meta property="og:description" content="Jellyfish Chess 的技術剖析：Stockfish 怎麼跑在瀏覽器裡、分數怎麼變成勝率和失誤等級、戰術題怎麼出、健檢怎麼從你的對局找出弱點，以及離線快取。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/chess-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-chess-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>西洋棋 Jellyfish Chess</h1>
+        <div class="subtitle">把一個世界最強的棋類引擎塞進網頁，再用它來教人下棋</div>
+        <div class="meta-row"><span class="meta-chip">ES modules・<b>零框架</b></span><span class="meta-chip">引擎 <b>Stockfish 18</b></span><span class="meta-chip">難度 <b>10</b> 段</span><span class="meta-chip">戰術題 <b>1,043</b> 題</span><span class="meta-chip">可以<b>離線</b>玩</span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">♟️ 引擎與評估</button><button class="tab-btn" aria-controls="train">📚 訓練功能</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#arch">I. 架構：兩個現成的零件＋自己寫的教學</a></li><li><a href="#engine">II. Stockfish 跑在 Web Worker 裡</a></li><li><a href="#levels">III. 10 段難度</a></li><li><a href="#win">IV. 分數換成勝率</a></li><li><a href="#classify">V. 失誤分級：看勝率掉多少</a></li><li><a href="#acc">VI. 準確度：一盤棋打一個分數</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>電腦怎麼會下棋？</strong>用的是開源的 Stockfish，世界最強的西洋棋引擎之一。它被編譯成 WebAssembly，可以直接在瀏覽器裡跑，不需要伺服器。</li>
+<li><strong>怎麼知道一步棋好不好？</strong>走之前問引擎一次「我的勝率多少」，走之後再問一次，勝率掉越多，這步就越糟。</li>
+<li><strong>戰術題、健檢都是同一招。</strong>戰術題是找「只有一步能贏」的局面；健檢是把你的對局每一步都這樣評一次，再統計你最常錯在哪。</li>
+<li><strong>想自己做一個？</strong>下載 chess.js 和 Stockfish 兩個檔案，照下面附的程式碼接起來，就能做出「這步好不好」的小工具。</li>
+</ul></div></section><section class="section-block" id="arch"><h2>I. 架構：兩個現成的零件＋自己寫的教學</h2>
+<p>這個作品自己不寫「下棋的 AI」，而是把兩個開源的零件接起來，把力氣花在「怎麼用它來教人」：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>零件</th><th>負責什麼</th><th>大小</th></tr></thead><tbody><tr><td>chess.js</td><td>規則：哪些走法合法、有沒有將軍／將死／和棋、讀寫 FEN 和 PGN 棋譜</td><td>約 100 KB</td></tr><tr><td>Stockfish 18 lite</td><td>算棋：這個局面誰好、好多少、最好的一步是什麼</td><td>約 7 MB（WebAssembly）</td></tr><tr><td>自己寫的</td><td>棋盤畫面、對弈、戰術題、分析、開局與殘局教學、健檢、錯題特訓</td><td>十幾個 JS 檔</td></tr></tbody></table></div>
+<p>網站其他遊戲都是一個 HTML 檔，只有西洋棋拆成很多檔（ES modules，用 <code>import</code> 互相引用），因為功能太多，一個檔會有好幾千行。兩個零件也沒有走 CDN，而是放在自己的 <code>vendor/</code> 資料夾：Stockfish 要跑在 Web Worker 裡，瀏覽器規定 Worker 的程式要跟網頁同一個網域；而且要能離線，檔案就得在自己這邊。</p>
+<div class="callout good"><span class="callout-title">FEN 是什麼</span><p>FEN 是用一行字描述一個局面的格式，例如開局是 <code>rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</code>：斜線分隔 8 橫排，小寫是黑子、大寫是白子、數字是連續幾個空格，後面是輪到誰、能不能入堡等等。引擎和 chess.js 都吃這個格式。</p></div></section><section class="section-block" id="engine"><h2>II. Stockfish 跑在 Web Worker 裡</h2>
+<p>引擎算一步可能要好幾秒。JavaScript 平常只有一條執行緒，如果直接在網頁上算，這幾秒整個畫面會卡死。所以引擎放在 <strong>Web Worker</strong>（另一條執行緒）裡跑，網頁只負責送指令和收結果。</p>
+<p>跟引擎講話用的是 <strong>UCI</strong>，一套西洋棋引擎共通的文字指令：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>網頁送出</th><th>引擎回覆</th><th>意思</th></tr></thead><tbody><tr><td>uci</td><td>uciok</td><td>你好，你準備好了嗎</td></tr><tr><td>position fen …</td><td>（不回）</td><td>現在的局面是這樣</td></tr><tr><td>go depth 12</td><td>info depth 12 score cp 35 pv e2e4 …</td><td>算到第 12 層，目前覺得白方好 0.35 兵，最好的走法是 e4…</td></tr><tr><td></td><td>bestmove e2e4</td><td>算完了，最好的一步是 e2e4</td></tr></tbody></table></div>
+<p>同一時間只讓引擎跑一個搜尋：新的搜尋進來，先送 <code>stop</code> 叫舊的停下，等它回 <code>bestmove</code> 再開始新的。不然兩個搜尋的回覆會混在一起，分不清哪一行是誰的。整個 App 共用一個引擎，7 MB 的 WebAssembly 只下載、編譯一次。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">開一個 Worker 跑 Stockfish，用 UCI 指令問它</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// Stockfish 跑在 Web Worker（另一條執行緒）裡，算再久畫面也不會卡。</span>
+<span class="cm">// 跟它講話用 UCI 文字指令：送 &quot;uci&quot;、&quot;position fen …&quot;、&quot;go depth 12&quot;，它一行一行回話。</span>
+const worker = new Worker(ENGINE);
+const listeners = new Set();
+worker.onmessage = e =&gt; { for (const f of [...listeners]) f(String(e.data)); };
+const send = cmd =&gt; worker.postMessage(cmd);
+function waitFor(test, onLine) {                       <span class="cm">// 等到某一行出現</span>
+  return new Promise(resolve =&gt; {
+    const f = line =&gt; { if (onLine) onLine(line); if (test(line)) { listeners.delete(f); resolve(line); } };
+    listeners.add(f);
+  });
+}
+const ready = (async () =&gt; {
+  send(&#x27;uci&#x27;); await waitFor(l =&gt; l === &#x27;uciok&#x27;);
+  send(&#x27;isready&#x27;); await waitFor(l =&gt; l === &#x27;readyok&#x27;);
+})();
+<span class="cm">// 算一個局面：回傳最好的一步和分數（分數是「輪到走的那一方」的觀點）</span>
+async function analyse(fen, depth = 12) {
+  await ready;
+  let score = null;
+  send(`position fen ${fen}`);
+  send(`go depth ${depth}`);
+  const last = await waitFor(l =&gt; l.startsWith(&#x27;bestmove&#x27;), l =&gt; {
+    <span class="cm">// info depth 12 … score cp 35 … pv e2e4 e7e5 …   （cp = 百分之一個兵；mate 3 = 3 步將死）</span>
+    const t = l.split(&#x27; &#x27;), i = t.indexOf(&#x27;score&#x27;);
+    if (l.startsWith(&#x27;info&#x27;) &amp;&amp; i &gt; 0 &amp;&amp; !l.includes(&#x27;bound&#x27;)) score = t[i + 1] === &#x27;mate&#x27; ? { mate: +t[i + 2] } : { cp: +t[i + 2] };
+  });
+  return { best: last.split(&#x27; &#x27;)[1], score };
+}</code></pre></div></div></section><section class="section-block" id="levels"><h2>III. 10 段難度</h2>
+<p>Stockfish 全力下棋，世界冠軍也贏不了，所以要把它「變笨」。它內建 <code>Skill Level</code>（0～20）會故意偶爾不走最好的一步；再加上限制搜尋深度，讓它看不遠。兩個一起調，排出 10 段：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>段</th><th>Skill Level</th><th>搜尋深度</th><th>大概的感覺</th></tr></thead><tbody><tr><td>1</td><td>0</td><td>1 層</td><td>剛學會走，常常白送子</td></tr><tr><td>3</td><td>3</td><td>3 層</td><td>入門</td></tr><tr><td>5</td><td>7</td><td>7 層</td><td>社團程度</td></tr><tr><td>7</td><td>13</td><td>11 層</td><td>強</td></tr><tr><td>9</td><td>19</td><td>18 層</td><td>大師</td></tr><tr><td>10</td><td>20</td><td>不限</td><td>全力，人類贏不了</td></tr></tbody></table></div></section><section class="section-block" id="win"><h2>IV. 分數換成勝率</h2>
+<p>引擎的分數單位是「百分之一個兵」（centipawn，cp）：+150 表示白方好大約一個半兵。但分數不好直接拿來判斷失誤：從 +8 掉到 +5，跟從 +1 掉到 −2，都是掉 3 兵，可是前者還是穩贏，後者是從優勢變成劣勢。</p>
+<p>所以先把分數換成<strong>勝率</strong>（用 Lichess 公開的公式，一條 S 形曲線）：</p>
+<div class="math-block">勝率 = 1 ÷ (1 + e<sup>−0.00368 × cp</sup>)</div>
+<div class="table-wrap"><table class="kv"><thead><tr><th>分數</th><th>勝率</th></tr></thead><tbody><tr><td>0（平手）</td><td>50%</td></tr><tr><td>+1 兵</td><td>約 59%</td></tr><tr><td>+3 兵</td><td>約 75%</td></tr><tr><td>+8 兵</td><td>約 95%</td></tr><tr><td>可以將死</td><td>100%</td></tr></tbody></table></div>
+<p>領先很多之後，再多領先一點勝率也幾乎不變；平手附近一點點差距，勝率就差很多。這正好符合人的感覺。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">分數換成勝率</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 把分數換成勝率（Lichess 用的公式）：+1 兵大約 59%，+3 兵大約 75%，殺棋就是 100%。</span>
+<span class="cm">// 用勝率而不是分數來判斷失誤，是因為「+8 掉到 +5」跟「+1 掉到 -2」同樣是 3 兵，但後者才真的要命。</span>
+function winChance(s) {
+  if (!s) return 0.5;
+  if (s.mate !== undefined) return s.mate &gt; 0 ? 1 : s.mate &lt; 0 ? 0 : 0.5;
+  const cp = Math.max(-1000, Math.min(1000, s.cp));
+  return 1 / (1 + Math.exp(-0.00368208 * cp));
+}</code></pre></div></div></section><section class="section-block" id="classify"><h2>V. 失誤分級：看勝率掉多少</h2>
+<p>評一步棋，就是「走之前」和「走之後」各算一次，看走的人勝率掉多少（門檻也是照 Lichess）：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>勝率掉</th><th>等級</th><th>符號</th></tr></thead><tbody><tr><td>15% 以上</td><td>大錯 Blunder</td><td>??</td></tr><tr><td>10% 以上</td><td>錯誤 Mistake</td><td>?</td></tr><tr><td>5% 以上</td><td>不精確 Inaccuracy</td><td>?!</td></tr><tr><td>走的就是引擎第一名</td><td>最佳走法</td><td>★</td></tr></tbody></table></div>
+<p>實際用起來還補了幾個規則，都是被奇怪的結果逼出來的：</p>
+<ul>
+<li><strong>走完還領先 3 兵以上就不算失誤。</strong>深度不夠時，引擎常把「棄子殺棋」看成「白送一個子」。</li>
+<li><strong>被標成錯誤或大錯的步，用更深 6 層重算一次。</strong>淺層搜尋有雜訊，只複查可疑的步，比整盤都算深省很多時間。</li>
+<li><strong>前後分數要一致（<code>reconcile</code>）。</strong>每個局面是分開搜尋的，同一條最佳路線上，分數也可能一下 +0.4 一下 +0.7。所以「走的就是最佳步」時，把走之前的分數改成走之後的（多看了一步，比較準）；從最後一步往前改，整串最佳步就會連成同一個分數，評估條不會亂跳。</li>
+</ul><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">勝率掉多少 → 失誤等級</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 走完一步，自己的勝率掉多少（0～1）：掉 15% 以上是大錯（??）、10% 錯誤（?）、5% 不精確（?!）</span>
+const CLS = [[0.15, &#x27;?? 大錯&#x27;], [0.10, &#x27;? 錯誤&#x27;], [0.05, &#x27;?! 不精確&#x27;]];
+function classify(before, after) {             <span class="cm">// 兩個都是「走這步的人」的勝率</span>
+  const drop = before - after;
+  for (const [min, label] of CLS) if (drop &gt;= min) return { label, drop };
+  return { label: &#x27;還可以&#x27;, drop: Math.max(0, drop) };
+}</code></pre></div></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">評一步棋：走之前、走之後各算一次</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 評一步棋：走之前算一次、走之後再算一次，比較兩次的勝率。</span>
+<span class="cm">// 走之後輪到對手，所以引擎給的分數要翻過來（對手 +2 = 我 -2）。</span>
+async function judgeMove(fen, moveText) {
+  const game = new Chess(fen);
+  const me = await analyse(fen);
+  const mv = game.move(moveText);              <span class="cm">// chess.js 會檢查合不合法，不合法會丟錯誤</span>
+  let afterWin;
+  if (game.isCheckmate()) afterWin = 1;        <span class="cm">// 直接將死，不用再問引擎</span>
+  else if (game.isDraw()) afterWin = 0.5;
+  else { const opp = await analyse(game.fen()); afterWin = 1 - winChance(opp.score); }
+  const bestSan = new Chess(fen).move({ from: me.best.slice(0, 2), to: me.best.slice(2, 4), promotion: me.best[4] }).san;
+  const r = { played: mv.san, best: bestSan, before: winChance(me.score), after: afterWin, ...classify(winChance(me.score), afterWin) };
+  if (mv.san === bestSan) r.label = &#x27;★ 最佳走法&#x27;;   // 走的就是引擎第一名，直接給星星
+  return r;
+}</code></pre></div></div></section><section class="section-block" id="acc"><h2>VI. 準確度：一盤棋打一個分數</h2>
+<p>每一步依勝率掉多少換成 0～100 的準確度（同樣是 Lichess 的公式，掉 0% 是 100 分，掉越多分數越低、下降越來越慢），再把整盤的步數平均。只看失誤次數會忽略「每步都小虧一點」的情況，準確度可以把這種慢慢流失也算進去。</p></section></div><div class="tab-content" id="train" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#tactics">I. 戰術題怎麼來的</a></li><li><a href="#elo">II. 戰術積分：用 Elo 幫你挑題</a></li><li><a href="#insights">III. 健檢：從你的對局找出弱點</a></li><li><a href="#drill">IV. 錯題特訓：間隔複習</a></li><li><a href="#offline">V. 離線也能玩</a></li></ol></div><section class="section-block" id="tactics"><h2>I. 戰術題怎麼來的</h2>
+<p>題庫一共 1,043 題，來源有兩個：</p>
+<ul>
+<li><strong>Lichess 公開題庫（CC0 授權）匯入 452 題</strong>，每題有 Lichess 的難度分數。</li>
+<li><strong>自己用 Stockfish 出的 591 題。</strong>開發環境一開始連不到 Lichess 的資料庫，所以照 Lichess 出題器的想法自己做了一套：讓 Stockfish 用低難度自己跟自己下棋（約三分之一的步數故意走第 2～6 名，像人會犯的錯）；每個局面看「最好的一步」和「第二好的一步」差多少，差 2.5 兵以上、只有一步能贏的就是候選題；再用深度 16～18 驗證每一步解答都是唯一的好棋，最後一定要真的贏到子或將死。</li>
+</ul>
+<p>題型（雙重攻擊、牽制、串擊、殺王、防守…）是照棋盤上的事實判斷的，中文解析也是程式依「這步將軍、吃了什麼、同時攻擊誰」自動寫的。</p></section><section class="section-block" id="elo"><h2>II. 戰術積分：用 Elo 幫你挑題</h2>
+<p>每個人從 1200 分開始。答對一題加多少分，看「本來預期你答對的機會」：題目比你難還答對，加很多；很簡單卻答錯，扣很多。這就是西洋棋排名用的 <strong>Elo 制度</strong>。前 20 題的變動幅度（K 值）是 40，之後是 20，剛開始可以比較快找到你的程度。</p>
+<p>出下一題時，從沒做過的題目裡挑 8 題分數最接近你的，再隨機出一題。太簡單學不到東西，太難只會挫折。只有<strong>第一次做這題</strong>的結果會算分，重做不算。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">戰術積分（Elo）更新</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 戰術積分（Elo）：答對一題，加多少分看「本來預期你答對的機會」。</span>
+<span class="cm">// 題目比你難（題目分數高）還答對，加很多；題目很簡單卻答錯，扣很多。</span>
+function updateRating(me, puzzle, solved, played) {
+  const expect = 1 / (1 + Math.pow(10, (puzzle - me) / 400));   <span class="cm">// 預期答對的機率</span>
+  const K = played &lt; 20 ? 40 : 20;                              <span class="cm">// 前 20 題變動大，比較快找到你的程度</span>
+  return Math.max(400, Math.round(me + K * ((solved ? 1 : 0) - expect)));
+}
+<span class="cm">// 例：1200 分的人答對 1500 分的題 → 1200 + 40 × (1 − 0.15) ≈ 1234</span></code></pre></div></div></section><section class="section-block" id="insights"><h2>III. 健檢：從你的對局找出弱點</h2>
+<p>輸入 Lichess 或 Chess.com 的帳號（或直接貼 PGN 棋譜），程式透過兩個網站的公開 API 抓你最近的對局，存在瀏覽器的 IndexedDB 裡，再一盤一盤用引擎評估。全部在你的瀏覽器裡算，不會上傳到任何伺服器。</p>
+<p>每一個失誤會依序判斷是哪一種（先看殺棋、再看子力，都不是才算局面判斷）：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>類型</th><th>怎麼判斷</th></tr></thead><tbody><tr><td>沒看到對手的殺棋</td><td>走之前沒有被將死的威脅，走之後對手有強迫將死</td></tr><tr><td>錯過自己的殺棋</td><td>走之前自己有強迫將死，走之後沒有了</td></tr><tr><td>掉子</td><td>照引擎的最佳應對走下去，自己的子力少了 2 分以上</td></tr><tr><td>沒抓住對手的失誤</td><td>對手上一步剛犯了錯誤或大錯，你沒有處罰他</td></tr><tr><td>錯過吃子機會</td><td>照引擎的最佳走法，本來可以多贏 2 分以上的子力</td></tr><tr><td>局面判斷</td><td>以上都不是，但勝率掉很多</td></tr></tbody></table></div>
+<p>再把所有對局彙整成：輸棋原因、哪個階段最常出錯（前 10 回合算開局、大子剩 6 個以下算殘局）、時間壓力下的失誤、各開局的成績、8 項能力雷達圖，最後依門檻排出建議和每天的訓練菜單。這部分（<code>insights-core.js</code>）完全不碰畫面，所以也能用 Node 直接跑測試。</p></section><section class="section-block" id="drill"><h2>IV. 錯題特訓：間隔複習</h2>
+<p>健檢找到的錯誤和大錯，會變成「錯題特訓」的題目：回到你走錯的那個局面，再走一次。走完的勝率跟最佳走法差 6% 以內就算對，不用跟引擎一模一樣。</p>
+<p>出題順序用<strong>間隔複習</strong>（背單字常用的方法）：答錯的題至少隔 6 題才再出；答對的隔得越來越久，8 題、16 題、32 題…。越熟的題越少出現，時間都花在還不會的地方。</p></section><section class="section-block" id="offline"><h2>V. 離線也能玩</h2>
+<p>Service Worker 會把載入過的檔案（包含 7 MB 的引擎）存一份在瀏覽器。策略是「先抓網路、成功就更新存的那份；抓不到才用存的」，所以有網路時永遠是最新版，在捷運上沒訊號也照樣能下棋、解題。棋譜、戰術紀錄、健檢資料都存在 IndexedDB，不需要登入。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>第一次打開要下載 7 MB。</strong>手機網路慢時要等一下。選的已經是精簡版（lite），完整版的神經網路檔大很多。</li>
+<li><strong>只用一條執行緒。</strong>多執行緒版本的 Stockfish 比較快，但需要網站送特殊的安全標頭（COOP／COEP），GitHub Pages 不能設定，所以用單執行緒版。</li>
+<li><strong>健檢的深度有限。</strong>預設用深度 10（可以選 8～14），手機上一盤棋就要算一段時間；深度不夠時，偶爾會把複雜的棄子判斷錯。調高深度比較準，代價是時間。</li>
+<li><strong>失誤類型是規則判斷的。</strong>例如「掉子」只看引擎最佳應對之後的子力，比較隱晦的戰術（像是被牽制之後才丟子）可能被歸到別的類型。</li>
+<li><strong>資料只在這台裝置。</strong>沒有帳號、沒有雲端同步，換手機或清掉瀏覽器資料，紀錄就不見了。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/chess.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">跟 Stockfish 對下、解戰術題、分析自己的棋，或匯入 Lichess／Chess.com 的對局做健檢。</p>
+                <a href="chess/index.html" class="btn">去下西洋棋</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>引擎</span><span>Stockfish 18 lite（WASM）</span></li><li><span>引擎大小</span><span>約 7 MB</span></li><li><span>規則判斷</span><span>chess.js 1.4</span></li><li><span>難度</span><span>10 段</span></li><li><span>戰術題</span><span>591 自產＋452 Lichess</span></li><li><span>資料存放</span><span>IndexedDB</span></li><li><span>離線</span><span>Service Worker</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>
