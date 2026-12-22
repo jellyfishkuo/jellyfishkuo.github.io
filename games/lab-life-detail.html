@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/lab-life.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/lab-life-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/lab-life-180.png">
+    <title>技術剖析 | 碩一生模擬器</title>
+    <meta name="description" content="碩一生模擬器的技術剖析：6 個數字怎麼撐起一整學期、研究進度為什麼要看知識和心情、隨機事件與 6 種結局的判斷順序，以及用 9,000 局模擬檢查數值平衡。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 碩一生模擬器">
+    <meta property="og:description" content="碩一生模擬器的技術剖析：6 個數字怎麼撐起一整學期、研究進度為什麼要看知識和心情、隨機事件與 6 種結局的判斷順序，以及用 9,000 局模擬檢查數值平衡。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/lab-life-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-lab-life-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>碩一生模擬器</h1>
+        <div class="subtitle">整個遊戲只有 6 個數字，好不好玩全看這些數字怎麼互相牽制</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip"><b>18</b> 週</span><span class="meta-chip">狀態 <b>6</b> 個數字</span><span class="meta-chip">結局 <b>6</b> 種</span><span class="meta-chip">隨機事件 <b>14</b> 個</span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🎓 數值設計</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#state">I. 整個遊戲就是 6 個數字</a></li><li><a href="#actions">II. 六個行動，沒有一個是白吃的午餐</a></li><li><a href="#week">III. 一週的流程</a></li><li><a href="#ending">IV. 6 種結局：判斷順序很重要</a></li><li><a href="#balance">V. 用模擬檢查平衡</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>遊戲在算什麼？</strong>只有 6 個數字：體力、心情、知識、研究進度、老師好感、修課成績。每個選擇都是加加減減。</li>
+<li><strong>為什麼要讀 paper？</strong>因為跑實驗的進度是 8 + 知識 ÷ 4，知識越多，實驗越有效率。</li>
+<li><strong>結局怎麼決定？</strong>學期結束時照順序檢查條件，第一個符合的就是你的結局。</li>
+<li><strong>想自己做一個？</strong>只需要一個物件存數字、幾個 if。下面附的程式碼就是一個能玩完 18 週的精簡版。</li>
+</ul></div></section><section class="section-block" id="state"><h2>I. 整個遊戲就是 6 個數字</h2>
+<p>碩一生的一學期被簡化成 6 個 0～100 的數字：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>數字</th><th>開學時</th><th>會影響什麼</th></tr></thead><tbody><tr><td>⚡ 體力</td><td>80</td><td>0 的話下一週直接病倒</td></tr><tr><td>😊 心情</td><td>70</td><td>低於 30 時，研究進度只算六成</td></tr><tr><td>📖 知識</td><td>10</td><td>每次跑實驗的進度 = 8 + 知識 ÷ 4</td></tr><tr><td>🧪 研究進度</td><td>0</td><td>決定結局（100 才能投稿）</td></tr><tr><td>👨‍🏫 老師好感</td><td>50</td><td>80 以上時 meeting 有機會拿到關鍵建議</td></tr><tr><td>📝 修課成績</td><td>30</td><td>考試週的表現</td></tr></tbody></table></div>
+<p>所有變化都經過同一個函式 <code>apply()</code>：加減之後夾在 0～100 之間，順便把「心情差打六折」這種規則放在這裡。規則只寫在一個地方，不管是選行動、meeting 還是隨機事件造成的變化，都一定會套到。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">狀態與套用變化</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 整個遊戲的狀態就是 6 個 0～100 的數字，加上第幾週、病倒幾次</span>
+const WEEKS = 18;
+let S, week, sick;
+function newRun() {
+  S = { energy: 80, mood: 70, know: 10, prog: 0, boss: 50, grade: 30 };
+  week = 1; sick = 0;
+}
+const clamp = v =&gt; Math.max(0, Math.min(100, Math.round(v)));
+<span class="cm">// 套用變化。研究進度有加成規則：心情低於 30，進度只算六成</span>
+function apply(fx) {
+  for (const k in fx) {
+    let v = fx[k];
+    if (k === &#x27;prog&#x27; &amp;&amp; v &gt; 0 &amp;&amp; S.mood &lt; 30) v = Math.round(v * 0.6);
+    S[k] = clamp(S[k] + v);
+  }
+}</code></pre></div></div></section><section class="section-block" id="actions"><h2>II. 六個行動，沒有一個是白吃的午餐</h2>
+<div class="table-wrap"><table class="kv"><thead><tr><th>行動</th><th>效果</th></tr></thead><tbody><tr><td>📄 讀 paper</td><td>知識 +10、體力 −10</td></tr><tr><td>💻 跑實驗</td><td>進度 +(8 + 知識÷4)、體力 −15</td></tr><tr><td>📊 準備 meeting</td><td>老師好感 +9、進度 +3、體力 −6</td></tr><tr><td>📚 唸書寫作業</td><td>成績 +12、體力 −10</td></tr><tr><td>😴 好好休息</td><td>體力 +30、心情 +6</td></tr><tr><td>🎮 出去玩</td><td>心情 +20、體力 −5</td></tr></tbody></table></div>
+<p>設計上最重要的一條是<strong>實驗進度會看知識</strong>：知識 10 時跑一次實驗 +10，知識 60 時 +23。所以一開學就猛跑實驗不划算，先讀幾篇 paper 再跑效率高很多。這是我自己讀碩一的真實心得，也是這個遊戲想講的事。</p>
+<p>補體力用的是休息和蘋果汁，不是咖啡（果汁龍只喝蘋果汁）。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">六個行動</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 每週選一件事。跑實驗的進度不是固定的：8 + 知識 ÷ 4，所以先讀 paper 會讓之後的實驗更有效率</span>
+const ACTIONS = {
+  read:  { t: &#x27;📄 讀 paper&#x27;,  fx: { know: 10, energy: -10 } },
+  exp:   { t: &#x27;💻 跑實驗&#x27;,    fx: { energy: -15 }, prog: true },
+  meet:  { t: &#x27;📊 準備 meeting&#x27;, fx: { boss: 9, prog: 3, energy: -6 } },
+  study: { t: &#x27;📚 唸書&#x27;,      fx: { grade: 12, energy: -10 } },
+  rest:  { t: &#x27;😴 休息&#x27;,      fx: { energy: 30, mood: 6 } },
+  play:  { t: &#x27;🎮 出去玩&#x27;,    fx: { mood: 20, energy: -5 } },
+};</code></pre></div></div></section><section class="section-block" id="week"><h2>III. 一週的流程</h2>
+<ol class="steps">
+<li><strong>先檢查體力</strong>：體力 0 的話這週病倒，什麼都不能做（體力 +45、心情 −5、老師好感 −3）。</li>
+<li><strong>做選的事</strong>，套用效果。</li>
+<li><strong>meeting</strong>：這週進度 +5 以上或有準備 meeting，老師好感 +3；不然 −4。老師好感 80 以上時，有 35% 的機會拿到關鍵建議，進度再 +5。</li>
+<li><strong>第 9、17 週改成考試</strong>：成績 70 以上心情 +8；50 以上心情 −4；更低的話心情 −15、體力 −8。</li>
+<li><strong>隨機事件</strong>：第 2～17 週有 45% 的機會發生一般事件（學長找你 debug、伺服器被佔滿、颱風假…），每個事件有兩個選項；第 13～16 週有一半的機會改成投稿相關的事件（截止日提前、老師留了 47 個註解）。</li>
+</ol>
+<p>畫面上會先提醒下一週的狀況（「你覺得好累，再撐下去可能會病倒」），讓玩家有機會調整，不會莫名其妙就病倒。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">過一週</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 過一週：體力 0 就病倒（這週什麼都不能做），不然照選的事情加減；</span>
+<span class="cm">// 接著是 meeting（有進度老師好感 +3，沒有 -4），第 9、17 週改成考試（看修課成績）</span>
+function doWeek(id) {
+  const a = ACTIONS[id];
+  let progressed = false;
+  if (S.energy &lt;= 0) { sick++; apply({ energy: 45, mood: -5, boss: -3 }); }
+  else {
+    const fx = { ...a.fx };
+    if (a.prog) fx.prog = 8 + Math.round(S.know / 4);
+    const before = S.prog;
+    apply(fx);
+    progressed = S.prog - before &gt;= 5 || id === &#x27;meet&#x27;;
+  }
+  if (week === 9 || week === 17) {
+    if (S.grade &gt;= 70) apply({ mood: 8 }); else if (S.grade &gt;= 50) apply({ mood: -4 }); else apply({ mood: -15, energy: -8 });
+  } else apply({ boss: progressed ? 3 : -4 });
+  week++;
+}</code></pre></div></div></section><section class="section-block" id="ending"><h2>IV. 6 種結局：判斷順序很重要</h2>
+<p>學期結束時，由上往下檢查，第一個符合的就是結局：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>順序</th><th>條件</th><th>結局</th><th>給果汁龍</th></tr></thead><tbody><tr><td>1</td><td>病倒 3 次以上</td><td>🛌 爆肝的碩一生</td><td>1 瓶</td></tr><tr><td>2</td><td>進度 100、心情 75 以上、沒病倒過</td><td>🌈 研究生活平衡大師</td><td>5 瓶</td></tr><tr><td>3</td><td>進度 100、老師好感 70 以上、知識 60 以上</td><td>🏆 論文投上頂會</td><td>5 瓶</td></tr><tr><td>4</td><td>進度 100</td><td>📝 順利投稿</td><td>4 瓶</td></tr><tr><td>5</td><td>進度 60 以上</td><td>🌱 穩定前進</td><td>3 瓶</td></tr><tr><td>6</td><td>其他</td><td>😵 下學期再加油</td><td>2 瓶</td></tr></tbody></table></div>
+<p>「爆肝」放在第一個，是刻意的：就算進度 100，病倒 3 次也不算好結局。「平衡大師」排在「投上頂會」前面也是一樣的道理。這個順序本身就是遊戲想傳達的價值觀。另外成績低於 50 會多一個「有一科被當了」的附帶結局（果汁少 1 瓶），心情低於 20 會提醒你該放假了。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">判斷結局</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 學期結束看結局：由上往下，第一個符合的就是你的結局</span>
+function ending() {
+  if (sick &gt;= 3) return &#x27;🛌 爆肝的碩一生&#x27;;
+  if (S.prog &gt;= 100 &amp;&amp; S.mood &gt;= 75 &amp;&amp; sick === 0) return &#x27;🌈 研究生活平衡大師&#x27;;
+  if (S.prog &gt;= 100 &amp;&amp; S.boss &gt;= 70 &amp;&amp; S.know &gt;= 60) return &#x27;🏆 論文投上頂會&#x27;;
+  if (S.prog &gt;= 100) return &#x27;📝 順利投稿&#x27;;
+  if (S.prog &gt;= 60) return &#x27;🌱 穩定前進&#x27;;
+  return &#x27;😵 下學期再加油&#x27;;
+}</code></pre></div></div></section><section class="section-block" id="balance"><h2>V. 用模擬檢查平衡</h2>
+<p>數值遊戲最怕兩件事：太簡單（隨便按都是好結局），或有一招無敵（一直按同一個鈕就贏）。我把精簡版（沒有隨機事件和老師的關鍵建議）拿來，讓三種玩法各跑 3,000 次：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>玩法</th><th>結果</th></tr></thead><tbody><tr><td>每週隨便選</td><td>69% 下學期再加油、29% 穩定前進，只有 1.4% 順利投稿</td></tr><tr><td>每週都跑實驗</td><td>100% 爆肝（體力一下就用光，病倒好幾次）</td></tr><tr><td>累了就休息、心情差就出去玩、考前唸書、先讀到知識 40、老師好感不夠就準備 meeting，其他時間跑實驗</td><td>100% 研究生活平衡大師</td></tr></tbody></table></div>
+<p>這正是想要的結果：亂玩很難投稿、只衝實驗一定爆肝，但只要照「先充實知識、顧好身體心情」的方式安排，就能拿到最好的結局。正式版多了隨機事件，會讓好的策略偶爾掉到「順利投稿」或「投上頂會」，多玩幾次才收集得到全部 6 個結局。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>最佳策略很固定。</strong>模擬顯示有一套「照規則做就一定好結局」的玩法。對一個想傳達「要平衡」的遊戲來說這是好事，但重玩性主要靠隨機事件和收集結局撐著。</li>
+<li><strong>事件和結局都是寫死的文字。</strong>想加新事件就在 <code>EVENTS</code> 陣列多加一筆：題目、兩個選項、各自的效果和結果文字。</li>
+<li><strong>沒有存檔。</strong>一局大約 5 分鐘，重新整理就從頭開始；只有「玩過幾次」和「拿過哪些結局」會記住。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/lab-life.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">18 週，每週選一件事。要讀 paper、跑實驗、準備 meeting、顧修課，也別忘了休息。</p>
+                <a href="lab-life.html" class="btn">去過一學期</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>週數</span><span>18 週</span></li><li><span>考試</span><span>第 9、17 週</span></li><li><span>狀態</span><span>體力、心情、知識、進度、老師好感、成績</span></li><li><span>隨機事件</span><span>一般 12 個＋投稿 2 個</span></li><li><span>結局</span><span>6 種（有圖鑑）</span></li><li><span>紀錄</span><span>localStorage</span></li><li><span>外部依賴</span><span>無</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="hanoi-detail.html" class="other-link"><img src="../assets/icons/hanoi.svg" alt="" width="20" height="20">河內塔</a></li><li><a href="store-manager-detail.html" class="other-link"><img src="../assets/icons/store-manager.svg" alt="" width="20" height="20">超商店長</a></li><li><a href="pet-detail.html" class="other-link"><img src="../assets/icons/pet.svg" alt="" width="20" height="20">養一隻果汁龍</a></li><li><a href="dinner-wheel-detail.html" class="other-link"><img src="../assets/icons/dinner-wheel.svg" alt="" width="20" height="20">晚餐轉盤</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

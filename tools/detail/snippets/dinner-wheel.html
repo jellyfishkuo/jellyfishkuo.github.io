@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做轉盤（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; text-align: center; }
+  .box { position: relative; width: 320px; height: 320px; margin: 0 auto; }
+  .box::after { content: '▼'; position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 24px; }
+  canvas { width: 320px; height: 320px; }
+  #out { font-size: 1.4rem; font-weight: 700; min-height: 2em; }
+</style>
+</head>
+<body>
+<h1>晚餐吃什麼？</h1>
+<div class="box"><canvas id="wheel" width="640" height="640"></canvas></div>
+<p id="out"></p>
+<button id="spin">轉！</button>
+
+<script>
+// #region store
+// 選項存在 localStorage。存的時候順便存「這是第幾版的預設清單」，
+// 之後預設清單多了新選項，舊使用者打開時會自動補上（他自己刪掉的、改過的都不會被動到）。
+const DEFAULTS = ['🍚 滷肉飯', '🍜 牛肉麵', '🍱 便當', '🍥 拉麵', '🍲 火鍋', '🥟 水餃'];
+const VERSION = 2;
+const ADDED_IN = { 2: ['🥟 水餃'] };                 // 第 2 版新增的預設選項
+function load() {
+  let items = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem('demo-wheel'));
+    if (saved && Array.isArray(saved.items) && saved.items.length >= 2) {
+      items = saved.items.filter(x => typeof x === 'string' && x.trim()).slice(0, 30);   // 壞掉的資料丟掉
+      for (let v = (saved.v || 1) + 1; v <= VERSION; v++)
+        for (const name of ADDED_IN[v] || []) if (!items.includes(name)) items.push(name);
+    }
+  } catch (e) { /* 讀不到就用預設 */ }
+  if (!items || items.length < 2) items = DEFAULTS.slice();
+  try { localStorage.setItem('demo-wheel', JSON.stringify({ v: VERSION, items })); } catch (e) { /* 不能存也能轉 */ }
+  return items;
+}
+// #endregion
+
+// #region pointer
+// 轉盤轉了 rot 度（順時針），正上方的指針指到第幾格？
+// 第 0 格一開始從正上方往順時針排。轉盤順時針轉 rot 度，等於指針相對轉盤逆時針走了 rot 度。
+function indexAtPointer(rot, count) {
+  const seg = 360 / count;
+  const a = ((-rot % 360) + 360) % 360;            // 換成 0～360 之間
+  return Math.floor(a / seg) % count;
+}
+// #endregion
+
+// #region spin
+// 先決定結果，再算要轉到哪個角度：停在那一格裡面隨便一個位置（不會剛好壓在線上），
+// 至少多轉 5 圈。動畫用 easeOut：一開始快、越轉越慢，最後剛好停在算好的角度。
+let rotation = 0, spinning = false;
+function spin(items, draw, done) {
+  if (spinning) return;
+  spinning = true;
+  const winner = Math.floor(Math.random() * items.length);
+  const seg = 360 / items.length;
+  let target = -(winner + 0.15 + Math.random() * 0.7) * seg;   // 那一格的 15%～85% 之間
+  target += 360 * Math.ceil((rotation + 360 * 5 - target) / 360);
+  const from = rotation, start = performance.now(), duration = 4500;
+  const easeOut = t => 1 - Math.pow(1 - t, 4);
+  requestAnimationFrame(function frame(now) {
+    const t = Math.min(1, (now - start) / duration);
+    rotation = from + (target - from) * easeOut(t);
+    draw();
+    if (t < 1) requestAnimationFrame(frame);
+    else { rotation %= 360; spinning = false; done(items[indexAtPointer(rotation, items.length)]); }
+  });
+}
+// #endregion
+
+// #region draw
+// 畫轉盤：每格一個扇形，文字沿著半徑往外寫。字放不下就縮小，最小還放不下才加「…」。
+const canvas = document.getElementById('wheel'), ctx = canvas.getContext('2d');
+const COLORS = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+function draw(items) {
+  const W = canvas.width, r = W / 2 - 4, seg = (Math.PI * 2) / items.length;
+  ctx.clearRect(0, 0, W, W);
+  ctx.save();
+  ctx.translate(W / 2, W / 2);
+  ctx.rotate((rotation * Math.PI) / 180 - Math.PI / 2);   // 讓第 0 格從正上方開始
+  items.forEach((name, i) => {
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r, i * seg, (i + 1) * seg);
+    ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+    ctx.save();
+    ctx.rotate((i + 0.5) * seg);                            // 轉到這一格的中線
+    let fs = 36, text = name;
+    ctx.font = `700 ${fs}px sans-serif`;
+    while (fs > 16 && ctx.measureText(text).width > r * 0.75) ctx.font = `700 ${--fs}px sans-serif`;
+    while (ctx.measureText(text).width > r * 0.75) text = text.slice(0, -2) + '…';
+    ctx.fillStyle = '#111'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, r - 16, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+// #endregion
+
+const items = load();
+draw(items);
+document.getElementById('spin').onclick = () =>
+  spin(items, () => draw(items), name => { document.getElementById('out').textContent = '今天吃 ' + name + '！'; });
+window.indexAtPointer = indexAtPointer;
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/dinner-wheel.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/dinner-wheel-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/dinner-wheel-180.png">
+    <title>技術剖析 | 晚餐吃什麼？轉盤</title>
+    <meta name="description" content="晚餐轉盤的技術剖析：先決定結果再算停在哪個角度、指針指到第幾格的換算、Canvas 扇形文字怎麼自動縮字，以及預設選項更新時怎麼幫舊使用者補上新選項。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 晚餐吃什麼？轉盤">
+    <meta property="og:description" content="晚餐轉盤的技術剖析：先決定結果再算停在哪個角度、指針指到第幾格的換算、Canvas 扇形文字怎麼自動縮字，以及預設選項更新時怎麼幫舊使用者補上新選項。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/dinner-wheel-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-dinner-wheel-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>晚餐吃什麼？</h1>
+        <div class="subtitle">一個轉盤，藏了角度換算、縮字和「更新資料又不能弄壞舊資料」三件事</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip"><b>Canvas</b> 畫轉盤</span><span class="meta-chip">預設 <b>25</b> 個選項</span><span class="meta-chip">最多 <b>30</b> 個</span><span class="meta-chip">資料版本 <b>v4</b></span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🎡 轉盤怎麼做</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#spin">I. 先決定結果，再決定轉到哪</a></li><li><a href="#pointer">II. 指針指到第幾格</a></li><li><a href="#draw">III. 用 Canvas 畫扇形和文字</a></li><li><a href="#fit">IV. 字放不下怎麼辦</a></li><li><a href="#store">V. 更新預設選項，又不弄壞舊資料</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>結果什麼時候決定？</strong>按下「轉！」的那一刻就抽好了，轉盤只是照算好的角度轉過去、慢慢停下來。</li>
+<li><strong>怎麼知道指到誰？</strong>轉了幾度除以每一格幾度，就知道指針在第幾格。</li>
+<li><strong>字太長怎麼辦？</strong>一點一點縮小，縮到最小還放不下才加「…」。</li>
+<li><strong>想自己做一個？</strong>需要 Canvas 畫圖和一點三角函數。下面附的程式碼拼起來就是一個能轉、會記住選項的轉盤。</li>
+</ul></div></section><section class="section-block" id="spin"><h2>I. 先決定結果，再決定轉到哪</h2>
+<p>直覺的做法是「隨便轉一個角度，停下來再看指到誰」。但這樣有兩個問題：停在兩格中間的線上時很難判斷；而且結果要等動畫跑完才知道。</p>
+<p>所以反過來：<strong>按下去的那一刻就先抽好結果</strong>，再算出要轉到哪個角度才會停在那一格：</p>
+<ol class="steps">
+<li>用亂數抽出第幾格（winner）。</li>
+<li>目標角度 = 那一格裡面 15%～85% 之間的一個位置，不會剛好停在線上。</li>
+<li>再往上加整數圈，保證至少多轉 5 圈，偶爾多一圈，看起來比較自然。</li>
+<li>動畫跑 4.2～5.4 秒，用 easeOut（1 − (1−t)⁴）：一開始很快，越轉越慢，最後剛好停在算好的角度。</li>
+</ol>
+<p>每經過一格，上面的指針會抖一下，像真的轉盤卡到釘子。</p>
+<div class="callout good"><span class="callout-title">亂數夠公平嗎</span><p>抽結果用的是瀏覽器的密碼學亂數 <code>crypto.getRandomValues</code>（拿不到才退回 <code>Math.random</code>）。它給一個 0～4,294,967,295 的整數，再除以選項數取餘數。嚴格來說，前面幾個選項會多一點點機率，但 30 個選項時差距只有大約 10 億分之 7，完全感覺不出來。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">先抽結果，再算要轉到哪</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 先決定結果，再算要轉到哪個角度：停在那一格裡面隨便一個位置（不會剛好壓在線上），</span>
+<span class="cm">// 至少多轉 5 圈。動畫用 easeOut：一開始快、越轉越慢，最後剛好停在算好的角度。</span>
+let rotation = 0, spinning = false;
+function spin(items, draw, done) {
+  if (spinning) return;
+  spinning = true;
+  const winner = Math.floor(Math.random() * items.length);
+  const seg = 360 / items.length;
+  let target = -(winner + 0.15 + Math.random() * 0.7) * seg;   <span class="cm">// 那一格的 15%～85% 之間</span>
+  target += 360 * Math.ceil((rotation + 360 * 5 - target) / 360);
+  const from = rotation, start = performance.now(), duration = 4500;
+  const easeOut = t =&gt; 1 - Math.pow(1 - t, 4);
+  requestAnimationFrame(function frame(now) {
+    const t = Math.min(1, (now - start) / duration);
+    rotation = from + (target - from) * easeOut(t);
+    draw();
+    if (t &lt; 1) requestAnimationFrame(frame);
+    else { rotation %= 360; spinning = false; done(items[indexAtPointer(rotation, items.length)]); }
+  });
+}</code></pre></div></div></section><section class="section-block" id="pointer"><h2>II. 指針指到第幾格</h2>
+<p>第 0 格從正上方開始，順時針往下排。轉盤順時針轉了 rot 度，等於指針相對轉盤<strong>逆時針</strong>走了 rot 度，所以把 −rot 換成 0～360 之間，再除以每一格的角度，就是指到的那一格。</p>
+<p>結果顯示一律照這個公式重算，不直接用一開始抽的 winner。兩個一定一樣，但萬一動畫或角度算錯，畫面上看到的和顯示的結果至少不會打架。我用截圖檢查過：轉完之後指針正下方那一點的顏色，就是公式算出來那一格的顏色。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">指針指到第幾格</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 轉盤轉了 rot 度（順時針），正上方的指針指到第幾格？</span>
+<span class="cm">// 第 0 格一開始從正上方往順時針排。轉盤順時針轉 rot 度，等於指針相對轉盤逆時針走了 rot 度。</span>
+function indexAtPointer(rot, count) {
+  const seg = 360 / count;
+  const a = ((-rot % 360) + 360) % 360;            <span class="cm">// 換成 0～360 之間</span>
+  return Math.floor(a / seg) % count;
+}</code></pre></div></div></section><section class="section-block" id="draw"><h2>III. 用 Canvas 畫扇形和文字</h2>
+<p>轉盤是用 Canvas 一筆一筆畫的：把原點移到圓心，轉到每一格的起點，畫一個扇形塗色；再轉到這一格的中線，把文字靠外圈、往圓心方向寫。整個轉盤要轉時，只要在畫之前多轉 rot 度。</p>
+<p>顏色從 9 種裡輪流用，但要注意最後一格和第 0 格會相鄰：如果剛好同色，就跳兩個顏色。Canvas 的實際像素是畫面大小乘上螢幕的像素密度，不然在手機上會糊糊的。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">用 Canvas 畫扇形和文字（簡化版縮字）</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 畫轉盤：每格一個扇形，文字沿著半徑往外寫。字放不下就縮小，最小還放不下才加「…」。</span>
+const canvas = document.getElementById(&#x27;wheel&#x27;), ctx = canvas.getContext(&#x27;2d&#x27;);
+const COLORS = [&#x27;#f87171&#x27;, &#x27;#fb923c&#x27;, &#x27;#facc15&#x27;, &#x27;#4ade80&#x27;, &#x27;#38bdf8&#x27;, &#x27;#c084fc&#x27;];
+function draw(items) {
+  const W = canvas.width, r = W / 2 - 4, seg = (Math.PI * 2) / items.length;
+  ctx.clearRect(0, 0, W, W);
+  ctx.save();
+  ctx.translate(W / 2, W / 2);
+  ctx.rotate((rotation * Math.PI) / 180 - Math.PI / 2);   <span class="cm">// 讓第 0 格從正上方開始</span>
+  items.forEach((name, i) =&gt; {
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r, i * seg, (i + 1) * seg);
+    ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+    ctx.save();
+    ctx.rotate((i + 0.5) * seg);                            <span class="cm">// 轉到這一格的中線</span>
+    let fs = 36, text = name;
+    ctx.font = `700 ${fs}px sans-serif`;
+    while (fs &gt; 16 &amp;&amp; ctx.measureText(text).width &gt; r * 0.75) ctx.font = `700 ${--fs}px sans-serif`;
+    while (ctx.measureText(text).width &gt; r * 0.75) text = text.slice(0, -2) + &#x27;…&#x27;;
+    ctx.fillStyle = &#x27;#111&#x27;; ctx.textAlign = &#x27;right&#x27;; ctx.textBaseline = &#x27;middle&#x27;;
+    ctx.fillText(text, r - 16, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}</code></pre></div></div></section><section class="section-block" id="fit"><h2>IV. 字放不下怎麼辦</h2>
+<p>選項名稱長短不一（「🍚 滷肉飯」和「🌶️ 酸辣粉」），選項一多，每一格又很窄。<code>fitLabel()</code> 會這樣找出最合適的字級：</p>
+<ul>
+<li>從最大字級（18px，小螢幕再小一點）開始，每次縮 0.5px，量文字的寬和高。</li>
+<li>文字最靠圓心的那一端，不能碰到中間的「轉！」按鈕。</li>
+<li>文字上下兩個角，離扇形的邊至少要留 2px（越靠圓心扇形越窄，所以要用三角函數算那裡有多寬）。</li>
+<li>縮到最小（8px）還放不下，才從後面一個字一個字拿掉，加上「…」。</li>
+</ul>
+<p>切字時要以「看起來的一個字」為單位：🌶️ 這種 emoji 其實由好幾個字元組成，從中間切斷會變成亂碼。所以用 <code>Intl.Segmenter</code> 切字。量過的結果會記起來，轉的時候每一幀都要重畫，不用每次重新量。</p></section><section class="section-block" id="store"><h2>V. 更新預設選項，又不弄壞舊資料</h2>
+<p>選項存在 localStorage。問題是：後來我想在預設清單加「麻辣燙」「鹹水雞」，但已經用過的人存的是自己的清單，打開時會讀到舊的那份，永遠看不到新選項。直接覆蓋又會把他們自己加的、刪的全部弄不見。</p>
+<p>解法是存的時候多存一個<strong>版本號</strong>，並記下每一版新增了哪些選項：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>版本</th><th>新增</th></tr></thead><tbody><tr><td>2</td><td>酸辣粉、酸菜魚、披薩、麻辣燙、鹹水雞、超商、三明治</td></tr><tr><td>3</td><td>烤土司、麻油雞</td></tr><tr><td>4</td><td>烏龍麵、摩斯漢堡、潛艇堡、熱狗堡（「速食」改名「麥當勞」）</td></tr></tbody></table></div>
+<p>打開時，從使用者存的版本往後，一版一版把新增的選項補進去：已經有了就不補（包含自己手動加過、沒有 emoji 的「麻辣燙」），清單滿 30 個也不補。改名只換「還是舊名字」的那一項。最後存回去，版本號更新，下次就不會再補一次。</p>
+<div class="callout warn"><span class="callout-title">讀進來的資料都要檢查</span><p>localStorage 的內容可能被別的程式、舊版本或手動改壞。讀進來時只留「有名字的字串」，每個最多 12 個字、最多 30 個；讀不到或少於 2 個就用預設清單。使用者打的選項名稱一律用 <code>textContent</code> 放進畫面，不會被當成網頁程式碼。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">存選項，並幫舊使用者補上新預設</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 選項存在 localStorage。存的時候順便存「這是第幾版的預設清單」，</span>
+<span class="cm">// 之後預設清單多了新選項，舊使用者打開時會自動補上（他自己刪掉的、改過的都不會被動到）。</span>
+const DEFAULTS = [&#x27;🍚 滷肉飯&#x27;, &#x27;🍜 牛肉麵&#x27;, &#x27;🍱 便當&#x27;, &#x27;🍥 拉麵&#x27;, &#x27;🍲 火鍋&#x27;, &#x27;🥟 水餃&#x27;];
+const VERSION = 2;
+const ADDED_IN = { 2: [&#x27;🥟 水餃&#x27;] };                 // 第 2 版新增的預設選項
+function load() {
+  let items = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(&#x27;demo-wheel&#x27;));
+    if (saved &amp;&amp; Array.isArray(saved.items) &amp;&amp; saved.items.length &gt;= 2) {
+      items = saved.items.filter(x =&gt; typeof x === &#x27;string&#x27; &amp;&amp; x.trim()).slice(0, 30);   // 壞掉的資料丟掉
+      for (let v = (saved.v || 1) + 1; v &lt;= VERSION; v++)
+        for (const name of ADDED_IN[v] || []) if (!items.includes(name)) items.push(name);
+    }
+  } catch (e) { /* 讀不到就用預設 */ }
+  if (!items || items.length &lt; 2) items = DEFAULTS.slice();
+  try { localStorage.setItem(&#x27;demo-wheel&#x27;, JSON.stringify({ v: VERSION, items })); } catch (e) { /* 不能存也能轉 */ }
+  return items;
+}</code></pre></div></div></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>每個選項的機率都一樣。</strong>沒有「這個比較想吃，機率高一點」的權重。要做的話，扇形大小要跟權重成比例，抽籤也要改成加權。</li>
+<li><strong>選項只在這台裝置。</strong>跟朋友共用同一份清單，要各自加一次。</li>
+<li><strong>轉的時候不能中途停。</strong>結果在按下去時就決定了，中途停下來會跟抽好的結果對不上，所以乾脆不給停。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/dinner-wheel.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">選不出來就轉一下。選項可以自己加、刪，暫時不想吃的可以先排除。</p>
+                <a href="dinner-wheel.html" class="btn">去轉一下</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>畫法</span><span>Canvas 2D</span></li><li><span>轉的時間</span><span>4.2～5.4 秒</span></li><li><span>至少轉</span><span>5 圈</span></li><li><span>亂數</span><span>crypto.getRandomValues</span></li><li><span>選項上限</span><span>30 個、每個 12 字</span></li><li><span>紀錄</span><span>localStorage</span></li><li><span>外部依賴</span><span>無</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="hanoi-detail.html" class="other-link"><img src="../assets/icons/hanoi.svg" alt="" width="20" height="20">河內塔</a></li><li><a href="store-manager-detail.html" class="other-link"><img src="../assets/icons/store-manager.svg" alt="" width="20" height="20">超商店長</a></li><li><a href="lab-life-detail.html" class="other-link"><img src="../assets/icons/lab-life.svg" alt="" width="20" height="20">碩一生模擬器</a></li><li><a href="pet-detail.html" class="other-link"><img src="../assets/icons/pet.svg" alt="" width="20" height="20">養一隻果汁龍</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

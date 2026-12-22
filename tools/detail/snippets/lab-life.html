@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做碩一生模擬器（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #acts button { margin: 3px; font-size: 1rem; }
+  pre { background: #f4f4f5; padding: 0.6rem; }
+</style>
+</head>
+<body>
+<h1>碩一生模擬器（精簡版）</h1>
+<p id="week"></p>
+<pre id="stats"></pre>
+<div id="acts"></div>
+<p id="msg"></p>
+
+<script>
+// #region state
+// 整個遊戲的狀態就是 6 個 0～100 的數字，加上第幾週、病倒幾次
+const WEEKS = 18;
+let S, week, sick;
+function newRun() {
+  S = { energy: 80, mood: 70, know: 10, prog: 0, boss: 50, grade: 30 };
+  week = 1; sick = 0;
+}
+const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+// 套用變化。研究進度有加成規則：心情低於 30，進度只算六成
+function apply(fx) {
+  for (const k in fx) {
+    let v = fx[k];
+    if (k === 'prog' && v > 0 && S.mood < 30) v = Math.round(v * 0.6);
+    S[k] = clamp(S[k] + v);
+  }
+}
+// #endregion
+
+// #region actions
+// 每週選一件事。跑實驗的進度不是固定的：8 + 知識 ÷ 4，所以先讀 paper 會讓之後的實驗更有效率
+const ACTIONS = {
+  read:  { t: '📄 讀 paper',  fx: { know: 10, energy: -10 } },
+  exp:   { t: '💻 跑實驗',    fx: { energy: -15 }, prog: true },
+  meet:  { t: '📊 準備 meeting', fx: { boss: 9, prog: 3, energy: -6 } },
+  study: { t: '📚 唸書',      fx: { grade: 12, energy: -10 } },
+  rest:  { t: '😴 休息',      fx: { energy: 30, mood: 6 } },
+  play:  { t: '🎮 出去玩',    fx: { mood: 20, energy: -5 } },
+};
+// #endregion
+
+// #region week
+// 過一週：體力 0 就病倒（這週什麼都不能做），不然照選的事情加減；
+// 接著是 meeting（有進度老師好感 +3，沒有 -4），第 9、17 週改成考試（看修課成績）
+function doWeek(id) {
+  const a = ACTIONS[id];
+  let progressed = false;
+  if (S.energy <= 0) { sick++; apply({ energy: 45, mood: -5, boss: -3 }); }
+  else {
+    const fx = { ...a.fx };
+    if (a.prog) fx.prog = 8 + Math.round(S.know / 4);
+    const before = S.prog;
+    apply(fx);
+    progressed = S.prog - before >= 5 || id === 'meet';
+  }
+  if (week === 9 || week === 17) {
+    if (S.grade >= 70) apply({ mood: 8 }); else if (S.grade >= 50) apply({ mood: -4 }); else apply({ mood: -15, energy: -8 });
+  } else apply({ boss: progressed ? 3 : -4 });
+  week++;
+}
+// #endregion
+
+// #region ending
+// 學期結束看結局：由上往下，第一個符合的就是你的結局
+function ending() {
+  if (sick >= 3) return '🛌 爆肝的碩一生';
+  if (S.prog >= 100 && S.mood >= 75 && sick === 0) return '🌈 研究生活平衡大師';
+  if (S.prog >= 100 && S.boss >= 70 && S.know >= 60) return '🏆 論文投上頂會';
+  if (S.prog >= 100) return '📝 順利投稿';
+  if (S.prog >= 60) return '🌱 穩定前進';
+  return '😵 下學期再加油';
+}
+// #endregion
+
+// ── 畫面 ──
+const $ = id => document.getElementById(id);
+function draw() {
+  if (week > WEEKS) { $('acts').innerHTML = ''; $('msg').textContent = '結局：' + ending(); $('week').textContent = '學期結束'; }
+  else $('week').textContent = `第 ${week} 週` + (week === 9 || week === 17 ? '（考試週）' : '');
+  $('stats').textContent = `體力 ${S.energy}　心情 ${S.mood}　知識 ${S.know}\n進度 ${S.prog}　老師好感 ${S.boss}　成績 ${S.grade}　病倒 ${sick} 次`;
+}
+for (const id in ACTIONS) {
+  const b = document.createElement('button');
+  b.textContent = ACTIONS[id].t;
+  b.onclick = () => { if (week <= WEEKS) { doWeek(id); draw(); } };
+  $('acts').appendChild(b);
+}
+newRun(); draw();
+</script>
+</body>
+</html>

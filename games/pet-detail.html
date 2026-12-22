@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/pet.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/pet-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/pet-180.png">
+    <title>技術剖析 | 養一隻果汁龍</title>
+    <meta name="description" content="養一隻果汁龍的技術剖析：果汁怎麼從其他遊戲的紀錄算出來、為什麼不另外存「有幾瓶」、飽足度怎麼在關掉網頁時也算得對，以及成長階段、禮物和配件怎麼解鎖。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 養一隻果汁龍">
+    <meta property="og:description" content="養一隻果汁龍的技術剖析：果汁怎麼從其他遊戲的紀錄算出來、為什麼不另外存「有幾瓶」、飽足度怎麼在關掉網頁時也算得對，以及成長階段、禮物和配件怎麼解鎖。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/pet-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-pet-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>養一隻果汁龍</h1>
+        <div class="subtitle">一隻把整個網站串起來的寵物：牠吃的果汁，是你在其他遊戲裡賺來的</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">成長 <b>5</b> 階段</span><span class="meta-chip">果汁來源 <b>10+</b> 個遊戲</span><span class="meta-chip">禮物 <b>16</b> 個</span><span class="meta-chip">資料只在 <b>localStorage</b></span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🐲 設計</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#idea">I. 為什麼要養一隻寵物</a></li><li><a href="#juice">II. 果汁不存，每次重新算</a></li><li><a href="#grow">III. 成長：只看總共餵了幾瓶</a></li><li><a href="#hunger">IV. 飽足度：關掉網頁也要算得對</a></li><li><a href="#gifts">V. 禮物：其他遊戲的成就</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>果汁從哪來？</strong>在網站其他遊戲過關。寵物頁每次打開都去讀那些遊戲的紀錄，重新加總。</li>
+<li><strong>怎麼長大？</strong>每餵一瓶經驗值加 1，3 瓶孵化，之後 15、40、90 瓶各長大一次。</li>
+<li><strong>關掉網頁還會餓嗎？</strong>會。只記上次餵的時間，回來時用現在的時間算出少了幾格。</li>
+<li><strong>想自己做一個？</strong>只需要 localStorage 和幾個函式。下面附的程式碼就是一個會孵化、會餓、會長大的精簡版。</li>
+</ul></div></section><section class="section-block" id="idea"><h2>I. 為什麼要養一隻寵物</h2>
+<p>網站上有十幾個小遊戲，每個都各玩各的。養一隻果汁龍是想給大家一個「回來」的理由：在別的遊戲過關會拿到蘋果汁，拿回來餵牠，牠就會長大、解鎖新衣服。首頁和每個遊戲頁的角落也都有一隻小的，點牠會講跟那一頁有關的話。</p>
+<p>整個系統沒有伺服器，也不用登入：所有資料都存在你瀏覽器的 localStorage 裡。</p></section><section class="section-block" id="juice"><h2>II. 果汁不存，每次重新算</h2>
+<p>最直覺的寫法是存一個「我有幾瓶果汁」，每個遊戲過關就把它加 1。但這樣每個遊戲都要知道寵物的存在、要讀寫寵物的資料，而且只要有一個地方加錯或沒存到，數字就永遠對不起來。</p>
+<p>所以反過來做：<strong>寵物頁不存「有幾瓶」</strong>。每次打開，都去讀各個遊戲自己本來就有的紀錄，算出總共賺了多少，再減掉已經餵掉的：</p>
+<div class="math-block">手上的果汁 = 各遊戲紀錄算出來的總數 − 已經餵掉的瓶數</div>
+<div class="table-wrap"><table class="kv"><thead><tr><th>來源</th><th>怎麼算</th></tr></thead><tbody><tr><td>一筆畫 Zip</td><td>每解一題 1 瓶（讀 Zip 自己的「解過幾題」）</td></tr><tr><td>研究闖關</td><td>每顆星星 2 瓶</td></tr><tr><td>超商店長、碩一生模擬器</td><td>看評等或結局 1～5 瓶（遊戲自己記在紀錄裡）</td></tr><tr><td>數字方格、賓果、跑酷</td><td>照各自紀錄裡的數字</td></tr><tr><td>Pentomino、SET、1A2B、井字棋、五子棋、河內塔、西洋棋…</td><td>過關時呼叫共用的 <code>jfkReward()</code>，記在另一個欄位</td></tr><tr><td>每日簽到</td><td>每天 3 瓶</td></tr></tbody></table></div>
+<p>本來就有紀錄的遊戲完全不用改；沒有紀錄的遊戲，只要在過關的地方加一行 <code>jfkReward('遊戲', 瓶數, { key })</code>。<code>key</code> 是這一局的代號，同一個代號只算一次，重新整理再觸發一次過關也不會重複拿。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">果汁＝各遊戲紀錄加總 − 已經餵掉的</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 寵物頁不存「我有幾瓶果汁」，而是每次都從各遊戲的紀錄重新加總，再減掉已經餵掉的。</span>
+<span class="cm">// 好處：其他遊戲只要記好自己的紀錄，不用知道寵物存在；紀錄也不會因為兩邊沒同步而對不起來。</span>
+function read(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || &#x27;{}&#x27;); return v &amp;&amp; typeof v === &#x27;object&#x27; ? v : {}; }
+  catch (e) { return {}; }
+}
+function earned(pet) {
+  const gifts = read(&#x27;demo-gifts&#x27;).juice || {};
+  let total = 0;
+  for (const g in gifts) total += gifts[g];
+  return total + pet.days.length * 3;           <span class="cm">// 每日簽到也算在這裡</span>
+}
+const left = pet =&gt; Math.max(0, earned(pet) - pet.spent);</code></pre></div></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">小遊戲過關時送果汁（同一局只算一次）</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 小遊戲過關時呼叫：把果汁記在另一個 localStorage 欄位。</span>
+<span class="cm">// key 用來防止同一局被算兩次（例如重新整理又觸發一次過關）。</span>
+function reward(game, juice, key) {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(&#x27;demo-gifts&#x27;) || &#x27;{}&#x27;); } catch (e) { d = {}; }
+  d.juice = d.juice || {}; d.keys = d.keys || [];
+  if (key &amp;&amp; d.keys.includes(key)) return false;
+  if (key) d.keys = d.keys.concat(key).slice(-300);   <span class="cm">// 只留最近 300 個，不會越存越大</span>
+  d.juice[game] = (d.juice[game] || 0) + juice;
+  try { localStorage.setItem(&#x27;demo-gifts&#x27;, JSON.stringify(d)); } catch (e) { return false; }
+  return true;
+}</code></pre></div></div></section><section class="section-block" id="grow"><h2>III. 成長：只看總共餵了幾瓶</h2>
+<p>每餵一瓶，經驗值 xp 加 1。成長階段和等級都直接從 xp 算出來，不另外存：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>餵過</th><th>階段</th></tr></thead><tbody><tr><td>0～2 瓶</td><td>🥚 蛋</td></tr><tr><td>3 瓶</td><td>果汁龍寶寶</td></tr><tr><td>15 瓶</td><td>小果汁龍</td></tr><tr><td>40 瓶</td><td>果汁龍</td></tr><tr><td>90 瓶</td><td>大果汁龍</td></tr></tbody></table></div>
+<p>等級是每 5 瓶升一級，衣櫃的配件（蝴蝶結、墨鏡、學士帽…）和房間背景照等級解鎖。手上拿的飲料也一樣，只有「黃金蘋果汁」例外：要收集 8 個禮物才拿得到。</p>
+<p>果汁龍的樣子不是圖片檔，而是程式當場畫出來的 SVG：依階段調整頭和身體的比例（寶寶頭比較大）、依飽足換表情、把配件畫在對的位置。所以首頁、遊戲角落、寵物頁的果汁龍永遠長得一樣。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">成長階段</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 成長：看總共餵了幾瓶（xp）。[門檻, 名字, 大小]</span>
+const STAGES = [[0, &#x27;蛋&#x27;, 0], [3, &#x27;寶寶&#x27;, 0.62], [15, &#x27;小果汁龍&#x27;, 0.74], [40, &#x27;果汁龍&#x27;, 0.85], [90, &#x27;大果汁龍&#x27;, 1]];
+function stage(pet) { let s = STAGES[0]; for (const x of STAGES) if (pet.xp &gt;= x[0]) s = x; return s; }
+const hatched = pet =&gt; pet.xp &gt;= STAGES[1][0];</code></pre></div></div></section><section class="section-block" id="hunger"><h2>IV. 飽足度：關掉網頁也要算得對</h2>
+<p>飽足度每 10 分鐘少 1 格。如果用計時器每 10 分鐘扣一次，網頁關掉計時器就停了，明天回來牠還是飽的。</p>
+<p>做法是不扣，只記兩個數字：<strong>上次餵的時間</strong>和<strong>當時幾格</strong>。要顯示時再用現在的時間算：</p>
+<div class="math-block">現在幾格 = 當時幾格 − (現在 − 上次餵的時間) ÷ 10 分鐘（取整數，最少 0）</div>
+<p>餵的時候先算出現在幾格，加 2，再把時間重設成現在。這種「存起點、要用時再算」的寫法，比「一直更新」簡單又不會漏。畫面上那行「再幾分鐘少 1 格」每 30 秒更新一次就夠了。</p>
+<div class="callout good"><span class="callout-title">餓扁了不會死</span><p>掉到 0 格只會變成「餓扁扁」的樣子（整隻壓扁），餵一瓶就鼓回來。我不想讓大家因為幾天沒來，就回來看到一隻死掉的寵物。蛋還沒孵化前也不會餓。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">飽足度：存起點，要用時再算</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 飽足每 10 分鐘少 1 格。不用計時器一直扣：只記「上次餵的時間」和「當時幾格」，</span>
+<span class="cm">// 要顯示的時候再用現在的時間算。關掉網頁一整天再回來，一樣算得對。</span>
+const DROP = 10 * 60 * 1000;
+function fullness(pet, now = Date.now()) {
+  if (!hatched(pet)) return pet.full;           <span class="cm">// 蛋不會餓</span>
+  const drop = Math.floor((now - pet.fedAt) / DROP);
+  return Math.max(0, Math.min(10, pet.full - drop));
+}
+function feed(pet) {
+  if (!left(pet)) return &#x27;果汁喝完了，去玩遊戲吧&#x27;;
+  const f = fullness(pet);
+  if (f &gt;= 10 &amp;&amp; hatched(pet)) return &#x27;喝不下了&#x27;;
+  pet.spent++; pet.xp++;
+  pet.full = Math.min(10, f + 2); pet.fedAt = Date.now();   <span class="cm">// 從「現在的格數」加 2，重新開始倒數</span>
+  return &#x27;咕嚕咕嚕 🧃&#x27;;
+}</code></pre></div></div></section><section class="section-block" id="gifts"><h2>V. 禮物：其他遊戲的成就</h2>
+<p>16 個小禮物是各遊戲的成就，例如河內塔沒看提示、用最少步數搬完 7 個盤子以上，就拿到「河內小塔」。有些禮物看遊戲本來的紀錄（賓果贏幾場、Zip 解幾題），有些是過關時跟果汁一起送。拿到的禮物最多可以擺 3 個在房間裡；從別的遊戲回來時，如果有新禮物，果汁龍會先告訴你。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>資料只在這個瀏覽器。</strong>換手機、換瀏覽器，或清掉網站資料，果汁龍就會變回一顆蛋。iPhone 用「加入主畫面」打開時，資料也跟 Safari 分開。</li>
+<li><strong>可以自己改數字。</strong>打開開發者工具就能改 localStorage，想要多少果汁都可以。這是單機的休閒養成，不做防作弊。</li>
+<li><strong>遊戲紀錄被清掉，果汁會「變少」。</strong>因為果汁是從紀錄算出來的，如果把某個遊戲的紀錄清掉，總數就會比已經餵掉的少，手上會顯示 0 瓶（不會變負的），要多玩幾局才補得回來。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/pet.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">玩網站上的遊戲拿蘋果汁，回來餵牠、幫牠換衣服、把禮物擺進房間。</p>
+                <a href="pet.html" class="btn">去看果汁龍</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>成長</span><span>蛋→寶寶→小→果汁龍→大</span></li><li><span>孵化</span><span>餵滿 3 瓶</span></li><li><span>飽足</span><span>每 10 分鐘少 1 格</span></li><li><span>每日簽到</span><span>3 瓶</span></li><li><span>禮物</span><span>16 個</span></li><li><span>配件</span><span>10 個＋5 種背景</span></li><li><span>伺服器</span><span>不需要</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="hanoi-detail.html" class="other-link"><img src="../assets/icons/hanoi.svg" alt="" width="20" height="20">河內塔</a></li><li><a href="store-manager-detail.html" class="other-link"><img src="../assets/icons/store-manager.svg" alt="" width="20" height="20">超商店長</a></li><li><a href="lab-life-detail.html" class="other-link"><img src="../assets/icons/lab-life.svg" alt="" width="20" height="20">碩一生模擬器</a></li><li><a href="dinner-wheel-detail.html" class="other-link"><img src="../assets/icons/dinner-wheel.svg" alt="" width="20" height="20">晚餐轉盤</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做養成遊戲（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #pet { font-size: 4rem; text-align: center; transition: transform 0.3s; }
+  pre { background: #f4f4f5; padding: 0.6rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>養一隻寵物（精簡版）</h1>
+<div id="pet"></div>
+<pre id="info"></pre>
+<button id="play">假裝玩了一局小遊戲（+2 瓶）</button>
+<button id="feed">餵一瓶 🧃</button>
+<button id="reset">全部重來</button>
+
+<script>
+// #region reward
+// 小遊戲過關時呼叫：把果汁記在另一個 localStorage 欄位。
+// key 用來防止同一局被算兩次（例如重新整理又觸發一次過關）。
+function reward(game, juice, key) {
+  let d;
+  try { d = JSON.parse(localStorage.getItem('demo-gifts') || '{}'); } catch (e) { d = {}; }
+  d.juice = d.juice || {}; d.keys = d.keys || [];
+  if (key && d.keys.includes(key)) return false;
+  if (key) d.keys = d.keys.concat(key).slice(-300);   // 只留最近 300 個，不會越存越大
+  d.juice[game] = (d.juice[game] || 0) + juice;
+  try { localStorage.setItem('demo-gifts', JSON.stringify(d)); } catch (e) { return false; }
+  return true;
+}
+// #endregion
+
+// #region earned
+// 寵物頁不存「我有幾瓶果汁」，而是每次都從各遊戲的紀錄重新加總，再減掉已經餵掉的。
+// 好處：其他遊戲只要記好自己的紀錄，不用知道寵物存在；紀錄也不會因為兩邊沒同步而對不起來。
+function read(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || '{}'); return v && typeof v === 'object' ? v : {}; }
+  catch (e) { return {}; }
+}
+function earned(pet) {
+  const gifts = read('demo-gifts').juice || {};
+  let total = 0;
+  for (const g in gifts) total += gifts[g];
+  return total + pet.days.length * 3;           // 每日簽到也算在這裡
+}
+const left = pet => Math.max(0, earned(pet) - pet.spent);
+// #endregion
+
+// #region stage
+// 成長：看總共餵了幾瓶（xp）。[門檻, 名字, 大小]
+const STAGES = [[0, '蛋', 0], [3, '寶寶', 0.62], [15, '小果汁龍', 0.74], [40, '果汁龍', 0.85], [90, '大果汁龍', 1]];
+function stage(pet) { let s = STAGES[0]; for (const x of STAGES) if (pet.xp >= x[0]) s = x; return s; }
+const hatched = pet => pet.xp >= STAGES[1][0];
+// #endregion
+
+// #region hunger
+// 飽足每 10 分鐘少 1 格。不用計時器一直扣：只記「上次餵的時間」和「當時幾格」，
+// 要顯示的時候再用現在的時間算。關掉網頁一整天再回來，一樣算得對。
+const DROP = 10 * 60 * 1000;
+function fullness(pet, now = Date.now()) {
+  if (!hatched(pet)) return pet.full;           // 蛋不會餓
+  const drop = Math.floor((now - pet.fedAt) / DROP);
+  return Math.max(0, Math.min(10, pet.full - drop));
+}
+function feed(pet) {
+  if (!left(pet)) return '果汁喝完了，去玩遊戲吧';
+  const f = fullness(pet);
+  if (f >= 10 && hatched(pet)) return '喝不下了';
+  pet.spent++; pet.xp++;
+  pet.full = Math.min(10, f + 2); pet.fedAt = Date.now();   // 從「現在的格數」加 2，重新開始倒數
+  return '咕嚕咕嚕 🧃';
+}
+// #endregion
+
+// ── 存檔與畫面 ──
+let pet = read('demo-pet');
+if (typeof pet.xp !== 'number') pet = { xp: 0, spent: 0, full: 4, fedAt: Date.now(), days: [] };   // 第一次來，或舊資料壞掉
+const save = () => { try { localStorage.setItem('demo-pet', JSON.stringify(pet)); } catch (e) { /* 不能存也能玩 */ } };
+function draw(note = '') {
+  const st = stage(pet);
+  document.getElementById('pet').textContent = hatched(pet) ? '🐲' : '🥚';
+  document.getElementById('pet').style.transform = `scale(${0.6 + st[2] * 0.6})`;
+  document.getElementById('info').textContent =
+    `${st[1]}（餵過 ${pet.xp} 瓶）\n手上果汁：${left(pet)} 瓶\n飽足：${fullness(pet)}/10\n${note}`;
+}
+document.getElementById('play').onclick = () => { reward('demo-game', 2, 'round-' + Date.now()); draw('拿到 2 瓶！'); };
+document.getElementById('feed').onclick = () => { const t = feed(pet); save(); draw(t); };
+document.getElementById('reset').onclick = () => { localStorage.removeItem('demo-pet'); localStorage.removeItem('demo-gifts'); location.reload(); };
+draw();
+</script>
+</body>
+</html>

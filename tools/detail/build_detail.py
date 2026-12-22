@@ -25,6 +25,11 @@ GAMES = [
     ('chess', 'chess', '西洋棋'),
     ('zip', 'zip', '一筆畫 Zip'),
     ('bingo', 'bingo', '賓果連線'),
+    ('hanoi', 'hanoi', '河內塔'),
+    ('store-manager', 'store-manager', '超商店長'),
+    ('lab-life', 'lab-life', '碩一生模擬器'),
+    ('pet', 'pet', '養一隻果汁龍'),
+    ('dinner-wheel', 'dinner-wheel', '晚餐轉盤'),
 ]
 
 

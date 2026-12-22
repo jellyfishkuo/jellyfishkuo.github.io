@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/hanoi.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/hanoi-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/hanoi-180.png">
+    <title>技術剖析 | 河內塔</title>
+    <meta name="description" content="河內塔的技術剖析：三行遞迴為什麼一定是 2ⁿ−1 步、從任意盤面算出最佳下一步（1,092 個盤面用 BFS 驗證）、把遞迴錄下來一步一步播放，以及拖曳和點選共用同一條路。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 河內塔">
+    <meta property="og:description" content="河內塔的技術剖析：三行遞迴為什麼一定是 2ⁿ−1 步、從任意盤面算出最佳下一步（1,092 個盤面用 BFS 驗證）、把遞迴錄下來一步一步播放，以及拖曳和點選共用同一條路。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/hanoi-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-hanoi-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>河內塔</h1>
+        <div class="subtitle">三行遞迴就能解，難的是「走到一半，下一步該怎麼走」</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">盤子 <b>3～10</b> 個</span><span class="meta-chip">最少 <b>2ⁿ−1</b> 步</span><span class="meta-chip">提示：<b>任意盤面</b></span><span class="meta-chip">程式碼 <b>Python／JS／C++</b></span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🗼 遞迴與提示</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#rule">I. 規則</a></li><li><a href="#recursion">II. 三行遞迴</a></li><li><a href="#hint">III. 提示：從任何盤面算出下一步</a></li><li><a href="#trace">IV. 看遞迴怎麼解：先跑一次、錄下來</a></li><li><a href="#play">V. 拖曳和點選走同一條路</a></li><li><a href="#layout">VI. 說明文字變長變短，版面不能跳</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>怎麼解？</strong>想搬最大的盤子，上面的必須先全部移到中間；這就是「同樣的問題、少一個盤子」，交給函式自己呼叫自己（遞迴）。</li>
+<li><strong>要幾步？</strong>每多一個盤子步數就翻倍再加一，n 個盤子是 2ⁿ − 1 步。</li>
+<li><strong>走到一半怎麼給提示？</strong>從最大的盤子往小的看，第一個不在該在位置的盤子，決定了接下來誰要讓路。</li>
+<li><strong>想自己做一個？</strong>需要陣列和遞迴。下面附的程式碼拼起來，就是一個會給提示、會自己解的河內塔。</li>
+</ul></div></section><section class="section-block" id="rule"><h2>I. 規則</h2>
+<p>三根柱子，左邊疊著大小不同的盤子，大的在下面。每次只能搬一個盤子（某根柱子最上面那個），而且<strong>大盤子不能壓在小盤子上</strong>。目標是把整疊搬到最右邊。</p>
+<p>程式裡每根柱子是一個陣列，陣列尾巴就是最上面的盤子，盤子用號碼表示，號碼越大盤子越大。搬一步就是 <code>pegs[to].push(pegs[from].pop())</code>；能不能搬只要比較兩根柱子最上面的號碼。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">盤面與搬一步</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 盤面：三個陣列，陣列尾巴是最上面的盤子。數字越大盤子越大。</span>
+const n = 4;
+let pegs = [[4, 3, 2, 1], [], []], selected = null, count = 0;
+const topOf = p =&gt; pegs[p][pegs[p].length - 1];
+const canMove = (a, b) =&gt; pegs[a].length &gt; 0 &amp;&amp; (pegs[b].length === 0 || topOf(a) &lt; topOf(b));
+function clickPeg(p) {
+  if (selected === null) { if (pegs[p].length) selected = p; }
+  else if (selected === p) selected = null;                 <span class="cm">// 再點一次 = 放回去</span>
+  else if (canMove(selected, p)) { pegs[p].push(pegs[selected].pop()); selected = null; count++; }
+  else return draw(&#x27;大盤子不能放在小盤子上面&#x27;);
+  draw();
+}</code></pre></div></div></section><section class="section-block" id="recursion"><h2>II. 三行遞迴</h2>
+<p>要把 n 個盤子從左搬到右，先別管細節，只想最大的那個：它要從左到右，那在它搬之前，上面 n−1 個一定全部在中間那根。所以：</p>
+<ol class="steps">
+<li>把上面 n−1 個從左搬到中間（右邊借放）。</li>
+<li>把最大的從左搬到右。</li>
+<li>把中間那 n−1 個搬到右邊（左邊借放）。</li>
+</ol>
+<p>第 1、3 步是「同樣的問題，只是少一個盤子」，所以直接呼叫自己（這就是<strong>遞迴</strong>）。一直少下去，到 0 個盤子時什麼都不用做，遞迴就停了。</p>
+<div class="callout good"><span class="callout-title">為什麼是 2ⁿ − 1 步</span><p>設 T(n) 是 n 個盤子要幾步：T(n) = T(n−1) + 1 + T(n−1) = 2T(n−1) + 1，T(0) = 0。所以 T(1)=1、T(2)=3、T(3)=7、T(4)=15…，每多一個盤子步數就翻倍再加一，T(n) = 2ⁿ − 1。10 個盤子是 1,023 步；傳說中 64 個盤子要 1.8×10¹⁹ 步，一秒搬一個也要搬五千多億年。</p></div>
+<p>這也是最少的步數：最大的盤子至少要搬一次，搬它之前其他 n−1 個一定全部疊在第三根，搬完之後又要全部搬回它上面，兩次都至少要 T(n−1) 步。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">三行遞迴</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 遞迴解法：要把 k 個盤子從 src 搬到 dst（aux 是借放的柱子）</span>
+<span class="cm">//   ① 先把上面 k-1 個搬到 aux（這是一個比較小的同樣問題）</span>
+<span class="cm">//   ② 把最大的第 k 個從 src 搬到 dst</span>
+<span class="cm">//   ③ 再把 aux 上那 k-1 個搬到 dst</span>
+<span class="cm">// k = 0 時什麼都不用做，遞迴就停下來。</span>
+function hanoi(k, src, aux, dst, out) {
+  if (k === 0) return;
+  hanoi(k - 1, src, dst, aux, out);   <span class="cm">// ①</span>
+  out.push([src, dst]);               <span class="cm">// ②</span>
+  hanoi(k - 1, aux, src, dst, out);   <span class="cm">// ③</span>
+}
+<span class="cm">// 例：const moves = []; hanoi(3, 0, 1, 2, moves);  → 7 步，n 個盤子一定是 2ⁿ − 1 步</span></code></pre></div></div></section><section class="section-block" id="hint"><h2>III. 提示：從任何盤面算出下一步</h2>
+<p>遞迴只會「從頭開始」解。但玩家走到一半按提示時，盤面可能已經亂掉了（例如多走了幾步冤枉路），這時要算的是「從<strong>現在</strong>這個盤面出發，最好的下一步」。</p>
+<p>想法跟遞迴一樣，從最大的盤子往小的看，手上拿著一個「這個盤子應該去哪根柱子」（target，一開始是最右邊）：</p>
+<ul>
+<li><strong>它已經在 target 上</strong>：不用動，往下看比較小的那個，target 不變。</li>
+<li><strong>它不在 target 上</strong>：它總有一天要從現在的柱子搬到 target。在那之前，比它小的全部要讓開，而且只能去「剩下那根柱子」。所以把這一步記下來，target 改成第三根柱子，繼續往小的看。</li>
+</ul>
+<p>看到 1 號盤時，最後記下的那一步就是答案。三根柱子編號 0、1、2，「剩下那根」就是 3 − a − b。同一個迴圈順便把「每個要搬的 d 號盤，連同它上面的小盤子共要 2<sup>d−1</sup> 步」加起來，就是最少還要幾步。</p>
+<div class="callout good"><span class="callout-title">真的是最佳嗎？用電腦全部檢查一遍</span><p>我用 BFS（廣度優先搜尋）從「全部在右邊」往回算出每個盤面離終點最少幾步，再拿提示的結果去比：1～6 個盤子一共 1,092 個盤面，「最少還要幾步」全部一樣，提示給的那一步也都讓距離剛好少 1。沒有一個不對。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">從任意盤面算最佳下一步、最少還要幾步</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 提示：從「隨便一個盤面」算出往最右邊（柱子 2）的最佳下一步。</span>
+<span class="cm">// 從最大的盤子往小的看，target 是「這個盤子應該去的柱子」：</span>
+<span class="cm">//   已經在 target 上 → 不用動，看下一個小的，target 不變</span>
+<span class="cm">//   不在 target 上   → 它總有一天要從現在的柱子搬到 target，</span>
+<span class="cm">//                      在那之前，比它小的全部要讓開到「第三根柱子」，所以 target 換成第三根</span>
+<span class="cm">// 一路看到 1 號盤，最後一個記下來的搬法就是下一步。三根柱子編號 0、1、2，第三根 = 3 − a − b。</span>
+function nextBestMove(pegs, n) {
+  const where = [];
+  pegs.forEach((stack, p) =&gt; stack.forEach(d =&gt; { where[d] = p; }));
+  let target = 2, move = null;
+  for (let d = n; d &gt;= 1; d--) {
+    if (where[d] !== target) {
+      move = [where[d], target];
+      target = 3 - where[d] - target;
+    }
+  }
+  return move;                         <span class="cm">// null = 已經搬完</span>
+}
+<span class="cm">// 還要幾步：每個「需要搬」的 d 號盤，連同它上面的小盤子，要花 2^(d−1) 步</span>
+function movesLeft(pegs, n) {
+  const where = [];
+  pegs.forEach((stack, p) =&gt; stack.forEach(d =&gt; { where[d] = p; }));
+  let target = 2, left = 0;
+  for (let d = n; d &gt;= 1; d--) {
+    if (where[d] !== target) { left += 2 ** (d - 1); target = 3 - where[d] - target; }
+  }
+  return left;
+}</code></pre></div></div></section><section class="section-block" id="trace"><h2>IV. 看遞迴怎麼解：先跑一次、錄下來</h2>
+<p>「看遞迴怎麼解」那一頁可以按上一步、下一步，程式碼的那一行會亮起來，旁邊還有呼叫堆疊。做法是先<strong>真的</strong>跑一次遞迴，每到一個關鍵點（剛被呼叫、準備做第 ①②③ 步、遇到 0 個盤子返回）就記一筆：當下的盤面、整個呼叫堆疊的樣子、現在在程式的哪一行。</p>
+<p>畫面上的上一步、下一步，只是在這串紀錄裡前後移動。不用想辦法讓遞迴「暫停」或「倒退」，往回走也不會算錯。Python、JavaScript、C++ 三種寫法共用同一串紀錄，只是每個關鍵點對應到不同的行號。</p></section><section class="section-block" id="play"><h2>V. 拖曳和點選走同一條路</h2>
+<p>一開始只能點：先點來源柱、再點目標柱。後來加了拖曳，但沒有另外寫一套規則：按住盤子拖到另一根柱子放開，程式做的就是「幫你點來源、再幫你點目標」，所以檢查規則、計步、提示、過關獎勵全部是同一段程式（<code>onPegClick</code>）。</p>
+<p>有兩個小細節：手指移動不到 8 像素還算「點」，不算拖（手指本來就會抖）；拖完放開時瀏覽器還會多送一個 click，要把它吃掉，不然會變成又點了一次。</p></section><section class="section-block" id="layout"><h2>VI. 說明文字變長變短，版面不能跳</h2>
+<p>播放遞迴時，每一步的說明長短不一，呼叫堆疊也一下深一下淺。如果區塊跟著內容伸縮，下面的按鈕就會一直上下跑，很難連按。所以開始播放前，先把每一步都放進去量一次，用最高的那次把區塊高度固定住。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>最多 10 個盤子。</strong>錄影的做法會把每一步都存下來；10 個盤子是 1,023 步、每步好幾筆紀錄，再多記憶體和播放都會變得很笨重。自己玩的模式其實不受這個限制。</li>
+<li><strong>只有三根柱子。</strong>四根柱子的版本（Reve's puzzle）最少步數到現在還只有猜想加電腦驗證，提示的方法也完全不同。</li>
+<li><strong>提示只往最右邊。</strong>如果玩家想把盤子搬到中間那根，提示不會理他。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/hanoi.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">自己搬一次，卡住了按提示；或切到「看遞迴怎麼解」，一步一步看呼叫堆疊怎麼長出來、怎麼收回去。</p>
+                <a href="hanoi.html" class="btn">去玩河內塔</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>盤子</span><span>3～10 個</span></li><li><span>最少步數</span><span>2ⁿ − 1</span></li><li><span>10 個盤子</span><span>1,023 步</span></li><li><span>提示</span><span>任意盤面的最佳下一步</span></li><li><span>驗證</span><span>1,092 個盤面對過 BFS</span></li><li><span>操作</span><span>拖曳或點兩下</span></li><li><span>外部依賴</span><span>無</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="store-manager-detail.html" class="other-link"><img src="../assets/icons/store-manager.svg" alt="" width="20" height="20">超商店長</a></li><li><a href="lab-life-detail.html" class="other-link"><img src="../assets/icons/lab-life.svg" alt="" width="20" height="20">碩一生模擬器</a></li><li><a href="pet-detail.html" class="other-link"><img src="../assets/icons/pet.svg" alt="" width="20" height="20">養一隻果汁龍</a></li><li><a href="dinner-wheel-detail.html" class="other-link"><img src="../assets/icons/dinner-wheel.svg" alt="" width="20" height="20">晚餐轉盤</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

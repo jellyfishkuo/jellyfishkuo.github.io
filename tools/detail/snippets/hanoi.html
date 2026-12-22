@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做河內塔（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .peg { min-height: 180px; border: 2px solid #333; border-radius: 8px; display: flex; flex-direction: column-reverse; align-items: center; padding: 6px; gap: 3px; cursor: pointer; }
+  .peg.sel { background: #fef3c7; }
+  .disk { height: 18px; border-radius: 9px; background: #f59e0b; color: #fff; font-size: 12px; text-align: center; }
+  #msg { min-height: 1.6em; }
+</style>
+</head>
+<body>
+<h1>河內塔</h1>
+<p>點一根柱子拿起最上面的盤子，再點另一根放下。大盤子不能壓在小盤子上，把全部搬到最右邊。</p>
+<div id="board"></div>
+<p id="msg"></p>
+<button id="hint">提示</button> <button id="auto">看電腦從頭解</button>
+
+<script>
+// #region solve
+// 遞迴解法：要把 k 個盤子從 src 搬到 dst（aux 是借放的柱子）
+//   ① 先把上面 k-1 個搬到 aux（這是一個比較小的同樣問題）
+//   ② 把最大的第 k 個從 src 搬到 dst
+//   ③ 再把 aux 上那 k-1 個搬到 dst
+// k = 0 時什麼都不用做，遞迴就停下來。
+function hanoi(k, src, aux, dst, out) {
+  if (k === 0) return;
+  hanoi(k - 1, src, dst, aux, out);   // ①
+  out.push([src, dst]);               // ②
+  hanoi(k - 1, aux, src, dst, out);   // ③
+}
+// 例：const moves = []; hanoi(3, 0, 1, 2, moves);  → 7 步，n 個盤子一定是 2ⁿ − 1 步
+// #endregion
+
+// #region hint
+// 提示：從「隨便一個盤面」算出往最右邊（柱子 2）的最佳下一步。
+// 從最大的盤子往小的看，target 是「這個盤子應該去的柱子」：
+//   已經在 target 上 → 不用動，看下一個小的，target 不變
+//   不在 target 上   → 它總有一天要從現在的柱子搬到 target，
+//                      在那之前，比它小的全部要讓開到「第三根柱子」，所以 target 換成第三根
+// 一路看到 1 號盤，最後一個記下來的搬法就是下一步。三根柱子編號 0、1、2，第三根 = 3 − a − b。
+function nextBestMove(pegs, n) {
+  const where = [];
+  pegs.forEach((stack, p) => stack.forEach(d => { where[d] = p; }));
+  let target = 2, move = null;
+  for (let d = n; d >= 1; d--) {
+    if (where[d] !== target) {
+      move = [where[d], target];
+      target = 3 - where[d] - target;
+    }
+  }
+  return move;                         // null = 已經搬完
+}
+// 還要幾步：每個「需要搬」的 d 號盤，連同它上面的小盤子，要花 2^(d−1) 步
+function movesLeft(pegs, n) {
+  const where = [];
+  pegs.forEach((stack, p) => stack.forEach(d => { where[d] = p; }));
+  let target = 2, left = 0;
+  for (let d = n; d >= 1; d--) {
+    if (where[d] !== target) { left += 2 ** (d - 1); target = 3 - where[d] - target; }
+  }
+  return left;
+}
+// #endregion
+
+// #region play
+// 盤面：三個陣列，陣列尾巴是最上面的盤子。數字越大盤子越大。
+const n = 4;
+let pegs = [[4, 3, 2, 1], [], []], selected = null, count = 0;
+const topOf = p => pegs[p][pegs[p].length - 1];
+const canMove = (a, b) => pegs[a].length > 0 && (pegs[b].length === 0 || topOf(a) < topOf(b));
+function clickPeg(p) {
+  if (selected === null) { if (pegs[p].length) selected = p; }
+  else if (selected === p) selected = null;                 // 再點一次 = 放回去
+  else if (canMove(selected, p)) { pegs[p].push(pegs[selected].pop()); selected = null; count++; }
+  else return draw('大盤子不能放在小盤子上面');
+  draw();
+}
+// #endregion
+
+// ── 畫面 ──
+const board = document.getElementById('board');
+const msg = t => { document.getElementById('msg').textContent = t; };
+function draw(note) {
+  board.innerHTML = '';
+  pegs.forEach((stack, p) => {
+    const el = document.createElement('div');
+    el.className = 'peg' + (selected === p ? ' sel' : '');
+    el.onclick = () => clickPeg(p);
+    stack.forEach(d => { const k = document.createElement('div'); k.className = 'disk'; k.style.width = (20 + d * 18) + '%'; k.textContent = d; el.appendChild(k); });
+    board.appendChild(el);
+  });
+  if (pegs[2].length === n) msg(`🎉 搬完了！用了 ${count} 步（最少 ${2 ** n - 1} 步）`);
+  else msg(note || `已經 ${count} 步，最少還要 ${movesLeft(pegs, n)} 步`);
+}
+document.getElementById('hint').onclick = () => {
+  const m = nextBestMove(pegs, n);
+  if (m) msg(`提示：把 ${topOf(m[0])} 號盤從第 ${m[0] + 1} 根搬到第 ${m[1] + 1} 根`);
+};
+document.getElementById('auto').onclick = () => {
+  pegs = [[4, 3, 2, 1], [], []]; count = 0; selected = null;
+  const moves = []; hanoi(n, 0, 1, 2, moves);
+  moves.forEach(([a, b], i) => setTimeout(() => { pegs[b].push(pegs[a].pop()); count++; draw(); }, 400 * (i + 1)));
+  draw();
+};
+draw();
+</script>
+</body>
+</html>

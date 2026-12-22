@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/store-manager.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/store-manager-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/store-manager-180.png">
+    <title>技術剖析 | 超商店長</title>
+    <meta name="description" content="超商店長的技術剖析：用遊戲教關聯規則。顧客模型怎麼設計、為什麼要放「大家都買」的陷阱商品、支持度／信賴度／提升度怎麼算，以及促銷效果和評等怎麼決定。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 超商店長">
+    <meta property="og:description" content="超商店長的技術剖析：用遊戲教關聯規則。顧客模型怎麼設計、為什麼要放「大家都買」的陷阱商品、支持度／信賴度／提升度怎麼算，以及促銷效果和評等怎麼決定。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/store-manager-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-store-manager-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>超商店長</h1>
+        <div class="subtitle">把資料探勘的「關聯規則」做成一個要自己做決定的遊戲</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip"><b>5</b> 週</span><span class="meta-chip">每週 <b>80</b> 張收據</span><span class="meta-chip">商品 <b>10</b> 種</span><span class="meta-chip">指標：<b>支持度・信賴度・提升度</b></span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🛒 遊戲設計</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#idea">I. 想教的東西：信賴度高不代表有關係</a></li><li><a href="#model">II. 顧客模型：玩家看不到的答案</a></li><li><a href="#measures">III. 玩家的分析工具</a></li><li><a href="#promo">IV. 促銷效果：用真正的提升度決定</a></li><li><a href="#grade">V. 評等：跟這週的最佳解比</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>在玩什麼？</strong>當超商店長，看收據猜「哪兩樣東西真的常被一起買」，挑來做促銷。</li>
+<li><strong>陷阱在哪？</strong>每週有一樣大家本來就會買的東西，它跟誰都常一起出現，但做促銷沒用。</li>
+<li><strong>怎麼分辨？</strong>看提升度：A 有沒有讓人「比平常更會」買 B。大於 1 才是真的有關係。</li>
+<li><strong>想自己做一個？</strong>需要亂數和陣列。下面附的程式碼可以產生收據、算出三個指標，打開就能看到陷阱商品怎麼騙人。</li>
+</ul></div></section><section class="section-block" id="idea"><h2>I. 想教的東西：信賴度高不代表有關係</h2>
+<p>關聯規則是資料探勘最經典的題目：從一大堆收據裡找出「買了 A 的人也常買 B」。課本會教三個指標：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>指標</th><th>怎麼算</th><th>白話</th></tr></thead><tbody><tr><td>支持度 support(A,B)</td><td>有 A 也有 B 的收據 ÷ 全部收據</td><td>這個組合有多常見</td></tr><tr><td>信賴度 confidence(A→B)</td><td>有 A 也有 B ÷ 有 A</td><td>買 A 的人裡，幾成也買了 B</td></tr><tr><td>提升度 lift(A,B)</td><td>信賴度(A→B) ÷ B 本身出現的比例</td><td>A 有沒有讓人「更」會買 B。大於 1 才有關係</td></tr></tbody></table></div>
+<p>初學者最常犯的錯是只看信賴度。如果一半的客人本來就會買茶葉蛋，那「買飯糰的人有 50% 也買茶葉蛋」聽起來很厲害，其實什麼也沒說明：不管買什麼的人，都有 50% 會買茶葉蛋。這時提升度是 1 左右，代表兩者沒關係。</p>
+<p>這個遊戲就是要讓玩家<strong>自己掉進這個陷阱一次</strong>：每週都有一個「大家都買」的商品，跟誰的信賴度看起來都很高，但拿它做促銷是賠錢的。</p></section><section class="section-block" id="model"><h2>II. 顧客模型：玩家看不到的答案</h2>
+<p>每一局開始時，程式先偷偷決定這 5 週客人的購物習慣：</p>
+<ul>
+<li><strong>每樣商品本來被買的機率</strong>：6%～22% 之間隨機。</li>
+<li><strong>陷阱商品</strong>：每週挑一樣，被買的機率直接設成 50%。</li>
+<li><strong>隱藏規則</strong>：「買了 a 的客人，有 45%～80% 的機率順便買 b」。整局共用 2 條，每週再加 1 條這週才有的（第 3 週起再多 1 條）。跟陷阱商品有關的規則，那一週會先拿掉。</li>
+<li><strong>每週一個事件</strong>（期中考週、寒流、颱風前一天…）只是讓「為什麼這週不一樣」有個故事，數字照上面的方式產生。</li>
+</ul>
+<p>產生一張收據就是每樣商品照機率丟一次骰子，再套用規則：有 a 沒有 b 的話，照規則的機率把 b 加進去。空的籃子重來（沒有人去超商什麼都不買）。整局用同一個種子的亂數產生，網址加 <code>?seed=</code> 就能固定題目，方便測試。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">顧客模型與產生一張收據</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 顧客模型（玩家看不到）：每樣商品有自己被買的機率 p；再加幾條規則「買了 a 的人，有 c 的機率順便買 b」。</span>
+<span class="cm">// 陷阱商品的機率故意調到 50%：它跟誰都常「一起出現」，但只是因為大家本來就會買它。</span>
+function makeWeek(rnd) {
+  const p = ITEMS.map(() =&gt; 0.06 + rnd() * 0.16);
+  const trap = Math.floor(rnd() * N);
+  p[trap] = 0.5;
+  let a, b;
+  do { a = Math.floor(rnd() * N); b = Math.floor(rnd() * N); } while (a === b || a === trap || b === trap);
+  return { p, trap, rules: [[a, b, 0.45 + rnd() * 0.35]] };
+}
+<span class="cm">// 產生一位客人的購物籃：每樣商品照機率丟骰子，再套規則；空籃子重來</span>
+function basket(m, rnd) {
+  let s;
+  do {
+    s = m.p.map(x =&gt; rnd() &lt; x);
+    for (const [a, b, c] of m.rules) if (s[a] &amp;&amp; !s[b] &amp;&amp; rnd() &lt; c) s[b] = true;
+  } while (!s.includes(true));
+  return s;
+}</code></pre></div></div></section><section class="section-block" id="measures"><h2>III. 玩家的分析工具</h2>
+<p>畫面上點兩樣商品，有它們的收據會亮起來，下面算出一起出現的次數、兩個方向的信賴度和提升度。一起出現不到 3 張時，提升度旁邊會提醒「不太準」：80 張收據很少，兩樣不常見的商品剛好一起出現兩次，提升度就可能衝到 5、6，那是運氣。</p>
+<p>我用簡化版（6 樣商品、1 條規則）跑了 500 週，看看只有 80 張收據時，各個指標能不能找到答案：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>挑法</th><th>結果</th></tr></thead><tbody><tr><td>挑「一起出現最多次」的組合</td><td>77% 的週，挑到的組合含陷阱商品</td></tr><tr><td>挑「信賴度最高」的方向</td><td>41% 的週，B 是陷阱商品</td></tr><tr><td>挑「提升度最高」的組合</td><td>83% 的週，剛好是電腦偷偷設定的規則</td></tr></tbody></table></div>
+<p>用 12,000 位客人算「真正的」提升度：設定的規則平均是 2.49；任何商品跟陷阱商品平均只有 0.77，比 1 還低。看起來最常一起出現的組合，其實是最不值得促銷的。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">支持度、信賴度、提升度</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 三個指標（receipts 是很多張收據，每張是 true/false 陣列）</span>
+<span class="cm">//   支持度 support(A,B) = 有 A 也有 B 的收據 ÷ 全部收據</span>
+<span class="cm">//   信賴度 confidence(A→B) = 有 A 也有 B ÷ 有 A        （買 A 的人裡，幾成也買 B）</span>
+<span class="cm">//   提升度 lift(A,B) = 信賴度(A→B) ÷ B 本身的比例      （&gt; 1 才代表 A 真的讓人「更」會買 B）</span>
+function measures(receipts, a, b) {
+  const n = receipts.length;
+  let ca = 0, cb = 0, cab = 0;
+  for (const s of receipts) { if (s[a]) ca++; if (s[b]) cb++; if (s[a] &amp;&amp; s[b]) cab++; }
+  return {
+    together: cab,
+    support: cab / n,
+    confidence: ca ? cab / ca : 0,
+    lift: ca &amp;&amp; cb ? (cab * n) / (ca * cb) : 0,
+  };
+}</code></pre></div></div></section><section class="section-block" id="promo"><h2>IV. 促銷效果：用真正的提升度決定</h2>
+<p>玩家每週最多挑兩組優惠，每組廣告費 $150。結算時模擬 300 位客人：<strong>只買了其中一樣</strong>的客人，有機會被優惠說動，把另一樣也帶走，店就多賺那一樣的利潤。</p>
+<p>被說動的機率看的是「真正的」提升度（用 12,000 位模擬客人算，不是玩家看到的 80 張收據）：提升度 1 以下完全沒效果，每高 1 多 40%，最多 70%。所以：</p>
+<ul>
+<li>挑到隱藏規則的組合，通常能把廣告費賺回來還有剩。</li>
+<li>挑到陷阱商品的組合，幾乎沒人被說動，直接虧 $150。</li>
+<li>收據太少看錯了（運氣造成的高提升度），真正的提升度不高，一樣虧。</li>
+</ul><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">促銷效果的模擬</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 一組優惠的效果：只買了其中一樣的客人，依「真正的提升度」有機會把另一樣也帶走。</span>
+<span class="cm">// 提升度 1 以下等於沒效果，最多 70% 的人會被說動；廣告費 $150 先扣掉。</span>
+function promoGain(m, lift, a, b, rnd, customers = 300, cost = 150) {
+  const pAdd = Math.min(0.7, 0.4 * Math.max(0, lift - 1));
+  let gain = -cost;
+  for (let k = 0; k &lt; customers; k++) {
+    const s = basket(m, rnd);
+    if (s[a] !== s[b] &amp;&amp; rnd() &lt; pAdd) gain += ITEMS[s[a] ? b : a][1];   <span class="cm">// 補上沒買的那一樣</span>
+  }
+  return gain;
+}</code></pre></div></div></section><section class="section-block" id="grade"><h2>V. 評等：跟這週的最佳解比</h2>
+<p>每一週結算時，程式會把所有組合都試一遍，找出這週最賺的兩組，告訴玩家「這週最好的選擇是什麼、提升度多少」。五週結束時，把玩家賺的總和除以「每週最佳兩組」的總和：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>比例</th><th>評等</th><th>稱號</th></tr></thead><tbody><tr><td>80% 以上</td><td>S</td><td>資料探勘店長</td></tr><tr><td>60% 以上</td><td>A</td><td>很會看收據的店長</td></tr><tr><td>35% 以上</td><td>B</td><td>有點感覺的店長</td></tr><tr><td>大於 0</td><td>C</td><td>憑直覺的店長</td></tr><tr><td>0 以下</td><td>D</td><td>廣告費燒光光</td></tr></tbody></table></div>
+<p>用比例而不是金額，是因為每一局的顧客模型不同，有的週最好的選擇只賺幾十塊，有的能賺幾百。跟「當週可能的最好結果」比，評等才公平。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li><li><a href="#l-research">跟網站上的研究 Demo 的關係</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>只看兩樣商品的組合。</strong>真正的關聯規則可以是「買 A 和 B 的人常買 C」，那就要用 <a href="../research/apriori.html">Apriori</a> 或 <a href="../research/fp-growth.html">FP-Growth</a> 去找所有的頻繁組合。遊戲為了好上手只做兩樣。</li>
+<li><strong>提升度是對稱的，促銷效果也是。</strong>現實中「買泡麵送蛋」跟「買蛋送泡麵」效果可能不同，這裡當成一樣。</li>
+<li><strong>規則都是正相關。</strong>沒有「買了 A 就比較不會買 B」的規則，提升度小於 1 的情況只會從陷阱商品自然出現。</li>
+</ul></section><section class="section-block" id="l-research"><h2>跟網站上的研究 Demo 的關係</h2>
+<p>這個遊戲是<a href="../research/association-rules.html">關聯規則 Demo</a> 的遊戲版：Demo 一步一步教你算，遊戲讓你用算出來的數字做決定、承擔後果。兩個一起看，最容易記住「為什麼要看提升度」。</p></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/store-manager.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">看收據、算提升度，每週挑最多兩組優惠。小心那個大家都在買的商品。</p>
+                <a href="store-manager.html" class="btn">去當店長</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>商品</span><span>10 種</span></li><li><span>每週收據</span><span>80 張</span></li><li><span>每組廣告費</span><span>$150</span></li><li><span>優惠</span><span>每週最多 2 組</span></li><li><span>結算模擬</span><span>300 位客人</span></li><li><span>真正提升度</span><span>用 12,000 位客人算</span></li><li><span>紀錄</span><span>localStorage</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="hanoi-detail.html" class="other-link"><img src="../assets/icons/hanoi.svg" alt="" width="20" height="20">河內塔</a></li><li><a href="lab-life-detail.html" class="other-link"><img src="../assets/icons/lab-life.svg" alt="" width="20" height="20">碩一生模擬器</a></li><li><a href="pet-detail.html" class="other-link"><img src="../assets/icons/pet.svg" alt="" width="20" height="20">養一隻果汁龍</a></li><li><a href="dinner-wheel-detail.html" class="other-link"><img src="../assets/icons/dinner-wheel.svg" alt="" width="20" height="20">晚餐轉盤</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>
