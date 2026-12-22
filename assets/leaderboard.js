@@ -5,6 +5,7 @@
  * 頁面用法（<head> 載入：<script src="../assets/leaderboard.js" defer></script>）：
  *   jfkBoard.enabled                               → 沒設定網址／金鑰時是 false，頁面照舊只有本機排行榜
  *   jfkBoard.uploadUI(el, 'schulte', payload, fmt) → 在 el 裡放「上傳到全球排行榜」（第一次會先問暱稱）
+ *   jfkBoard.top('schulte', 1)                      → Promise：前幾名 [{ name, score, … }]（首頁用）
  *   jfkBoard.renderTop(ol, 'schulte', fmt, rows)   → 把全球前 rows 名（預設 10）畫進 <ol>，自己那筆會標出來；一律畫滿 rows 列，切換時高度不變
  * payload：{ score, misses, taps }（schulte：秒、失誤、25 下點對的時間）或 { score, secs }（runner：公尺、遊戲秒數）
  *
@@ -177,5 +178,13 @@
         }).catch(function () { fill([], '連不上全球排行榜，等一下再試'); });
     }
 
-    window.jfkBoard = { enabled: !!URL_, uploadUI: uploadUI, renderTop: renderTop, device: device };
+    // 只拿前幾名的資料（首頁「最近更新」顯示目前第一名用）；失敗時回傳空陣列
+    function top(game, n) {
+        if (!URL_) return Promise.resolve([]);
+        return rpc('top_scores', { p_game: game, p_limit: n || 1 })
+            .then(function (r) { return (r && r.top) || []; })
+            .catch(function () { return []; });
+    }
+
+    window.jfkBoard = { enabled: !!URL_, uploadUI: uploadUI, renderTop: renderTop, top: top, device: device };
 })();

@@ -29,6 +29,7 @@
     <!-- 先決定深色／淺色，畫面才不會先閃另一種顏色 -->
     <script src="assets/theme.js"></script>
     <script src="assets/dragon-hold.js"></script>
+    <script src="assets/leaderboard.js" defer></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
         /* 手機瀏覽器會自動把某些段落的字放大；關掉它 */
@@ -212,6 +213,20 @@
         }
         .hero-sub { margin-top: 0.9rem; color: var(--muted); max-width: 36em; font-size: clamp(0.92rem, 2.2vw, 1.08rem); }
         .hero-cta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(4px, 1vw, 12px); }
+        /* 開場下方的「最近更新」：手動維護，最新的放最上面、最多 3 則；第一則下面那行顯示目前全球第一名（固定一行，不推動版面） */
+        .news { grid-column: 1 / -1; margin-top: 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(10, 10, 22, 0.55); max-width: 640px; min-width: 0; }
+        .news-h { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
+        .news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+        .news li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 8px; font-size: 0.86rem; line-height: 1.45; }
+        .news time { font-family: var(--mono); color: var(--muted); font-size: 0.78rem; padding-top: 1px; }
+        .news li div { min-width: 0; }
+        .news a { color: inherit; text-decoration: none; border-bottom: 1px dashed rgba(124, 58, 237, 0.6); }
+        .news a:hover { color: #c4b5fd; }
+        .news-live { display: block; font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        [data-theme="light"] .news { background: #fff; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+        [data-theme="light"] .news-h { font-family: var(--sans); font-weight: 900; font-size: 0.85rem; color: var(--ink); }
+        [data-theme="light"] .news a { border-bottom: 2px solid #ffb02e; font-weight: 700; }
+        [data-theme="light"] .news a:hover { color: var(--ink); }
         .btn {
             display: inline-block; text-decoration: none; cursor: pointer;
             padding: 0.7rem 1.4rem; border-radius: 6px; font-size: 0.9rem; font-weight: 700;
@@ -382,6 +397,9 @@
             background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
         }
         .stat span { color: var(--muted); font-size: 0.78rem; line-height: 1.4; display: block; }
+        a.stat { text-decoration: none; color: inherit; transition: border-color 0.2s, transform 0.2s; }
+        a.stat:hover { border-color: rgba(124, 58, 237, 0.6); transform: translateY(-2px); }
+        a.stat span::after { content: ' →'; }
         [data-theme="light"] .stat { border: 2.5px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); }
         [data-theme="light"] .stat b { -webkit-text-fill-color: var(--ink); background: none; font-family: var(--sans); font-weight: 900; }
         [data-theme="light"] .stat span { color: var(--muted); }
@@ -553,6 +571,14 @@
                     <a class="btn btn-primary" href="#projects"><span class="only-dark">玩玩看作品</span><span class="only-light">來玩遊戲</span></a>
                     <a class="btn btn-outline" href="#research">看研究 Demo</a>
                 </div>
+                <div class="news" aria-label="最近更新">
+                    <div class="news-h">🆕 最近更新</div>
+                    <ul>
+                        <li><time datetime="2026-12-22">12/22</time><div><a href="games/schulte.html">🌏 數字方格、跑酷有全球排行榜了，來挑戰！</a><span class="news-live" id="newsLive">玩完一局就能上傳，看看你是全球第幾名</span></div></li>
+                        <li><time datetime="2026-12-22">12/22</time><div><a href="games/1A2B-detail.html">技術介紹附上關鍵程式碼，看完就能自己做一個</a></div></li>
+                        <li><time datetime="2026-12-22">12/22</time><div><a href="games/hanoi.html">河內塔可以拖盤子、1A2B 多了數字筆記</a></div></li>
+                    </ul>
+                </div>
             </div>
         </div>
 
@@ -598,6 +624,13 @@
                         <div class="links"><a class="go" href="games/bingo.html">直接玩 →</a></div>
                     </article>
                     <article class="tile">
+                        <img class="only-dark" src="assets/icons/schulte.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/schulte-light.svg" alt="" width="38" height="38">
+                        <span class="tag">反應力</span>
+                        <h3><a href="games/schulte.html">數字方格 1→25</a></h3>
+                        <p>5×5 格子照順序點到 25，計時看你要幾秒</p>
+                        <div class="links"><a class="go" href="games/schulte.html">直接玩 →</a><a href="games/leaderboard-detail.html">排行榜介紹 →</a></div>
+                    </article>
+                    <article class="tile">
                         <img class="only-dark" src="assets/icons/hanoi.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/hanoi-light.svg" alt="" width="38" height="38">
                         <span class="tag">看遞迴</span>
                         <h3><a href="games/hanoi.html">河內塔</a></h3>
@@ -617,13 +650,6 @@
                         <h3><a href="games/store-manager.html">超商店長</a></h3>
                         <p>看收據找常被一起買的商品，挑組合優惠賺錢</p>
                         <div class="links"><a class="go" href="games/store-manager.html">直接玩 →</a></div>
-                    </article>
-                    <article class="tile">
-                        <img class="only-dark" src="assets/icons/schulte.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/schulte-light.svg" alt="" width="38" height="38">
-                        <span class="tag">反應力</span>
-                        <h3><a href="games/schulte.html">數字方格 1→25</a></h3>
-                        <p>5×5 格子照順序點到 25，計時看你要幾秒</p>
-                        <div class="links"><a class="go" href="games/schulte.html">直接玩 →</a><a href="games/leaderboard-detail.html">排行榜介紹 →</a></div>
                     </article>
                     <article class="tile">
                         <img class="only-dark" src="assets/icons/lab-life.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/lab-life-light.svg" alt="" width="38" height="38">
@@ -781,10 +807,10 @@
                         <p>真實世界的資料庫一直在變，資料會新增、刪除，利潤也會浮動。我關心的是怎麼設計樹、清單或位元模式這類資料結構，加上剪枝策略，讓資料更新時不必整個重新掃描，也能有效率地維護探勘結果；另外也會接觸空間資料庫的索引與關鍵字查詢。</p>
                         <p>課堂與研究之外，我很喜歡自己動手做些小工具和小遊戲：記錄家裡電費的網頁、每天換一題的拼圖求解器、可以跟朋友連線對戰的卡牌遊戲……把遇到的小麻煩或好玩的點子做成真的能用的東西，是我最享受的事。</p>
                         <div class="stats">
-                            <div class="stat"><b>17</b><span>自己做的小工具與遊戲</span></div>
+                            <a class="stat" href="#projects"><b>18</b><span>小遊戲與工具</span></a>
+                            <a class="stat" href="#research"><b>35</b><span>研究互動 Demo</span></a>
                             <div class="stat"><b>100+</b><span>演算法解題紀錄</span></div>
-                            <div class="stat"><b>4+</b><span>熟悉資料庫系統</span></div>
-                            <div class="stat"><b>10</b><span>程式競賽獲獎</span></div>
+                            <a class="stat" href="#achievements"><b>10</b><span>程式競賽獲獎</span></a>
                         </div>
                         <h3 class="sub-h">會用的工具</h3>
                         <div class="skills">
@@ -842,7 +868,7 @@
     </main>
 
     <footer>
-        <div class="wrap"><span>© 2026 果汁龍</span><button type="button" class="install" id="installBtn" hidden>📲 加到手機主畫面</button><span>ginakuo0923@gmail.com</span></div>
+        <div class="wrap"><span>© 2026 果汁龍</span><button type="button" class="install" id="installBtn" hidden>📲 加到手機主畫面</button></div>
         <p class="install-tip" id="installTip" hidden></p>
     </footer>
 
@@ -1445,6 +1471,19 @@
         const setMenu = open => { mobileMenu.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); };
         menuBtn.addEventListener('click', e => { e.stopPropagation(); setMenu(!mobileMenu.classList.contains('open')); });
         document.addEventListener('click', () => setMenu(false));
+    </script>
+    <script>
+        // 「最近更新」第一則下面：顯示數字方格、跑酷目前的全球第一名（拿不到就維持原本的文字）
+        window.addEventListener('DOMContentLoaded', function () {
+            var live = document.getElementById('newsLive');
+            if (!live || !window.jfkBoard || !jfkBoard.enabled) return;
+            Promise.all([jfkBoard.top('schulte', 1), jfkBoard.top('runner', 1)]).then(function (r) {
+                var parts = [];
+                if (r[0][0]) parts.push('數字方格 ' + r[0][0].name + ' ' + Number(r[0][0].score).toFixed(2) + ' 秒');
+                if (r[1][0]) parts.push('跑酷 ' + r[1][0].name + ' ' + r[1][0].score + ' m');
+                if (parts.length) live.textContent = '目前第一：' + parts.join('・');   // 暱稱是別人打的字，用 textContent
+            });
+        });
     </script>
 </body>
 
