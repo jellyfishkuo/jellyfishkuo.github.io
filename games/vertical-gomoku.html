@@ -22,6 +22,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
     <script src="../assets/theme.js"></script>
     <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁／小禮物 -->
+    <script src="../assets/game-result.js" defer></script><!-- 結算卡 -->
     <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
@@ -1449,6 +1450,8 @@
                 });
             }
 
+            function scoreLine() { return `比分 ${PLAYER_NAME[1]} ${scores[1]} : ${scores[2]} ${PLAYER_NAME[2]}・和局 ${scores.draw}`; }
+
             function finishMove(player, idx, col) {
                 const row = Math.floor(idx / COLS);
                 history.push({ no: state.moveCount, player, row, col });
@@ -1466,7 +1469,11 @@
                         const lv = levelEl.value;
                         jfkReward('vertical-gomoku', { easy: 1, normal: 2, hard: 3 }[lv] || 1, { gift: lv === 'hard' ? 'stone' : '' });
                     }
-                    showToast(humanWon ? `🎉 ${PLAYER_NAME[player]}五連線！` : '電腦五連線，再來一局？', true);
+                    if (window.jfkResult) {
+                        jfkResult(humanWon
+                            ? { icon: '🎉', title: `${PLAYER_NAME[player]}五連線！`, lines: [`下了 ${history.length} 手`, scoreLine()], again: () => restart(true) }
+                            : { icon: '💀', title: '電腦五連線了', lines: [`下了 ${history.length} 手`, scoreLine()], again: () => restart(true), againLabel: '再挑戰一次' });
+                    } else showToast(humanWon ? `🎉 ${PLAYER_NAME[player]}五連線！` : '電腦五連線，再來一局？', true);
                     return;
                 }
 
@@ -1474,7 +1481,8 @@
                     locked = true;
                     scores.draw++;
                     render();
-                    showToast('棋盤填滿，本局和局', true);
+                    if (window.jfkResult) jfkResult({ icon: '🤝', title: '棋盤填滿，和局', lines: [scoreLine()], again: () => restart(true) });
+                    else showToast('棋盤填滿，本局和局', true);
                     return;
                 }
 
@@ -1532,6 +1540,7 @@
 
             function restart(keepScore) {
                 cancelAi();
+                if (window.jfkResultHide) jfkResultHide();
                 state = createState();
                 locked = false;
                 winner = EMPTY;

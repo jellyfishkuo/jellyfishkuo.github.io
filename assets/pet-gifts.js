@@ -82,6 +82,7 @@
         if (!juice && !gift) return false;
         try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { return false; }
         var note = (juice ? '🧃 +' + juice + ' 瓶' : '') + (gift ? (juice ? '・' : '') + '🎁 新禮物：' + giftName(gift) : '');
+        window.jfkLastReward = { note: note, at: Date.now() };   // 結算卡（game-result.js）會顯示這一行
         if (window.jfkPetGain) window.jfkPetGain(note);
         return true;
     };

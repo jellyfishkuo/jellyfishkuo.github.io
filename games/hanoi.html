@@ -21,6 +21,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <script src="../assets/theme.js"></script>
     <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁／小禮物 -->
+    <script src="../assets/game-result.js" defer></script><!-- 結算卡 -->
     <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
@@ -488,6 +489,7 @@
            模式一：自己玩
            ========================================================= */
         function startPlay() {
+            if (window.jfkResultHide) jfkResultHide();
             pegs = freshPegs();
             selected = null;
             moves = 0;
@@ -568,6 +570,19 @@
                 if (isSolved()) {
                     hideOffpath();
                     setStatus(doneText(moves, minMoves()), 'good');
+                    // 結算卡（放在獎勵之後，才看得到這局拿到幾瓶）
+                    const perfectRun = moves === minMoves();
+                    setTimeout(() => {
+                        if (!window.jfkResult) return;
+                        // 最少步數過關：下一局直接多一個盤子（10 個是上限）
+                        const more = n < 10
+                            ? { againLabel: `挑戰 ${n + 1} 個盤子`, again: () => { $('disk-count').value = String(n + 1); $('disk-count').dispatchEvent(new Event('change')); } }
+                            : { again: () => startPlay() };
+                        jfkResult(Object.assign({
+                            icon: perfectRun ? '🏆' : '🎉', title: perfectRun ? '最少步數完成！' : '搬完了！',
+                            lines: [`${n} 個盤子・用了 ${moves} 步（最少 ${minMoves()} 步）`, hinted ? '這局有看提示' : (perfectRun ? '沒看提示、一步都沒多走' : `多走了 ${moves - minMoves()} 步，再挑戰最少步數吧`)]
+                        }, perfectRun ? more : { again: () => startPlay(), againLabel: '再搬一次' }));
+                    }, 0);
                     if (window.jfkPetCheer) jfkPetCheer(moves === minMoves() ? '最少步數完成！你比我會搬' : '搬完了！再挑戰最少步數吧');
                     // 果汁龍：搬完 1 瓶；沒看提示又最少步數，再多（盤子數 − 3）瓶；7 片以上第一次有河內小塔
                     if (window.jfkReward) {

@@ -22,6 +22,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
     <script src="../assets/theme.js"></script>
     <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁／小禮物 -->
+    <script src="../assets/game-result.js" defer></script><!-- 結算卡 -->
     <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
@@ -1387,9 +1388,17 @@
                         const lv = selLevel.value;
                         jfkReward('infinite-tictactoe', { easy: 1, normal: 2, hard: 3 }[lv] || 1, { gift: lv === 'hard' ? 'ring' : '' });
                     }
-                    showToast(selMode.value === 'ai'
-                        ? (playerIsHuman ? '🎉 你連成一線，贏了！' : '💀 電腦連成一線了，再來一局？')
-                        : `🎉 ${MARK_TEXT[player]} 連成一線，獲勝！`, 0);
+                    const again = () => { round++; restart(true); };
+                    const lines = [`第 ${round} 局・下了 ${moveNo} 手`, selMode.value === 'ai' ? `比分 你 ${score[humanSide()]} : ${score[humanSide() === X ? O : X]} 電腦` : `比分 ${MARK_TEXT[X]} ${score[X]} : ${score[O]} ${MARK_TEXT[O]}`];
+                    if (window.jfkResult) {
+                        jfkResult(selMode.value === 'ai'
+                            ? (playerIsHuman ? { icon: '🎉', title: '你連成一線，贏了！', lines, again } : { icon: '💀', title: '電腦連成一線了', lines, again, againLabel: '再挑戰一次' })
+                            : { icon: '🎉', title: `${MARK_TEXT[player]} 連成一線，獲勝！`, lines, again });
+                    } else {
+                        showToast(selMode.value === 'ai'
+                            ? (playerIsHuman ? '🎉 你連成一線，贏了！' : '💀 電腦連成一線了，再來一局？')
+                            : `🎉 ${MARK_TEXT[player]} 連成一線，獲勝！`, 0);
+                    }
                     return;
                 }
 
@@ -1426,6 +1435,7 @@
                 logRows = [];
                 if (!keepScore) { score = { 1: 0, 2: 0 }; round = 1; }
                 toastEl.classList.remove('show');
+                if (window.jfkResultHide) jfkResultHide();
                 render();
                 maybeAiMove();
             }
