@@ -165,3 +165,24 @@
         navigator.serviceWorker.register(new URL('sw.js', root).href, { scope: root.href }).catch(function () { /* 註冊失敗就當一般網頁 */ });
     });
 })();
+
+// ── 最近玩過：打開遊戲／工具頁就記一筆，首頁「最近玩過」讀它（localStorage jfk-recent-v1，最多 6 筆）──
+(function () {
+    var s = document.currentScript;
+    if (!s || !s.src) return;
+    try {
+        var root = new URL('../', s.src).pathname;
+        var path = location.pathname;
+        if (path.indexOf(root) !== 0) return;
+        var rel = path.slice(root.length).replace(/index\.html$/, '');
+        // 遊戲頁（不含技術介紹）、西洋棋、電費紀錄才記；研究 Demo 有自己的闖關紀錄
+        if (!/^games\/[^/]+\.html$/.test(rel) && rel !== 'games/chess/' && rel !== 'electricity-tracker/') return;
+        if (/-detail\.html$/.test(rel)) return;
+        var KEY = 'jfk-recent-v1';
+        var list = JSON.parse(localStorage.getItem(KEY) || '[]');
+        if (!Array.isArray(list)) list = [];
+        list = list.filter(function (x) { return x && x.p !== rel; });
+        list.unshift({ p: rel, t: Date.now() });
+        localStorage.setItem(KEY, JSON.stringify(list.slice(0, 6)));
+    } catch (e) { /* 被擋就不記 */ }
+})();

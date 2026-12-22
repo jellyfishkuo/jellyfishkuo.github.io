@@ -268,6 +268,20 @@
         .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 185px), 1fr)); gap: 12px; }
         @media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
         .tile[hidden] { display: none; }
+        /* 最近玩過：從各遊戲頁記下的 jfk-recent-v1 讀，沒玩過就整列不出現（載入時決定，之後不會跳） */
+        .recent { display: flex; align-items: center; gap: 8px; margin: -6px 0 10px; padding: 2px 4px 6px 0; overflow-x: auto; scrollbar-width: none; }
+        .recent::-webkit-scrollbar { display: none; }
+        .recent[hidden] { display: none; }
+        .recent-label { flex: none; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+        .recent a {
+            flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 6px;
+            border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text);
+            text-decoration: none; font-size: 0.82rem; white-space: nowrap;
+        }
+        .recent a:hover { border-color: rgba(124, 58, 237, 0.6); }
+        .recent img { width: 24px; height: 24px; border-radius: 6px; }
+        [data-theme="light"] .recent-label { color: var(--ink); font-weight: 700; }
+        [data-theme="light"] .recent a { border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); background: #fff; font-weight: 700; }
         .tile {
             position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px;
             padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
@@ -546,6 +560,7 @@
             <div class="wrap">
                 <div class="sec-label">// 01 — Projects</div>
                 <h2><span class="only-dark">我做的東西</span><span class="only-light">遊戲與小工具</span></h2>
+                <nav class="recent" id="recent" aria-label="最近玩過" hidden><span class="recent-label">▶ 最近玩過</span></nav>
                 <div class="tiles" id="tiles">
                     <article class="tile">
                         <img class="only-dark" src="assets/icons/pentomino.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/pentomino-light.svg" alt="" width="38" height="38">
@@ -841,6 +856,29 @@
     </div>
 
     <script>
+        // ── 最近玩過：遊戲頁的 theme.js 會記下打開過的頁面，這裡挑最近 4 個在作品區上方排成一列 ──
+        (function () {
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem('jfk-recent-v1') || '[]'); } catch (e) { /* 讀不到就不顯示 */ }
+            if (!Array.isArray(list) || !list.length) return;
+            const nav = document.getElementById('recent');
+            let n = 0;
+            list.forEach(item => {
+                if (n >= 4 || !item || typeof item.p !== 'string') return;
+                const link = [...document.querySelectorAll('#tiles .tile h3 a')].find(a => a.getAttribute('href') === item.p);
+                if (!link) return;   // 首頁拿掉的作品就不顯示
+                const tile = link.closest('.tile');
+                const a = document.createElement('a');
+                a.href = item.p;
+                tile.querySelectorAll(':scope > img').forEach(img => a.appendChild(img.cloneNode()));
+                const label = document.createElement('span');
+                label.textContent = link.textContent;
+                a.appendChild(label);
+                nav.appendChild(a);
+                n++;
+            });
+            if (n) nav.hidden = false;
+        })();
         // ── 深色／淺色切換 ──
         const themeBtn = document.getElementById('themeBtn');
         function syncThemeBtn() {
