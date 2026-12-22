@@ -97,7 +97,8 @@
         .pet .body { position: absolute; inset: 0; animation: bob 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
         .pet.chomp .body { animation: chomp 0.5s ease-in-out 2; }
         .pet.wiggle .body { animation: wiggle 0.4s ease-in-out 2; }
-        .pet img { width: 100%; height: 100%; display: block; }
+        /* 圖比按鈕高 8/46（上面留給帽子），往上超出去，按鈕大小和位置不變 */
+        .pet img { position: absolute; left: 0; bottom: 0; width: 100%; height: 117.4%; display: block; }
         /* 餓扁扁：用獨立的 scale 屬性，不會跟 .body 的上下晃動動畫打架；配件一起扁 */
         .pet .body { transition: scale 0.4s; }
         .pet.flat .body { scale: 1.18 0.62; }
@@ -308,7 +309,7 @@
             function left() { return Math.max(0, earned() - pet.spent); }
 
             // ── 長大：餵越多越大 ──
-            var STAGES = [[0, '蛋', 0], [3, '果汁龍寶寶', 0.55], [15, '小果汁龍', 0.7], [40, '果汁龍', 0.85], [90, '大果汁龍', 1]];
+            var STAGES = [[0, '蛋', 0], [3, '果汁龍寶寶', 0.62], [15, '小果汁龍', 0.74], [40, '果汁龍', 0.85], [90, '大果汁龍', 1]];
             function stage() { var s = STAGES[0]; STAGES.forEach(function (x) { if (pet.xp >= x[0]) s = x; }); return s; }
             function level() { return 1 + Math.floor(pet.xp / 5); }
             // 喝滿 3 瓶才孵出來；之前（0～2 瓶）都還是蛋
@@ -346,6 +347,7 @@
                 $('mood').textContent = !hat ? '' : !f ? '💫' : f <= 2 ? '💭🧃' : f >= 8 ? '💚' : '';
                 var pb = $('pet');
                 if (pb) pb.classList.toggle('flat', hat && !f);
+                drawPet();
                 if (!hat) { $('full-n').textContent = '蛋不會餓・孵出來後每 10 分鐘少 1 格'; return; }
                 if (!f) { $('full-n').textContent = '餓扁扁了……餵牠一瓶就會鼓起來'; return; }
                 var ms = DROP - (Date.now() - pet.fedAt) % DROP;
@@ -417,11 +419,13 @@
                     var body = document.createElement('span');
                     body.className = 'body';
                     var img = document.createElement('img');
-                    img.src = jfkDragonURL(pet.hold);
+                    img.id = 'pet-img';
                     img.alt = '';
                     body.appendChild(img);
+                    drawPet();
+                    // 配件已經畫進果汁龍裡；不認得的（以後新增還沒畫的）才用 emoji 疊上去
                     ['hat', 'face', 'neck', 'side'].forEach(function (slot) {
-                        if (!pet[slot]) return;
+                        if (!pet[slot] || JFK_DRAGON_ACC.indexOf(pet[slot]) >= 0) return;
                         var a = document.createElement('span');
                         a.className = 'acc ' + slot;
                         a.textContent = pet[slot];
@@ -478,6 +482,27 @@
                 showFull();
                 say(pet.glutton ? '🤫 打開無限胃了，吃飽也能一直喝' : '無限胃關掉了，吃飽就喝不下囉');
             });
+            // 果汁龍的圖：成長階段、表情（看飽足；摸頭、餵食時開心一下）、配件都畫進去
+            var faceFor = 0, faceT = 0;
+            function moodFace() {
+                if (Date.now() < faceT) return faceFor;
+                var f = fullness();
+                return !f ? 'flat' : f <= 2 ? 'hungry' : f >= 8 ? 'happy' : 'normal';
+            }
+            function drawPet() {
+                var img = $('pet-img');
+                if (!img) return;
+                var url = jfkDragonURL(pet.hold, {
+                    stage: Math.max(1, STAGES.indexOf(stage())), face: moodFace(), tall: true, outline: true,
+                    acc: [pet.hat, pet.face, pet.neck, pet.side].filter(Boolean)
+                });
+                if (img.getAttribute('src') !== url) img.src = url;
+            }
+            function showFace(face, ms) {
+                faceFor = face; faceT = Date.now() + ms;
+                drawPet();
+                setTimeout(drawPet, ms + 50);
+            }
             function bump(e) {
                 e.classList.remove('wiggle');
                 void e.offsetWidth;
@@ -665,7 +690,7 @@
                     } else {
                         render();
                         var pb = $('pet');
-                        if (pb) { pb.classList.remove('chomp'); void pb.offsetWidth; pb.classList.add('chomp'); }
+                        if (pb) { pb.classList.remove('chomp'); void pb.offsetWidth; pb.classList.add('chomp'); showFace('happy', 1800); }
                         else { var eg = $('room').querySelector('.egg'); if (eg) bump(eg); }
                         say(pet.xp < 3 ? '（蛋吸收了果汁…還差 ' + (3 - pet.xp) + ' 瓶）' : pick(['咕嘟咕嘟～好好喝！', '蘋果汁最棒了！', '謝謝你 💚', '嗝～']));
                         floatUp(pet.xp < 3 ? '💧' : '💚', 46, 30);
@@ -683,6 +708,7 @@
                 var e = $('pet') || $('room').querySelector('.egg');
                 if (e) bump(e);
                 floatUp('❤️', 40 + Math.random() * 20, 30);
+                if (hatched()) showFace('happy', 1800);
                 say(!hatched() ? '（蛋好像很開心）' : pick(['嘿嘿～', '再摸一下！', '頭頂最舒服了', '（瞇起眼睛）']));
             });
             $('daily').addEventListener('click', function () {
