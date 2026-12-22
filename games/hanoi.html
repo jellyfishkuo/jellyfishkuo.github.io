@@ -181,6 +181,14 @@
             color: var(--lt-000000-65, rgba(0, 0, 0, 0.65));
             transition: transform 0.18s ease, box-shadow 0.18s;
         }
+        .board.playing { touch-action: none; }      /* 自己玩時盤子用拖的，手指在棋盤上不要捲頁面 */
+        .disk.dragging { opacity: 0.25; }
+        .drag-ghost {
+            position: fixed; z-index: 50; pointer-events: none; left: 0; top: 0;
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            font: 700 0.75rem 'Space Mono', monospace; color: #1a1a2e;
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+        }
         .disk.lifted { transform: translateY(-14px); box-shadow: 0 6px 14px var(--lt-000000-50, rgba(0, 0, 0, 0.5)); }
         .disk.just-moved { box-shadow: 0 0 0 3px var(--lt-ffffff, #fff); }
         .disk.in-frame { outline: 2px dashed var(--lt-ffffff-75, rgba(255, 255, 255, 0.75)); outline-offset: 2px; }
@@ -392,7 +400,7 @@
                     <li>一次只能搬一個盤子，而且只能拿每根柱子最上面那個。</li>
                     <li>大盤子不能放在小盤子上面。</li>
                 </ol>
-                <p style="margin-top:0.6rem">玩法：先點要拿起盤子的柱子，再點要放下的柱子；再點一次同一根柱子可以取消。電腦也可以用鍵盤 1、2、3。</p>
+                <p style="margin-top:0.6rem">玩法：把最上面的盤子<b>拖到</b>另一根柱子放開；也可以先點要拿起的柱子、再點要放下的柱子（再點一次同一根取消）。電腦也可以用鍵盤 1、2、3。</p>
             </div>
             <div class="card">
                 <h2>為什麼最少要 2ⁿ − 1 步？</h2>
@@ -580,6 +588,68 @@
             }
             render();
         }
+
+        /* ---------- 用拖的搬盤子（點兩下的玩法照樣可以用） ----------
+           按住柱子最上面的盤子拖到另一根柱子放開＝先點那根、再點這根，所以規則、提示、獎勵都走同一條路。 */
+        let drag = null;        // { from, x, y, ghost, moved }
+        let eatClick = false;   // 拖完放開時瀏覽器還會送一個 click，要吃掉
+        function pegAt(x, y) {
+            const el = document.elementFromPoint(x, y);
+            const peg = el && el.closest('.peg');
+            return peg && boardEl.contains(peg) ? peg : null;
+        }
+        boardEl.addEventListener('pointerdown', e => {
+            if (mode !== 'play' || isSolved() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            const peg = e.target.closest('.peg');
+            if (!peg) return;
+            const from = Number(peg.dataset.peg);
+            if (!pegs[from].length) return;
+            drag = { from, x: e.clientX, y: e.clientY, ghost: null, moved: false };
+        });
+        window.addEventListener('pointermove', e => {
+            if (!drag) return;
+            if (!drag.moved) {
+                if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;   // 小小晃一下還是算點
+                drag.moved = true;
+                selected = drag.from; hintMove = null;
+                render();
+                const top = boardEl.querySelector(`.peg[data-peg="${drag.from}"] .disk.lifted`);
+                if (top) {
+                    const r = top.getBoundingClientRect();
+                    const g = document.createElement('div');
+                    g.className = 'drag-ghost';
+                    g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+                    g.style.background = top.style.background;
+                    g.textContent = top.textContent;
+                    document.body.appendChild(g);
+                    drag.ghost = g; drag.w = r.width; drag.h = r.height;
+                    top.classList.add('dragging');
+                }
+                setStatus(`拿起了 ${topDisk(drag.from)} 號盤，拖到要放的柱子上放開。`);
+            }
+            if (drag.ghost) drag.ghost.style.transform = `translate(${e.clientX - drag.w / 2}px, ${e.clientY - drag.h / 2}px)`;
+            const over = pegAt(e.clientX, e.clientY);
+            boardEl.querySelectorAll('.peg').forEach(p => p.classList.toggle('target', p === over && Number(p.dataset.peg) !== drag.from));
+        });
+        function endDrag(e, cancel) {
+            if (!drag) return;
+            const d = drag; drag = null;
+            if (d.ghost) d.ghost.remove();
+            if (!d.moved) return;                          // 沒拖動：交給 click 照原本的點選方式
+            eatClick = true; setTimeout(() => { eatClick = false; }, 0);
+            const over = cancel ? null : pegAt(e.clientX, e.clientY);
+            const to = over ? Number(over.dataset.peg) : -1;
+            if (to >= 0 && to !== d.from) {
+                onPegClick(to, over);                      // selected 已經是 d.from
+                if (selected !== null) { selected = null; render(); }   // 放不下去：盤子回原位，說明照樣顯示
+            } else {
+                selected = null; render();
+                setStatus('放回去了。');
+            }
+        }
+        window.addEventListener('pointerup', e => endDrag(e, false));
+        window.addEventListener('pointercancel', e => endDrag(e, true));
+        boardEl.addEventListener('click', e => { if (eatClick) { e.stopPropagation(); eatClick = false; } }, true);
 
         const topDisk = p => pegs[p][pegs[p].length - 1];
         const canMove = (from, to) => pegs[from].length > 0 && (pegs[to].length === 0 || topDisk(from) < topDisk(to));
@@ -912,6 +982,7 @@
             $('solve-panel').classList.toggle('hidden', m !== 'solve');
             $('code-col').classList.toggle('hidden', m !== 'solve');
             $('layout').classList.toggle('solve', m === 'solve');
+            boardEl.classList.toggle('playing', m === 'play');
             $('btn-hint').classList.toggle('hidden', m !== 'play');
             $('offpath').classList.toggle('hidden', m !== 'play');
             if (m !== 'play') statusEl.style.minHeight = '';
