@@ -400,6 +400,7 @@
         a.stat { text-decoration: none; color: inherit; transition: border-color 0.2s, transform 0.2s; }
         a.stat:hover { border-color: rgba(124, 58, 237, 0.6); transform: translateY(-2px); }
         a.stat span::after { content: ' →'; }
+        a.stat.ext span::after { content: ' ↗'; }
         [data-theme="light"] .stat { border: 2.5px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); }
         [data-theme="light"] .stat b { -webkit-text-fill-color: var(--ink); background: none; font-family: var(--sans); font-weight: 900; }
         [data-theme="light"] .stat span { color: var(--muted); }
@@ -809,7 +810,7 @@
                         <div class="stats">
                             <a class="stat" href="#projects"><b>18</b><span>小遊戲與工具</span></a>
                             <a class="stat" href="#research"><b>35</b><span>研究互動 Demo</span></a>
-                            <div class="stat"><b>100+</b><span>演算法解題紀錄</span></div>
+                            <a class="stat ext" href="https://www.notion.so/34ac593666d9802ea9a9dc05f3df12d1" target="_blank" rel="noopener"><b>100+</b><span>演算法解題紀錄</span></a>
                             <a class="stat" href="#achievements"><b>10</b><span>程式競賽獲獎</span></a>
                         </div>
                         <h3 class="sub-h">會用的工具</h3>
