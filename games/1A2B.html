@@ -245,6 +245,16 @@
             text-align: center;
         }
 
+        /* 鍵盤提示和「上一次的結果」疊在同一格，切換時高度不變、下面不會跳 */
+        .kb-hint { display: grid; }
+        .kb-hint > span { grid-area: 1 / 1; }
+        .kb-last { font-size: 0.8rem; color: var(--text); visibility: hidden; }
+        .kb-last b { font-size: 0.95rem; letter-spacing: 0.12em; }
+        .kb-last .badge { font-size: 0.75rem; }
+        .kb-hint.has-last .kb-keys { visibility: hidden; }
+        .kb-hint.has-last .kb-last { visibility: visible; }
+        @media (pointer: coarse) { .kb-keys { visibility: hidden; } .kb-only { display: none; } }   /* 手機沒有實體鍵盤，提示用不到 */
+
         .kb-hint kbd {
             background: var(--lt-ffffff-10, rgba(255, 255, 255, 0.1));
             padding: 2px 5px;
@@ -601,13 +611,14 @@
                 <div class="digit-row" id="digitRow"></div>
 
                 <div id="inputArea" class="input-area">
-                    <div class="kb-hint">
-                        鍵盤可用 <kbd>0</kbd>-<kbd>9</kbd>&nbsp;&nbsp;<kbd>Backspace</kbd> 刪除&nbsp;&nbsp;<kbd>Enter</kbd> 送出
+                    <div class="kb-hint" id="kbHint">
+                        <span class="kb-keys">鍵盤可用 <kbd>0</kbd>-<kbd>9</kbd>&nbsp;&nbsp;<kbd>Backspace</kbd> 刪除&nbsp;&nbsp;<kbd>Enter</kbd> 送出</span>
+                        <span class="kb-last" id="kbLast" aria-live="polite">&nbsp;</span>
                     </div>
                     <div class="numpad" id="numpad"></div>
                     <div class="action-row">
-                        <button class="del-btn" onclick="delDigit()">刪除一位 (Backspace)</button>
-                        <button class="guess-btn" id="guessBtn" onclick="submitGuess()" disabled>確認猜測 (Confirm)</button>
+                        <button class="del-btn" onclick="delDigit()">刪除一位<span class="kb-only"> (Backspace)</span></button>
+                        <button class="guess-btn" id="guessBtn" onclick="submitGuess()" disabled>確認猜測<span class="kb-only"> (Confirm)</span></button>
                     </div>
                 </div>
 
@@ -661,6 +672,20 @@
         // 1A2B 遊戲邏輯
         let secret = '', current = '', historyList = [];
         let gameOver = false, wins = 0, best = null;
+        // 勝場和最佳成績記在瀏覽器裡，重新整理不會歸零
+        const STORE = 'jfk-1a2b-v1';
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
+            if (Number.isFinite(saved.wins)) wins = saved.wins;
+            if (Number.isFinite(saved.best)) best = saved.best;
+        } catch (e) { /* 讀不到就從 0 開始 */ }
+        function saveRecord() { try { localStorage.setItem(STORE, JSON.stringify({ wins, best })); } catch (e) { /* 被擋就不記 */ } }
+
+        // 手機上猜完，紀錄在下面看不到：把「上一次猜的結果」放在數字鍵盤正上方
+        function showLast(html) {
+            document.getElementById('kbLast').innerHTML = html;
+            document.getElementById('kbHint').classList.toggle('has-last', !!html);
+        }
 
         function genSecret() {
             const d = '0123456789'.split('');
@@ -673,6 +698,7 @@
             document.getElementById('winArea').style.display = 'none';
             document.getElementById('inputArea').style.visibility = 'visible';
             document.getElementById('history').innerHTML = '<div style="text-align:center; color:var(--muted); font-size:0.7rem; font-family:var(--mono); padding-top:20px;">// Zzz...</div>';
+            showLast('');
             renderDigits(); renderNumpad(); updateBtn(); updateStats();
         }
 
@@ -708,16 +734,24 @@
 
         function submitGuess() {
             if (current.length !== 4 || gameOver) return;
+            // 猜過的同一組數字不再算一次，直接提醒上次的結果
+            const dup = historyList.find(h => h.guess === current);
+            if (dup) {
+                showLast(`<b>${dup.guess}</b> 猜過了：<span class="badge badge-a">${dup.a}A</span> <span class="badge badge-b">${dup.b}B</span>`);
+                current = ''; renderDigits(); renderNumpad(); updateBtn();
+                return;
+            }
             let a = 0, b = 0;
             for (let i = 0; i < 4; i++) { if (current[i] === secret[i]) a++; else if (secret.includes(current[i])) b++; }
 
             historyList.unshift({ guess: current, a, b });
             renderHistory();
-            updateStats();
+            showLast(`第 ${historyList.length} 次 <b>${current}</b> → <span class="badge badge-a">${a}A</span> <span class="badge badge-b">${b}B</span>`);
 
             if (a === 4) {
                 gameOver = true; wins++;
                 if (best === null || historyList.length < best) best = historyList.length;
+                saveRecord();
                 document.getElementById('winSub').textContent = `正確答案：${secret} | 總計次數：${historyList.length}`;
                 document.getElementById('inputArea').style.visibility = 'hidden';
                 document.getElementById('winArea').style.display = 'flex';
@@ -731,6 +765,7 @@
             } else {
                 current = ''; renderDigits(); renderNumpad(); updateBtn();
             }
+            updateStats();   // 放在最後：猜中時勝場、最佳成績要先加完再顯示
         }
 
         function renderHistory() {

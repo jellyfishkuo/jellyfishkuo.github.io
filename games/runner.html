@@ -101,7 +101,7 @@
         <section class="how">
             <h2>怎麼玩</h2>
             <ul>
-                <li>手機：點畫面跳，<b>按住久一點跳更高</b>。電腦：空白鍵或 ↑。</li>
+                <li>手機：點畫面跳，<b>按住久一點跳更高</b>；跑的時候點下面的空白處也能跳。電腦：空白鍵或 ↑。切到別的 App 會自動暫停。</li>
                 <li>🐛 bug、📅 deadline、💥 OOM 在地上，要跳過去；✉️ 老師的訊息會飛過來，不要剛好跳起來撞到。</li>
                 <li>🍎 金蘋果：吃到之後 4 秒無敵。</li>
                 <li>每撿一瓶 🧃 就能拿去 <a href="pet.html">餵果汁龍</a>（每次最多算 10 瓶）。越跑越快，跑越遠分數越高。</li>
@@ -171,11 +171,23 @@
 
             function jumpStart() {
                 // 剛撞到時手可能還按著，結束後先擋半秒避免誤觸（用真實時間，遊戲停了 t 不會動）
+                if (state === 'pause') { resume(); return; }
                 if (state === 'ready' || state === 'over') { if (state === 'over' && performance.now() - overAt < 500) return; start(); return; }
                 holding = true;
                 if (P.ground) { P.vy = -JUMP; P.ground = false; holdT = 0; puff(P.x + 6, GROUND, 4); }
             }
             function jumpEnd() { holding = false; }
+            // 跑到一半切走（接電話、看通知）就暫停，回來點一下才繼續，不會一回來就撞上
+            function pause() {
+                if (state !== 'run') return;
+                state = 'pause'; holding = false;
+                draw();
+            }
+            function resume() {
+                state = 'run';
+                last = performance.now();
+                requestAnimationFrame(loop);
+            }
             function start() {
                 reset();
                 state = 'run';
@@ -366,7 +378,10 @@
                     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     var big = '900 ' + X(8) + 'px "Noto Sans TC", "PingFang TC", sans-serif';
                     var small = '400 ' + X(4.6) + 'px "Noto Sans TC", "PingFang TC", sans-serif';
-                    if (state === 'ready') {
+                    if (state === 'pause') {
+                        ctx.font = big; ctx.fillText('暫停中', X(W / 2), X(36));
+                        ctx.font = small; ctx.fillText('點一下繼續跑', X(W / 2), X(50));
+                    } else if (state === 'ready') {
                         ctx.font = big; ctx.fillText('點一下開始', X(W / 2), X(36));
                         ctx.font = small; ctx.fillText('按住久一點跳更高', X(W / 2), X(50));
                     } else if (over) {
@@ -392,7 +407,13 @@
             });
             document.addEventListener('keyup', function (e) { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jumpEnd(); } });
             // 切到別的分頁就暫停（回來時重新算時間，不會一次掉很多幀）
-            document.addEventListener('visibilitychange', function () { if (!document.hidden && state === 'run') last = performance.now(); });
+            document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+            // 手機：跑的時候點畫面下面的空白處也能跳（畫面不大，手指不用一直對準）；按鈕、連結照常
+            document.addEventListener('pointerdown', function (e) {
+                if (state !== 'run' || e.pointerType === 'mouse' || stageBox.contains(e.target)) return;
+                if (e.target.closest('a, button, input, select, textarea, label, summary, [role="button"]')) return;
+                jumpStart();
+            });
             document.addEventListener('themechange', draw);
             window.addEventListener('resize', resize);
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);

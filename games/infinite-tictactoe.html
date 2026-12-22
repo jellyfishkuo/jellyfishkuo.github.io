@@ -1466,6 +1466,19 @@
                 }
             });
 
+            // 記住上次選的對手、難度、先後手（下次打開不用重選）
+            const PREF_KEY = 'jfk-ttt-prefs-v1';
+            try {
+                const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {};
+                [[selMode, 'mode'], [selLevel, 'level'], [selSide, 'side']].forEach(([el, k]) => {
+                    if (saved[k] && [...el.options].some(o => o.value === saved[k])) el.value = saved[k];
+                });
+            } catch (e) { /* 讀不到就用預設 */ }
+            function savePrefs() {
+                try { localStorage.setItem(PREF_KEY, JSON.stringify({ mode: selMode.value, level: selLevel.value, side: selSide.value })); } catch (e) { /* 被擋就不記 */ }
+            }
+            [selMode, selLevel, selSide].forEach(el => el.addEventListener('change', savePrefs));
+
             buildBoard();
             syncSettingsVisibility();
             restart(true);
