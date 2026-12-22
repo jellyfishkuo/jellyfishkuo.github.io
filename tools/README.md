@@ -14,6 +14,7 @@
 - `build_detail.py`：共用外框（標題、分頁、側欄「其他技術剖析」、Quick Facts）。`GAMES` 清單決定側欄的交叉連結，新增一頁要加進去，然後**重新產生所有頁面**，側欄才會同步。
 - `content/<name>.py`：每頁內容，定義 `PAGE = dict(...)`。可用的輔助函式：`case(no, title, symptom, cause, fix, check=None, lesson=None)`、`callout(kind, title, body)`、`table(headers, rows)`。案例編號 `#n` 要連續，新增案例後記得重新編號、檢查內文交叉引用（例如「見問題 #23」）。
 - `PAGE` 可選的 `play_href` / `play_label`：試玩按鈕不在 `games/` 裡時用（例如電費紀錄）。
+- 每頁都有「🛠️ 自己做做看」分頁（`learn_tab()`）：完整範例是 `learn/<name>.html`（自己就能打開來玩的單一檔案，產生頁面時複製到 `games/learn/`），步驟裡的程式碼用 `// #region key` … `// #endregion` 標記，`learn_tab` 的步驟用 key 取出來貼上，所以步驟和完整範例永遠是同一份。改範例要用瀏覽器實際跑過（F12 不能有紅字）。其他輔助：`code(src, title, lang)` 程式碼框（右上角「複製」由 detail.js 接上）。每頁第一個分頁最前面還有一段「一分鐘看懂」，給完全沒學過的人。
 - `check_detail.py <name>`：開本機伺服器（埠 8770，服務 repo 根目錄）後跑，檢查分頁切換、目錄跳轉、深層連結、手機寬度與 JS 錯誤。
 - 寫作原則：寫「遇到什麼問題、怎麼修」，不要寫成貼程式碼；繁體中文、白話。
 

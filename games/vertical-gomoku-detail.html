@@ -40,12 +40,18 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="rules">🧱 重力與規則</button><button class="tab-btn" aria-controls="ai">🤖 AI 搜尋</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="rules">🧱 重力與規則</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="ai">🤖 AI 搜尋</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
         <div class="content">
-<div class="tab-content active" id="rules" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#gravity">I. 重力改變了問題的形狀</a></li><li><a href="#drop">II. 落子不用掃描：記住每一欄有多高</a></li><li><a href="#win">III. 判斷勝負只看最後一顆</a></li><li><a href="#windows">IV. 整個盤面有 116 個「可能的五連線」</a></li></ol></div><section class="section-block" id="gravity"><h2>I. 重力改變了問題的形狀</h2>
+<div class="tab-content active" id="rules" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#gravity">I. 重力改變了問題的形狀</a></li><li><a href="#drop">II. 落子不用掃描：記住每一欄有多高</a></li><li><a href="#win">III. 判斷勝負只看最後一顆</a></li><li><a href="#windows">IV. 整個盤面有 116 個「可能的五連線」</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>怎麼玩？</strong>像「四子棋」一樣，選一欄，棋子會掉到最下面；先在橫、直、斜任一方向連成 5 顆就贏。</li>
+<li><strong>重力讓電腦比較好算</strong>：一般五子棋每一步有幾十個位置可以下，這裡最多只有 9 欄，所以電腦可以想得比較遠。</li>
+<li><strong>電腦怎麼判斷局勢好不好？</strong>把盤面上所有「連續 5 格」的位置（116 個）一個一個看：裡面只有我的棋子就加分，只有對手的就扣分，越多顆分數越高。</li>
+<li><strong>想自己寫？</strong>「🛠️ 自己做做看」分頁大約 150 行，做出一個會擋你、也會自己找機會贏的電腦。</li>
+</ul></div></section><section class="section-block" id="gravity"><h2>I. 重力改變了問題的形狀</h2>
 <p>一般的五子棋，每一手可以下在任何空格；立式五子棋只能選擇「哪一欄」，棋子會掉到那一欄最下面的空位。這不只是多了一個落下的動畫，而是把每一手的選擇數量整個改掉了：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th></th><th>每一手的選擇</th><th>往下想 4 步的粗略規模</th></tr></thead><tbody><tr><td>一般 9×8 五子棋</td><td>空盤 72 格，之後逐漸減少</td><td>72 × 71 × 70 × 69，超過 2,400 萬</td></tr><tr><td>立式 9×8 五子棋</td><td>最多 9 欄，滿欄後更少</td><td>9⁴ = 6,561</td></tr></tbody></table></div>
 <p>重力也帶來新的戰術限制：某個空格看起來只差一顆就能連成五顆，但如果它下面還是空的，就根本下不到那裡。所以 AI 不能只看「幾顆連在一起」，必須用真正的落子規則，算出每一手實際會落在哪裡。</p></section><section class="section-block" id="drop"><h2>II. 落子不用掃描：記住每一欄有多高</h2>
@@ -55,7 +61,289 @@
 <p>每次落子後，新產生的連線一定包含剛落下的那顆，所以不必掃描整個盤面，只要從那顆往四個方向（橫、直、兩種斜向）兩邊延伸，算連續幾顆。同時把整條連線的位置記下來，讓畫面可以把五顆（或更多）全部亮起來。測試時刻意涵蓋了橫、直、兩種斜向和六連線，而不是只測最常見的橫向。</p></section><section class="section-block" id="windows"><h2>IV. 整個盤面有 116 個「可能的五連線」</h2>
 <p>判斷勝負可以只看局部，但 AI 評估局面時，需要知道全盤哪裡有發展潛力，所以要列出所有長度剛好是 5 的連續格子（評估窗口）：</p>
 <div class="math-block">$$ \underbrace{8 \times 5}_{\text{橫}} + \underbrace{9 \times 4}_{\text{直}} + \underbrace{2 \times 4 \times 5}_{\text{兩種斜向}} = 40 + 36 + 40 = 116 $$</div>
-<p>如果一個窗口裡同時有雙方的棋子，它就已經不可能連成五顆，直接不計分；只有一方棋子的窗口，依棋子數量給分。</p></section></div><div class="tab-content" id="ai" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#tactics">I. 先檢查「這一手就結束」的情況</a></li><li><a href="#search">II. 一層一層加深，時間到就用上一層的答案</a></li><li><a href="#speed">III. 讓搜尋真的跑得動的三個細節</a></li><li><a href="#eval">IV. 評估函式必須「對稱」</a></li><li><a href="#bench">V. 實際量到的速度</a></li></ol></div><section class="section-block" id="tactics"><h2>I. 先檢查「這一手就結束」的情況</h2>
+<p>如果一個窗口裡同時有雙方的棋子，它就已經不可能連成五顆，直接不計分；只有一方棋子的窗口，依棋子數量給分。</p></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：盤面和落子</a></li><li><a href="#learn-2">步驟 2：判斷輸贏：只看剛下的那顆</a></li><li><a href="#learn-3">步驟 3：替盤面打分數</a></li><li><a href="#learn-4">步驟 4：往下想：Negamax + Alpha-Beta</a></li><li><a href="#learn-5">步驟 5：畫面</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你寫一個 9 × 8 的立式五子棋，加上往下想 4 步的電腦對手。會用到的技巧（一維陣列存盤面、只看最後一顆判勝負、窗口評分、Alpha-Beta 搜尋）幾乎所有棋類遊戲都通用。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
+<ol class="steps">
+<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
+<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
+</ol>
+<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
+<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/vertical-gomoku.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：盤面和落子</h2>
+<p>盤面是 9 欄 × 8 列 = 72 格，用一個長度 72 的陣列存，第 r 列第 c 欄就是第 <span class="inline-code">r * 9 + c</span> 格。用一維陣列比「陣列裡面放陣列」更好複製、更好比對。</p>
+<p>另外用 <span class="inline-code">height</span> 記住每一欄已經有幾顆。棋子會掉到哪一列，直接算 <span class="inline-code">8 - 1 - height[欄]</span> 就知道，不用從下往上一格一格找。<span class="inline-code">lift()</span> 是收回，電腦往下想的時候要用。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 1：盤面 9 欄 × 8 列，用一維陣列存（第 r 列第 c 欄 = r * COLS + c）。</span>
+<span class="cm">// 另外記住每一欄已經疊了幾顆（height），落子時不用從下往上找空位。</span>
+const COLS = 9, ROWS = 8;
+const cells = new Array(COLS * ROWS).fill(0);   <span class="cm">// 0 空、1 玩家、2 電腦</span>
+const height = new Array(COLS).fill(0);
+
+function drop(col, who) {                       <span class="cm">// 回傳落在哪一格；滿了回傳 -1</span>
+  if (height[col] &gt;= ROWS) return -1;
+  const row = ROWS - 1 - height[col];           <span class="cm">// 最下面一列是 ROWS-1</span>
+  height[col]++;
+  cells[row * COLS + col] = who;
+  return row * COLS + col;
+}
+function lift(col) {                            <span class="cm">// 收回這一欄最上面那顆（電腦往下想時用）</span>
+  height[col]--;
+  cells[(ROWS - 1 - height[col]) * COLS + col] = 0;
+}</code></pre></div></div></section><section class="section-block" id="learn-2"><h2>步驟 2：判斷輸贏：只看剛下的那顆</h2>
+<p>如果這一步造成五連線，那條線一定經過剛下的這顆。所以不用掃整個盤面，只要從這顆往 4 個方向（橫、直、左上到右下、右上到左下）的兩邊一直數，數到不是自己的棋子為止，加起來 ≥ 5 就贏了。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 2：判斷輸贏只看剛下的那顆：往 4 個方向（橫、直、兩種斜）兩邊數，連續 ≥ 5 就贏。</span>
+function isWin(index) {
+  const who = cells[index], r0 = Math.floor(index / COLS), c0 = index % COLS;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    let count = 1;
+    for (const sign of [1, -1]) {
+      let r = r0 + dr * sign, c = c0 + dc * sign;
+      while (r &gt;= 0 &amp;&amp; r &lt; ROWS &amp;&amp; c &gt;= 0 &amp;&amp; c &lt; COLS &amp;&amp; cells[r * COLS + c] === who) {
+        count++; r += dr * sign; c += dc * sign;
+      }
+    }
+    if (count &gt;= 5) return true;
+  }
+  return false;
+}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>在 Console 試：<span class="inline-code">[0,1,2,3].forEach(c => drop(c, 1)); isWin(drop(4, 1))</span>，最下面一排連成 5 顆，應該是 true。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：替盤面打分數</h2>
+<p>電腦不可能每次都想到分出勝負，所以想到一定步數就要「估」一下局勢。做法是把所有可能連成五顆的位置（窗口）全部列出來，總共 116 個：</p>
+<ul>
+<li>窗口裡同時有雙方的棋子：誰都連不成，0 分。</li>
+<li>只有我的棋子：1 顆 2 分、2 顆 13 分、3 顆 95 分、4 顆 2,200 分。</li>
+<li>只有對手的棋子：用<strong>一模一樣</strong>的分數扣分。如果對手的分數多乘一點（想讓電腦愛防守），下一步的 Negamax 就會出錯，原因在「🤖 AI 搜尋」分頁。</li>
+</ul><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：替盤面打分數。列出所有「連續 5 格」的窗口，只有一方棋子的窗口才算分。</span>
+const WINDOWS = [];
+for (let r = 0; r &lt; ROWS; r++) for (let c = 0; c &lt; COLS; c++)
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const w = [];
+    for (let k = 0; k &lt; 5; k++) {
+      const rr = r + dr * k, cc = c + dc * k;
+      if (rr &lt; 0 || rr &gt;= ROWS || cc &lt; 0 || cc &gt;= COLS) break;
+      w.push(rr * COLS + cc);
+    }
+    if (w.length === 5) WINDOWS.push(w);
+  }
+console.log(&#x27;窗口數&#x27;, WINDOWS.length);           // 應該是 116
+const SCORE = [0, 2, 13, 95, 2200];               <span class="cm">// 窗口裡有 0～4 顆同一方的棋子</span>
+
+function evaluate(me) {                           <span class="cm">// 對 me 來說盤面有多好</span>
+  const you = 3 - me;
+  let total = 0;
+  for (const w of WINDOWS) {
+    let mine = 0, yours = 0;
+    for (const i of w) { if (cells[i] === me) mine++; else if (cells[i] === you) yours++; }
+    if (mine &amp;&amp; !yours) total += SCORE[mine];
+    if (yours &amp;&amp; !mine) total -= SCORE[yours];    <span class="cm">// 對手用一模一樣的分數（攻守對稱）</span>
+  }
+  return total;
+}</code></pre></div></div></section><section class="section-block" id="learn-4"><h2>步驟 4：往下想：Negamax + Alpha-Beta</h2>
+<p>跟所有棋類 AI 一樣：每一欄都試著下下看，假設對手也會下最好的一步，往下想 depth 步，最後挑分數最高的那一欄。</p>
+<p>欄的順序是 4、3、5、2、6…（從中間往兩邊）。中間的欄通常比較好，先試好棋，Alpha-Beta 就能更早把爛棋剪掉，同樣時間可以想得更深。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：往下想幾步（Negamax + Alpha-Beta）。從中間的欄開始試，比較快剪枝。</span>
+const ORDER = [4, 3, 5, 2, 6, 1, 7, 0, 8];
+function negamax(who, depth, alpha, beta) {
+  if (depth === 0) return evaluate(who);
+  let best = -Infinity, moved = false;
+  for (const col of ORDER) {
+    const at = drop(col, who);
+    if (at === -1) continue;
+    moved = true;
+    const score = isWin(at) ? 100000 + depth : -negamax(3 - who, depth - 1, -beta, -alpha);
+    lift(col);
+    if (score &gt; best) best = score;
+    if (best &gt; alpha) alpha = best;
+    if (alpha &gt;= beta) break;
+  }
+  return moved ? best : 0;                         <span class="cm">// 盤面滿了：平手</span>
+}
+function aiMove(depth = 4) {
+  let best = -Infinity, choice = -1;
+  for (const col of ORDER) {
+    const at = drop(col, 2);
+    if (at === -1) continue;
+    const score = isWin(at) ? Infinity : -negamax(1, depth - 1, -Infinity, Infinity);
+    lift(col);
+    if (score &gt; best) { best = score; choice = col; }
+  }
+  return choice;
+}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>把 <span class="inline-code">aiMove(4)</span> 改成 <span class="inline-code">aiMove(6)</span>，電腦會明顯變強，但每一步要等比較久。在 Console 用 <span class="inline-code">console.time('ai'); aiMove(6); console.timeEnd('ai')</span> 量量看。</p></div></section><section class="section-block" id="learn-5"><h2>步驟 5：畫面</h2>
+<p>72 個圓形格子用 CSS Grid 排成 9 欄。點任何一格，都是選那一欄（<span class="inline-code">i % 9</span>）。你下完之後，用 setTimeout 讓畫面先更新，再讓電腦想。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 5：畫面。點格子就是選那一欄。</span>
+const $ = id =&gt; document.getElementById(id);
+let over = false;
+function render() {
+  $(&#x27;board&#x27;).textContent = &#x27;&#x27;;
+  cells.forEach((v, i) =&gt; {
+    const d = document.createElement(&#x27;div&#x27;);
+    d.className = v === 1 ? &#x27;me&#x27; : v === 2 ? &#x27;ai&#x27; : &#x27;&#x27;;
+    d.addEventListener(&#x27;click&#x27;, () =&gt; play(i % COLS));
+    $(&#x27;board&#x27;).appendChild(d);
+  });
+}
+function play(col) {
+  if (over) return;
+  const at = drop(col, 1);
+  if (at === -1) return;                           <span class="cm">// 這欄滿了</span>
+  render();
+  if (isWin(at)) { over = true; $(&#x27;msg&#x27;).textContent = &#x27;🎉 你贏了！&#x27;; return; }
+  $(&#x27;msg&#x27;).textContent = &#x27;電腦想一下…&#x27;;
+  setTimeout(() =&gt; {
+    const c = aiMove(4);
+    if (c === -1) { $(&#x27;msg&#x27;).textContent = &#x27;平手&#x27;; return; }
+    const at2 = drop(c, 2);
+    render();
+    if (isWin(at2)) { over = true; $(&#x27;msg&#x27;).textContent = &#x27;電腦贏了！&#x27;; return; }
+    $(&#x27;msg&#x27;).textContent = &#x27;輪到你&#x27;;
+  }, 30);
+}
+render();</code></pre></div></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 156 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/vertical-gomoku.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/vertical-gomoku.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">vertical-gomoku.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-TW&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
+&lt;title&gt;自己做立式五子棋（教學範例）&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: system-ui, sans-serif; max-width: 460px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #board { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; background: #1e3a8a; padding: 6px; border-radius: 10px; }
+  #board div { aspect-ratio: 1; border-radius: 50%; background: #dbeafe; cursor: pointer; }
+  #board div.me { background: #facc15; }
+  #board div.ai { background: #ef4444; }
+  #msg { min-height: 1.6em; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;立式五子棋&lt;/h1&gt;
+&lt;p&gt;點任何一欄，棋子會掉到最下面。先在橫、直、斜連成 5 顆就贏。你是黃色。&lt;/p&gt;
+&lt;div id=&quot;board&quot;&gt;&lt;/div&gt;
+&lt;p id=&quot;msg&quot;&gt;輪到你&lt;/p&gt;
+
+&lt;script&gt;
+<span class="cm">// #region board</span>
+<span class="cm">// 步驟 1：盤面 9 欄 × 8 列，用一維陣列存（第 r 列第 c 欄 = r * COLS + c）。</span>
+<span class="cm">// 另外記住每一欄已經疊了幾顆（height），落子時不用從下往上找空位。</span>
+const COLS = 9, ROWS = 8;
+const cells = new Array(COLS * ROWS).fill(0);   <span class="cm">// 0 空、1 玩家、2 電腦</span>
+const height = new Array(COLS).fill(0);
+
+function drop(col, who) {                       <span class="cm">// 回傳落在哪一格；滿了回傳 -1</span>
+  if (height[col] &gt;= ROWS) return -1;
+  const row = ROWS - 1 - height[col];           <span class="cm">// 最下面一列是 ROWS-1</span>
+  height[col]++;
+  cells[row * COLS + col] = who;
+  return row * COLS + col;
+}
+function lift(col) {                            <span class="cm">// 收回這一欄最上面那顆（電腦往下想時用）</span>
+  height[col]--;
+  cells[(ROWS - 1 - height[col]) * COLS + col] = 0;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region win</span>
+<span class="cm">// 步驟 2：判斷輸贏只看剛下的那顆：往 4 個方向（橫、直、兩種斜）兩邊數，連續 ≥ 5 就贏。</span>
+function isWin(index) {
+  const who = cells[index], r0 = Math.floor(index / COLS), c0 = index % COLS;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    let count = 1;
+    for (const sign of [1, -1]) {
+      let r = r0 + dr * sign, c = c0 + dc * sign;
+      while (r &gt;= 0 &amp;&amp; r &lt; ROWS &amp;&amp; c &gt;= 0 &amp;&amp; c &lt; COLS &amp;&amp; cells[r * COLS + c] === who) {
+        count++; r += dr * sign; c += dc * sign;
+      }
+    }
+    if (count &gt;= 5) return true;
+  }
+  return false;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region eval</span>
+<span class="cm">// 步驟 3：替盤面打分數。列出所有「連續 5 格」的窗口，只有一方棋子的窗口才算分。</span>
+const WINDOWS = [];
+for (let r = 0; r &lt; ROWS; r++) for (let c = 0; c &lt; COLS; c++)
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const w = [];
+    for (let k = 0; k &lt; 5; k++) {
+      const rr = r + dr * k, cc = c + dc * k;
+      if (rr &lt; 0 || rr &gt;= ROWS || cc &lt; 0 || cc &gt;= COLS) break;
+      w.push(rr * COLS + cc);
+    }
+    if (w.length === 5) WINDOWS.push(w);
+  }
+console.log(&#x27;窗口數&#x27;, WINDOWS.length);           // 應該是 116
+const SCORE = [0, 2, 13, 95, 2200];               <span class="cm">// 窗口裡有 0～4 顆同一方的棋子</span>
+
+function evaluate(me) {                           <span class="cm">// 對 me 來說盤面有多好</span>
+  const you = 3 - me;
+  let total = 0;
+  for (const w of WINDOWS) {
+    let mine = 0, yours = 0;
+    for (const i of w) { if (cells[i] === me) mine++; else if (cells[i] === you) yours++; }
+    if (mine &amp;&amp; !yours) total += SCORE[mine];
+    if (yours &amp;&amp; !mine) total -= SCORE[yours];    <span class="cm">// 對手用一模一樣的分數（攻守對稱）</span>
+  }
+  return total;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region search</span>
+<span class="cm">// 步驟 4：往下想幾步（Negamax + Alpha-Beta）。從中間的欄開始試，比較快剪枝。</span>
+const ORDER = [4, 3, 5, 2, 6, 1, 7, 0, 8];
+function negamax(who, depth, alpha, beta) {
+  if (depth === 0) return evaluate(who);
+  let best = -Infinity, moved = false;
+  for (const col of ORDER) {
+    const at = drop(col, who);
+    if (at === -1) continue;
+    moved = true;
+    const score = isWin(at) ? 100000 + depth : -negamax(3 - who, depth - 1, -beta, -alpha);
+    lift(col);
+    if (score &gt; best) best = score;
+    if (best &gt; alpha) alpha = best;
+    if (alpha &gt;= beta) break;
+  }
+  return moved ? best : 0;                         <span class="cm">// 盤面滿了：平手</span>
+}
+function aiMove(depth = 4) {
+  let best = -Infinity, choice = -1;
+  for (const col of ORDER) {
+    const at = drop(col, 2);
+    if (at === -1) continue;
+    const score = isWin(at) ? Infinity : -negamax(1, depth - 1, -Infinity, Infinity);
+    lift(col);
+    if (score &gt; best) { best = score; choice = col; }
+  }
+  return choice;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region ui</span>
+<span class="cm">// 步驟 5：畫面。點格子就是選那一欄。</span>
+const $ = id =&gt; document.getElementById(id);
+let over = false;
+function render() {
+  $(&#x27;board&#x27;).textContent = &#x27;&#x27;;
+  cells.forEach((v, i) =&gt; {
+    const d = document.createElement(&#x27;div&#x27;);
+    d.className = v === 1 ? &#x27;me&#x27; : v === 2 ? &#x27;ai&#x27; : &#x27;&#x27;;
+    d.addEventListener(&#x27;click&#x27;, () =&gt; play(i % COLS));
+    $(&#x27;board&#x27;).appendChild(d);
+  });
+}
+function play(col) {
+  if (over) return;
+  const at = drop(col, 1);
+  if (at === -1) return;                           <span class="cm">// 這欄滿了</span>
+  render();
+  if (isWin(at)) { over = true; $(&#x27;msg&#x27;).textContent = &#x27;🎉 你贏了！&#x27;; return; }
+  $(&#x27;msg&#x27;).textContent = &#x27;電腦想一下…&#x27;;
+  setTimeout(() =&gt; {
+    const c = aiMove(4);
+    if (c === -1) { $(&#x27;msg&#x27;).textContent = &#x27;平手&#x27;; return; }
+    const at2 = drop(c, 2);
+    render();
+    if (isWin(at2)) { over = true; $(&#x27;msg&#x27;).textContent = &#x27;電腦贏了！&#x27;; return; }
+    $(&#x27;msg&#x27;).textContent = &#x27;輪到你&#x27;;
+  }, 30);
+}
+render();
+<span class="cm">// #endregion</span>
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>把連成的五顆標出來（改 isWin，讓它回傳那條線的格子，再加一個 CSS class 讓它們發光）。</li><li>加一個「悔棋」按鈕：記下每一步下在哪一欄，按一下就 lift() 兩次（你的和電腦的）。</li><li>讓電腦先檢查「下一步就能贏」和「對手下一步就會贏」兩種情況，直接下或直接擋，不用搜尋（遊戲裡就是這樣做，見「🤖 AI 搜尋」分頁）。</li><li>挑戰：「逐層加深」。先用深度 1 算，再 2、3、4…，每次都記下最好的一步，時間超過 200 毫秒就停，用最後算完的那一層的答案。</li></ol></section></div><div class="tab-content" id="ai" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#tactics">I. 先檢查「這一手就結束」的情況</a></li><li><a href="#search">II. 一層一層加深，時間到就用上一層的答案</a></li><li><a href="#speed">III. 讓搜尋真的跑得動的三個細節</a></li><li><a href="#eval">IV. 評估函式必須「對稱」</a></li><li><a href="#bench">V. 實際量到的速度</a></li></ol></div><section class="section-block" id="tactics"><h2>I. 先檢查「這一手就結束」的情況</h2>
 <p>AI 只能往下想有限的步數，最大的風險是因為時間到了、或簡單難度的隨機性，而漏掉「下一手就分出勝負」的局面。所以在搜尋之前，先做兩個不受難度影響的檢查：</p>
 <ol class="steps">
 <li>逐欄試下：如果自己有任何一欄可以直接連成五顆，就直接下，不必搜尋。</li>

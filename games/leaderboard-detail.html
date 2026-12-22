@@ -36,7 +36,7 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="basics">🌏 白話說明</button><button class="tab-btn" aria-controls="safety">🛡️ 怎麼擋假成績</button><button class="tab-btn" aria-controls="making">🔧 做的過程</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="basics">🌏 白話說明</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="safety">🛡️ 怎麼擋假成績</button><button class="tab-btn" aria-controls="making">🔧 做的過程</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
@@ -66,7 +66,284 @@
 <li><strong>只留比較好的</strong>：如果這台手機之前上傳過，而這次比較慢，就不更新成績（但暱稱會更新）。</li>
 <li><strong>算名次、回傳</strong>：數一數有幾個人比你快，加 1 就是你的名次。畫面顯示「🌏 全球第 3 名（共 25 人）」。</li>
 </ol>
-<p>整個過程通常不到一秒。如果 8 秒都沒有回應（例如網路很差），畫面會說連不上，讓你再按一次。</p></section><section class="section-block" id="words"><h2>V. 名詞小辭典</h2><div class="table-wrap"><table class="kv"><thead><tr><th>名詞</th><th>白話解釋</th></tr></thead><tbody><tr><td>伺服器</td><td>一直開著、放在網路上的電腦，負責幫大家記東西、回答問題。</td></tr><tr><td>資料庫</td><td>專門用來存資料、查資料的軟體。可以先想成很多張很大的 Excel 表。</td></tr><tr><td>localStorage</td><td>瀏覽器給每個網站的小抽屜，只存在這台裝置上。</td></tr><tr><td>函式</td><td>一段寫好的步驟，給它輸入，它照步驟做完給你結果。這裡的守門員就是一個函式。</td></tr><tr><td>金鑰（key）</td><td>一串字，證明「這個請求是從這個網站來的」。下一個分頁會講為什麼它可以公開。</td></tr><tr><td>API</td><td>程式跟程式講話的方式。網頁用「把資料送到某個網址」的方式跟 Supabase 講話。</td></tr></tbody></table></div></section></div><div class="tab-content" id="safety" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#key">I. 金鑰寫在網頁裡，不怕被偷嗎</a></li><li><a href="#schulte">II. 數字方格：25 下的時間要對得起來</a></li><li><a href="#runner">III. 跑酷：跑多遠要跟花多久對得起來</a></li><li><a href="#others">IV. 其他規則</a></li></ol></div><section class="section-block" id="key"><h2>I. 金鑰寫在網頁裡，不怕被偷嗎</h2>
+<p>整個過程通常不到一秒。如果 8 秒都沒有回應（例如網路很差），畫面會說連不上，讓你再按一次。</p></section><section class="section-block" id="words"><h2>V. 名詞小辭典</h2><div class="table-wrap"><table class="kv"><thead><tr><th>名詞</th><th>白話解釋</th></tr></thead><tbody><tr><td>伺服器</td><td>一直開著、放在網路上的電腦，負責幫大家記東西、回答問題。</td></tr><tr><td>資料庫</td><td>專門用來存資料、查資料的軟體。可以先想成很多張很大的 Excel 表。</td></tr><tr><td>localStorage</td><td>瀏覽器給每個網站的小抽屜，只存在這台裝置上。</td></tr><tr><td>函式</td><td>一段寫好的步驟，給它輸入，它照步驟做完給你結果。這裡的守門員就是一個函式。</td></tr><tr><td>金鑰（key）</td><td>一串字，證明「這個請求是從這個網站來的」。下一個分頁會講為什麼它可以公開。</td></tr><tr><td>API</td><td>程式跟程式講話的方式。網頁用「把資料送到某個網址」的方式跟 Supabase 講話。</td></tr></tbody></table></div></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：註冊 Supabase、開一個專案</a></li><li><a href="#learn-2">步驟 2：建資料表和兩個「櫃台」</a></li><li><a href="#learn-3">步驟 3：把網址和金鑰填進網頁</a></li><li><a href="#learn-4">步驟 4：不用帳號，也認得同一個人</a></li><li><a href="#learn-5">步驟 5：呼叫資料庫的函式</a></li><li><a href="#learn-6">步驟 6：遊戲、上傳、顯示排行榜</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你做一個最簡單的全球排行榜：一個「5 秒內狂點」的小遊戲，成績上傳到你自己的 Supabase。就算還沒註冊 Supabase，範例也會先用「存在瀏覽器裡的假伺服器」讓你玩，確定看懂了再接真的。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
+<ol class="steps">
+<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
+<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
+</ol>
+<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
+<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/leaderboard.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：註冊 Supabase、開一個專案</h2>
+<ol class="steps">
+<li>到 <a href="https://supabase.com/" target="_blank" rel="noopener">supabase.com</a> 註冊（可以用 GitHub 帳號），按「New project」。</li>
+<li>取一個專案名稱、設一組資料庫密碼（自己記好，網頁用不到它），地區選離你近的（例如 Tokyo 或 Singapore）。</li>
+<li>等一兩分鐘建好之後，按專案首頁上方的 <strong>Connect</strong>，就會看到兩個你需要的東西：專案網址（像 <span class="inline-code">https://abcdefgh.supabase.co</span>）和 <strong>publishable key</strong>（<span class="inline-code">sb_publishable_</span> 開頭）。也可以在 Project Settings 裡找：網址在 Data API，金鑰在 API Keys（選單名稱偶爾會改，找不到就用 Connect）。</li>
+</ol>
+<div class="callout warn"><span class="callout-title">只有 publishable key 可以放進網頁</span><p>同一頁還有一把 <strong>secret key</strong>（或舊版叫 service_role）。那把鑰匙可以繞過所有保護，<strong>絕對不能</strong>放進網頁或傳給別人。網頁只用 publishable key。</p></div></section><section class="section-block" id="learn-2"><h2>步驟 2：建資料表和兩個「櫃台」</h2>
+<p>左邊選單點 <strong>SQL Editor</strong>，把下面整段貼進去，按右下角 <strong>Run</strong>。看到「Success. No rows returned」就成功了。</p>
+<p>這段 SQL 做了五件事：建一張成績表；把表鎖起來（網頁不能直接讀寫）；開一個「上傳成績」的函式，裡面檢查暱稱和分數合不合理、只留最好的；開一個「看前 10 名」的函式，只回傳暱稱和分數；最後只允許網頁呼叫這兩個函式。</p>
+<div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">leaderboard.sql（貼到 SQL Editor）</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">-- 1. 成績表：一台裝置在一個遊戲只有一列</span>
+create table if not exists public.my_scores (
+  game    text not null,
+  device  text not null,
+  name    text not null,
+  score   numeric not null,
+  updated timestamptz not null default now(),
+  primary key (game, device)
+);
+
+<span class="cm">-- 2. 把表鎖起來：開啟 RLS、而且不寫任何規則 = 網頁不能直接讀寫</span>
+alter table public.my_scores enable row level security;
+revoke all on public.my_scores from anon, authenticated;
+
+<span class="cm">-- 3. 櫃台一：上傳成績（分數越高越好）</span>
+create or replace function public.my_submit(p_game text, p_device text, p_name text, p_score numeric)
+returns json
+language plpgsql
+security definer               <span class="cm">-- 用「建立者」的權限執行，所以碰得到鎖起來的表</span>
+set search_path = public
+as $$
+declare
+  clean text := btrim(coalesce(p_name, &#x27;&#x27;));
+  best  numeric;
+begin
+  if char_length(clean) not between 1 and 12 then
+    return json_build_object(&#x27;ok&#x27;, false, &#x27;why&#x27;, &#x27;暱稱要 1～12 個字&#x27;);
+  end if;
+  if p_score is null or p_score &lt; 0 or p_score &gt; 100000 then
+    return json_build_object(&#x27;ok&#x27;, false, &#x27;why&#x27;, &#x27;分數不合理&#x27;);
+  end if;
+  insert into my_scores as s (game, device, name, score)
+  values (p_game, p_device, clean, p_score)
+  on conflict (game, device) do update
+    set name = excluded.name,
+        score = greatest(s.score, excluded.score),   <span class="cm">-- 只留比較好的</span>
+        updated = now();
+  select score into best from my_scores where game = p_game and device = p_device;
+  return json_build_object(&#x27;ok&#x27;, true, &#x27;best&#x27;, best,
+    &#x27;rank&#x27;, (select count(*) + 1 from my_scores where game = p_game and score &gt; best));
+end $$;
+
+<span class="cm">-- 4. 櫃台二：看前 10 名（不回傳裝置代號）</span>
+create or replace function public.my_top(p_game text)
+returns json
+language sql
+security definer
+set search_path = public
+as $$
+  select coalesce(json_agg(t), &#x27;[]&#x27;::json) from (
+    select name, score from my_scores
+    where game = p_game order by score desc, updated limit 10
+  ) t;
+$$;
+
+<span class="cm">-- 5. 只開放這兩個櫃台給網頁用</span>
+grant execute on function public.my_submit(text, text, text, numeric) to anon, authenticated;
+grant execute on function public.my_top(text) to anon, authenticated;</code></pre></div></div>
+<p>這就是「🛡️ 怎麼擋假成績」分頁說的郵局比喻：表是倉庫（鎖起來），函式是櫃台（由它檢查、由它放進倉庫）。<span class="inline-code">security definer</span> 讓函式用「建立者」的權限執行，所以它碰得到鎖起來的表，而網頁碰不到。</p><div class="callout good"><span class="callout-title">試試看</span><p>在 SQL Editor 另外跑 <span class="inline-code">select my_submit('test', 'dev-1', '小明', 50);</span>，再跑 <span class="inline-code">select my_top('test');</span>，應該會看到小明在第 1 名。再到左邊 <strong>Table Editor</strong> 打開 my_scores，就看得到這一列。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：把網址和金鑰填進網頁</h2>
+<p>打開完整範例檔案，最上面兩行換成你自己的網址和 publishable key。這兩個值本來就會出現在網頁原始碼裡，任何人都看得到，所以安全不能靠「藏」，而是靠上一步那些規則。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：填入你的 Supabase 網址和 publishable key（Project Settings → API Keys）。</span>
+<span class="cm">// 這兩個值本來就會出現在網頁上，是公開的；保護資料靠的是資料庫裡的規則，不是藏鑰匙。</span>
+<span class="cm">// 留空的話，會改用「存在這台瀏覽器裡的假伺服器」，讓你先玩玩看。</span>
+const SUPABASE_URL = &#x27;&#x27;;        // 例如 &#x27;https://abcdefgh.supabase.co&#x27;
+const SUPABASE_KEY = &#x27;&#x27;;        // 例如 &#x27;sb_publishable_xxxxxxxx&#x27;
+const GAME = &#x27;tap5&#x27;;</code></pre></div></div></section><section class="section-block" id="learn-4"><h2>步驟 4：不用帳號，也認得同一個人</h2>
+<p><span class="inline-code">crypto.randomUUID()</span> 會產生一串幾乎不可能重複的亂碼。第一次上傳時產生一串，存在 localStorage，之後都用同一串，資料庫就知道「這是同一台裝置」，只留它最好的成績。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：不用帳號，怎麼認得「同一個人」？第一次隨機產生一串很長的亂碼存在瀏覽器，之後一直用它。</span>
+function deviceId() {
+  let id = null;
+  try { id = localStorage.getItem(&#x27;learn-device&#x27;); } catch (e) {}
+  if (!id) {
+    id = crypto.randomUUID();                       <span class="cm">// 像 &#x27;3b241101-e2bb-4255-8caf-4136c566a962&#x27;</span>
+    try { localStorage.setItem(&#x27;learn-device&#x27;, id); } catch (e) {}
+  }
+  return id;
+}</code></pre></div></div></section><section class="section-block" id="learn-5"><h2>步驟 5：呼叫資料庫的函式</h2>
+<p>Supabase 會自動幫每個函式開一個網址：<span class="inline-code">POST 你的網址/rest/v1/rpc/函式名稱</span>。參數用 JSON 放在 body 裡，名字要跟 SQL 裡的參數名稱一樣（p_game、p_name…），header 裡放 <span class="inline-code">apikey</span>。</p>
+<p><span class="inline-code">fetch</span> 是瀏覽器內建「發送網路請求」的函式；<span class="inline-code">async</span>／<span class="inline-code">await</span> 讓你可以「等回應回來再繼續」，寫起來像一般的程式一樣由上往下。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 5：呼叫資料庫的函式（Supabase 叫它 RPC）：把參數用 JSON 送到 /rest/v1/rpc/函式名稱。</span>
+async function rpc(fn, args) {
+  if (!SUPABASE_URL) return fakeServer(fn, args);   <span class="cm">// 還沒設定：用假的</span>
+  const res = await fetch(SUPABASE_URL + &#x27;/rest/v1/rpc/&#x27; + fn, {
+    method: &#x27;POST&#x27;,
+    headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27;, apikey: SUPABASE_KEY },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error(&#x27;伺服器回應 &#x27; + res.status);
+  return res.json();
+}</code></pre></div></div></section><section class="section-block" id="learn-6"><h2>步驟 6：遊戲、上傳、顯示排行榜</h2>
+<p>遊戲本身很簡單：第一次點按鈕開始計時 5 秒，時間到就記下點了幾下。上傳時呼叫 <span class="inline-code">my_submit</span>，成功就顯示名次，再重新讀一次 <span class="inline-code">my_top</span>。</p>
+<p>兩個細節：網路請求一定要包 try/catch（網路斷了、伺服器暫停都有可能），失敗就讓使用者可以再按一次；別人的暱稱一律用 <span class="inline-code">textContent</span> 放進畫面。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 6：遊戲本身（5 秒狂點），以及上傳、顯示排行榜。</span>
+const $ = id =&gt; document.getElementById(id);
+let taps = 0, endAt = 0, score = 0;
+$(&#x27;tap&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  const now = performance.now();
+  if (now &gt; endAt) {                                 <span class="cm">// 還沒開始（或上一局結束了）：開始新的一局</span>
+    taps = 0; endAt = now + 5000;
+    $(&#x27;upload&#x27;).disabled = true;
+    setTimeout(() =&gt; {
+      score = taps;
+      $(&#x27;tap&#x27;).textContent = &#x27;再來一局&#x27;;
+      $(&#x27;msg&#x27;).textContent = &#x27;時間到！你點了 &#x27; + score + &#x27; 下&#x27;;
+      $(&#x27;upload&#x27;).disabled = false;
+    }, 5000);
+  }
+  taps++;
+  $(&#x27;tap&#x27;).textContent = &#x27;點了 &#x27; + taps + &#x27; 下&#x27;;
+});
+$(&#x27;upload&#x27;).addEventListener(&#x27;click&#x27;, async () =&gt; {
+  $(&#x27;upload&#x27;).disabled = true;
+  try {
+    const r = await rpc(&#x27;my_submit&#x27;, { p_game: GAME, p_device: deviceId(), p_name: $(&#x27;name&#x27;).value, p_score: score });
+    $(&#x27;msg&#x27;).textContent = r.ok ? &#x27;上傳成功！你的最佳是 &#x27; + r.best + &#x27; 下，第 &#x27; + r.rank + &#x27; 名&#x27; : &#x27;沒有上傳：&#x27; + r.why;
+    if (!r.ok) $(&#x27;upload&#x27;).disabled = false;
+    showTop();
+  } catch (e) {
+    $(&#x27;msg&#x27;).textContent = &#x27;連不上排行榜：&#x27; + e.message;
+    $(&#x27;upload&#x27;).disabled = false;
+  }
+});
+async function showTop() {
+  try {
+    const rows = await rpc(&#x27;my_top&#x27;, { p_game: GAME });
+    $(&#x27;top&#x27;).textContent = &#x27;&#x27;;
+    for (const r of rows) {
+      const li = document.createElement(&#x27;li&#x27;);
+      li.textContent = r.name + &#x27;：&#x27; + r.score + &#x27; 下&#x27;;   // 暱稱是別人打的字，一定用 textContent
+      $(&#x27;top&#x27;).appendChild(li);
+    }
+  } catch (e) {
+    $(&#x27;top&#x27;).textContent = &#x27;讀不到排行榜&#x27;;
+  }
+}
+$(&#x27;mode&#x27;).textContent = SUPABASE_URL ? &#x27;連線到你的 Supabase&#x27; : &#x27;目前用的是假伺服器（只存在這台瀏覽器）。填好網址和金鑰就會變成真的全球排行榜。&#x27;;
+showTop();</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>先不填網址，用假伺服器玩幾局、換不同暱稱上傳，看看「只留最好的」有沒有作用。再填上你的網址和金鑰，用兩支手機各玩一次，兩邊的排行榜應該會出現彼此的名字。</p></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 132 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/leaderboard.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/leaderboard.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">leaderboard.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-TW&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
+&lt;title&gt;自己做全球排行榜（教學範例）&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #tap { font-size: 1.4rem; width: 100%; padding: 1.4rem; border-radius: 14px; }
+  #top li { font-family: monospace; }
+  #msg { min-height: 1.6em; }
+  .note { font-size: 0.85rem; color: #666; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;5 秒狂點排行榜&lt;/h1&gt;
+&lt;p&gt;按下按鈕開始，5 秒內點越多下越好，然後上傳到排行榜。&lt;/p&gt;
+&lt;button id=&quot;tap&quot;&gt;開始&lt;/button&gt;
+&lt;p id=&quot;msg&quot;&gt;&lt;/p&gt;
+&lt;input id=&quot;name&quot; maxlength=&quot;12&quot; placeholder=&quot;你的暱稱&quot;&gt;
+&lt;button id=&quot;upload&quot; disabled&gt;上傳成績&lt;/button&gt;
+&lt;h2&gt;前 10 名&lt;/h2&gt;
+&lt;ol id=&quot;top&quot;&gt;&lt;/ol&gt;
+&lt;p class=&quot;note&quot; id=&quot;mode&quot;&gt;&lt;/p&gt;
+
+&lt;script&gt;
+<span class="cm">// #region config</span>
+<span class="cm">// 步驟 3：填入你的 Supabase 網址和 publishable key（Project Settings → API Keys）。</span>
+<span class="cm">// 這兩個值本來就會出現在網頁上，是公開的；保護資料靠的是資料庫裡的規則，不是藏鑰匙。</span>
+<span class="cm">// 留空的話，會改用「存在這台瀏覽器裡的假伺服器」，讓你先玩玩看。</span>
+const SUPABASE_URL = &#x27;&#x27;;        // 例如 &#x27;https://abcdefgh.supabase.co&#x27;
+const SUPABASE_KEY = &#x27;&#x27;;        // 例如 &#x27;sb_publishable_xxxxxxxx&#x27;
+const GAME = &#x27;tap5&#x27;;
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region device</span>
+<span class="cm">// 步驟 4：不用帳號，怎麼認得「同一個人」？第一次隨機產生一串很長的亂碼存在瀏覽器，之後一直用它。</span>
+function deviceId() {
+  let id = null;
+  try { id = localStorage.getItem(&#x27;learn-device&#x27;); } catch (e) {}
+  if (!id) {
+    id = crypto.randomUUID();                       <span class="cm">// 像 &#x27;3b241101-e2bb-4255-8caf-4136c566a962&#x27;</span>
+    try { localStorage.setItem(&#x27;learn-device&#x27;, id); } catch (e) {}
+  }
+  return id;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region rpc</span>
+<span class="cm">// 步驟 5：呼叫資料庫的函式（Supabase 叫它 RPC）：把參數用 JSON 送到 /rest/v1/rpc/函式名稱。</span>
+async function rpc(fn, args) {
+  if (!SUPABASE_URL) return fakeServer(fn, args);   <span class="cm">// 還沒設定：用假的</span>
+  const res = await fetch(SUPABASE_URL + &#x27;/rest/v1/rpc/&#x27; + fn, {
+    method: &#x27;POST&#x27;,
+    headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27;, apikey: SUPABASE_KEY },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error(&#x27;伺服器回應 &#x27; + res.status);
+  return res.json();
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// 假伺服器：照著 SQL 裡兩個函式的規則，用 localStorage 模擬（只有你自己看得到）</span>
+function fakeServer(fn, args) {
+  let rows = [];
+  try { rows = JSON.parse(localStorage.getItem(&#x27;learn-fake-scores&#x27;)) || []; } catch (e) {}
+  if (fn === &#x27;my_top&#x27;) {
+    return rows.filter(r =&gt; r.game === args.p_game).sort((a, b) =&gt; b.score - a.score)
+               .slice(0, 10).map(r =&gt; ({ name: r.name, score: r.score }));
+  }
+  const name = (args.p_name || &#x27;&#x27;).trim();
+  if (name.length &lt; 1 || name.length &gt; 12) return { ok: false, why: &#x27;暱稱要 1～12 個字&#x27; };
+  let row = rows.find(r =&gt; r.game === args.p_game &amp;&amp; r.device === args.p_device);
+  if (!row) { row = { game: args.p_game, device: args.p_device, score: args.p_score }; rows.push(row); }
+  row.name = name;
+  row.score = Math.max(row.score, args.p_score);
+  try { localStorage.setItem(&#x27;learn-fake-scores&#x27;, JSON.stringify(rows)); } catch (e) {}
+  return { ok: true, best: row.score, rank: rows.filter(r =&gt; r.game === args.p_game &amp;&amp; r.score &gt; row.score).length + 1 };
+}
+
+<span class="cm">// #region game</span>
+<span class="cm">// 步驟 6：遊戲本身（5 秒狂點），以及上傳、顯示排行榜。</span>
+const $ = id =&gt; document.getElementById(id);
+let taps = 0, endAt = 0, score = 0;
+$(&#x27;tap&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  const now = performance.now();
+  if (now &gt; endAt) {                                 <span class="cm">// 還沒開始（或上一局結束了）：開始新的一局</span>
+    taps = 0; endAt = now + 5000;
+    $(&#x27;upload&#x27;).disabled = true;
+    setTimeout(() =&gt; {
+      score = taps;
+      $(&#x27;tap&#x27;).textContent = &#x27;再來一局&#x27;;
+      $(&#x27;msg&#x27;).textContent = &#x27;時間到！你點了 &#x27; + score + &#x27; 下&#x27;;
+      $(&#x27;upload&#x27;).disabled = false;
+    }, 5000);
+  }
+  taps++;
+  $(&#x27;tap&#x27;).textContent = &#x27;點了 &#x27; + taps + &#x27; 下&#x27;;
+});
+$(&#x27;upload&#x27;).addEventListener(&#x27;click&#x27;, async () =&gt; {
+  $(&#x27;upload&#x27;).disabled = true;
+  try {
+    const r = await rpc(&#x27;my_submit&#x27;, { p_game: GAME, p_device: deviceId(), p_name: $(&#x27;name&#x27;).value, p_score: score });
+    $(&#x27;msg&#x27;).textContent = r.ok ? &#x27;上傳成功！你的最佳是 &#x27; + r.best + &#x27; 下，第 &#x27; + r.rank + &#x27; 名&#x27; : &#x27;沒有上傳：&#x27; + r.why;
+    if (!r.ok) $(&#x27;upload&#x27;).disabled = false;
+    showTop();
+  } catch (e) {
+    $(&#x27;msg&#x27;).textContent = &#x27;連不上排行榜：&#x27; + e.message;
+    $(&#x27;upload&#x27;).disabled = false;
+  }
+});
+async function showTop() {
+  try {
+    const rows = await rpc(&#x27;my_top&#x27;, { p_game: GAME });
+    $(&#x27;top&#x27;).textContent = &#x27;&#x27;;
+    for (const r of rows) {
+      const li = document.createElement(&#x27;li&#x27;);
+      li.textContent = r.name + &#x27;：&#x27; + r.score + &#x27; 下&#x27;;   // 暱稱是別人打的字，一定用 textContent
+      $(&#x27;top&#x27;).appendChild(li);
+    }
+  } catch (e) {
+    $(&#x27;top&#x27;).textContent = &#x27;讀不到排行榜&#x27;;
+  }
+}
+$(&#x27;mode&#x27;).textContent = SUPABASE_URL ? &#x27;連線到你的 Supabase&#x27; : &#x27;目前用的是假伺服器（只存在這台瀏覽器）。填好網址和金鑰就會變成真的全球排行榜。&#x27;;
+showTop();
+<span class="cm">// #endregion</span>
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>在 SQL 的 my_submit 裡加一條規則：同一台裝置 5 秒內只能上傳一次（提示：在表裡多記一個「上次上傳時間」）。</li><li>把 my_top 改成也回傳日期，畫面上顯示「12/22」。</li><li>改成「越小越好」的遊戲（例如反應時間）：SQL 的 greatest 換成 least、排序 desc 換成 asc。</li><li>挑戰：防作弊。像數字方格一樣，把過程（每一下點擊的時間）一起送上去，在 SQL 裡檢查「兩下之間至少隔 0.05 秒」。</li></ol><div class="callout "><span class="callout-title">免費方案的提醒</span><p>Supabase 免費專案如果一週都沒什麼人用，會被暫停（會先寄信通知），到後台按一下就能恢復。做給朋友玩的小遊戲用免費方案就很夠了。</p></div></section></div><div class="tab-content" id="safety" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#key">I. 金鑰寫在網頁裡，不怕被偷嗎</a></li><li><a href="#schulte">II. 數字方格：25 下的時間要對得起來</a></li><li><a href="#runner">III. 跑酷：跑多遠要跟花多久對得起來</a></li><li><a href="#others">IV. 其他規則</a></li></ol></div><section class="section-block" id="key"><h2>I. 金鑰寫在網頁裡，不怕被偷嗎</h2>
 <p>要連到 Supabase，網頁需要知道網址和一把「金鑰」。這兩個東西就寫在網頁的程式裡，任何人按右鍵「檢視原始碼」都看得到。這樣安全嗎？</p>
 <p>安全，因為這把金鑰本來就是設計給大家看的（Supabase 叫它 <em>publishable key</em>，「可以公開的金鑰」）。真正的保護不是「藏好鑰匙」，而是<strong>這把鑰匙能開的門很少</strong>。</p>
 <div class="callout "><span class="callout-title">用郵局來比喻</span><p>每個人都可以走進郵局大門（金鑰），但你不能自己走進後面的倉庫翻信件。你只能到櫃台，把東西交給櫃台人員（函式），由他檢查、由他放進倉庫。</p></div>

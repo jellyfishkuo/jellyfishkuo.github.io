@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做全球排行榜（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #tap { font-size: 1.4rem; width: 100%; padding: 1.4rem; border-radius: 14px; }
+  #top li { font-family: monospace; }
+  #msg { min-height: 1.6em; }
+  .note { font-size: 0.85rem; color: #666; }
+</style>
+</head>
+<body>
+<h1>5 秒狂點排行榜</h1>
+<p>按下按鈕開始，5 秒內點越多下越好，然後上傳到排行榜。</p>
+<button id="tap">開始</button>
+<p id="msg"></p>
+<input id="name" maxlength="12" placeholder="你的暱稱">
+<button id="upload" disabled>上傳成績</button>
+<h2>前 10 名</h2>
+<ol id="top"></ol>
+<p class="note" id="mode"></p>
+
+<script>
+// #region config
+// 步驟 3：填入你的 Supabase 網址和 publishable key（Project Settings → API Keys）。
+// 這兩個值本來就會出現在網頁上，是公開的；保護資料靠的是資料庫裡的規則，不是藏鑰匙。
+// 留空的話，會改用「存在這台瀏覽器裡的假伺服器」，讓你先玩玩看。
+const SUPABASE_URL = '';        // 例如 'https://abcdefgh.supabase.co'
+const SUPABASE_KEY = '';        // 例如 'sb_publishable_xxxxxxxx'
+const GAME = 'tap5';
+// #endregion
+
+// #region device
+// 步驟 4：不用帳號，怎麼認得「同一個人」？第一次隨機產生一串很長的亂碼存在瀏覽器，之後一直用它。
+function deviceId() {
+  let id = null;
+  try { id = localStorage.getItem('learn-device'); } catch (e) {}
+  if (!id) {
+    id = crypto.randomUUID();                       // 像 '3b241101-e2bb-4255-8caf-4136c566a962'
+    try { localStorage.setItem('learn-device', id); } catch (e) {}
+  }
+  return id;
+}
+// #endregion
+
+// #region rpc
+// 步驟 5：呼叫資料庫的函式（Supabase 叫它 RPC）：把參數用 JSON 送到 /rest/v1/rpc/函式名稱。
+async function rpc(fn, args) {
+  if (!SUPABASE_URL) return fakeServer(fn, args);   // 還沒設定：用假的
+  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error('伺服器回應 ' + res.status);
+  return res.json();
+}
+// #endregion
+
+// 假伺服器：照著 SQL 裡兩個函式的規則，用 localStorage 模擬（只有你自己看得到）
+function fakeServer(fn, args) {
+  let rows = [];
+  try { rows = JSON.parse(localStorage.getItem('learn-fake-scores')) || []; } catch (e) {}
+  if (fn === 'my_top') {
+    return rows.filter(r => r.game === args.p_game).sort((a, b) => b.score - a.score)
+               .slice(0, 10).map(r => ({ name: r.name, score: r.score }));
+  }
+  const name = (args.p_name || '').trim();
+  if (name.length < 1 || name.length > 12) return { ok: false, why: '暱稱要 1～12 個字' };
+  let row = rows.find(r => r.game === args.p_game && r.device === args.p_device);
+  if (!row) { row = { game: args.p_game, device: args.p_device, score: args.p_score }; rows.push(row); }
+  row.name = name;
+  row.score = Math.max(row.score, args.p_score);
+  try { localStorage.setItem('learn-fake-scores', JSON.stringify(rows)); } catch (e) {}
+  return { ok: true, best: row.score, rank: rows.filter(r => r.game === args.p_game && r.score > row.score).length + 1 };
+}
+
+// #region game
+// 步驟 6：遊戲本身（5 秒狂點），以及上傳、顯示排行榜。
+const $ = id => document.getElementById(id);
+let taps = 0, endAt = 0, score = 0;
+$('tap').addEventListener('click', () => {
+  const now = performance.now();
+  if (now > endAt) {                                 // 還沒開始（或上一局結束了）：開始新的一局
+    taps = 0; endAt = now + 5000;
+    $('upload').disabled = true;
+    setTimeout(() => {
+      score = taps;
+      $('tap').textContent = '再來一局';
+      $('msg').textContent = '時間到！你點了 ' + score + ' 下';
+      $('upload').disabled = false;
+    }, 5000);
+  }
+  taps++;
+  $('tap').textContent = '點了 ' + taps + ' 下';
+});
+$('upload').addEventListener('click', async () => {
+  $('upload').disabled = true;
+  try {
+    const r = await rpc('my_submit', { p_game: GAME, p_device: deviceId(), p_name: $('name').value, p_score: score });
+    $('msg').textContent = r.ok ? '上傳成功！你的最佳是 ' + r.best + ' 下，第 ' + r.rank + ' 名' : '沒有上傳：' + r.why;
+    if (!r.ok) $('upload').disabled = false;
+    showTop();
+  } catch (e) {
+    $('msg').textContent = '連不上排行榜：' + e.message;
+    $('upload').disabled = false;
+  }
+});
+async function showTop() {
+  try {
+    const rows = await rpc('my_top', { p_game: GAME });
+    $('top').textContent = '';
+    for (const r of rows) {
+      const li = document.createElement('li');
+      li.textContent = r.name + '：' + r.score + ' 下';   // 暱稱是別人打的字，一定用 textContent
+      $('top').appendChild(li);
+    }
+  } catch (e) {
+    $('top').textContent = '讀不到排行榜';
+  }
+}
+$('mode').textContent = SUPABASE_URL ? '連線到你的 Supabase' : '目前用的是假伺服器（只存在這台瀏覽器）。填好網址和金鑰就會變成真的全球排行榜。';
+showTop();
+// #endregion
+</script>
+</body>
+</html>

@@ -79,3 +79,16 @@
     // 同一頁裡只改 # 後面（貼上分享的段落連結、瀏覽器上一頁）也要切到對應分頁
     window.addEventListener('hashchange', () => goToHash(location.hash, false));
 })();
+
+// 教學分頁的「複製」按鈕：複製程式碼框裡的文字
+(function () {
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('.copy-btn');
+        if (!btn) return;
+        const pre = btn.closest('.code-window').querySelector('pre');
+        const text = pre ? pre.innerText : '';
+        const done = ok => { btn.textContent = ok ? '已複製 ✓' : '請手動選取'; setTimeout(() => { btn.textContent = '複製'; }, 1600); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+        else done(false);
+    });
+})();

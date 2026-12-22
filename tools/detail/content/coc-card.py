@@ -108,3 +108,47 @@ PAGE = dict(
         ]),
     ],
 )
+
+
+# ── 給初學者：一分鐘看懂＋自己做做看 ──
+PAGE['tabs'][0][2].insert(0, ('quick', '一分鐘看懂', callout('good', '一分鐘看懂', '''
+<ul>
+<li><strong>這是做什麼的？</strong>幫有好幾個《部落衝突》帳號的人記「每個帳號有哪些卡、各幾張」，再建議兩個帳號之間怎麼互換卡。</li>
+<li><strong>資料存在哪？</strong>存在你自己的瀏覽器裡（localStorage），沒有伺服器、不用註冊，但換手機就沒有了，所以有匯出備份。</li>
+<li><strong>怎麼建議交換？</strong>「A 有多的、B 剛好沒有」配上「B 有多的、A 剛好沒有」，一組一組配對。</li>
+<li><strong>最重要的教訓</strong>：存在瀏覽器的資料可能會壞掉，讀取時一定要防呆，不然整個網站會打不開（「🔧 問題與修正」#1）。「🛠️ 自己做做看」會教你怎麼寫才安全。</li>
+</ul>''')))
+
+PAGE['tabs'].insert(1, learn_tab('coc-card',
+    '這一頁帶你寫一個「小小版」的卡牌交易站：兩個帳號、六張卡、加減張數、自動建議交換。重點不在卡牌，而是幾乎每個網頁小工具都會用到的三件事：<strong>資料存在瀏覽器、壞資料不讓網站變磚、資料一變就重畫畫面</strong>。',
+    [
+        ('先想好資料長什麼樣子', '''
+<p>寫程式之前先決定資料的形狀，後面會輕鬆很多。這裡的規則是：</p>
+<ul>
+<li>卡牌清單只有一份（<span class="inline-code">CARDS</span>），所有帳號共用。</li>
+<li>帳號只記「每張卡有幾張」：<span class="inline-code">accounts.A[\'巨人\'] = 2</span>。沒記的就是 0 張。</li>
+<li>資料裡放一個 <span class="inline-code">version</span>（版本號）。以後改了資料格式，看版本號就知道要不要幫舊資料升級。</li>
+</ul>''', 'data', ''),
+        ('存檔、讀檔，而且不怕壞資料', '''
+<p><span class="inline-code">localStorage</span> 只能存文字，所以存的時候用 <span class="inline-code">JSON.stringify</span> 把物件變文字，讀的時候用 <span class="inline-code">JSON.parse</span> 變回物件。</p>
+<p>讀檔是最容易出事的地方：瀏覽器可能不讓你存（無痕模式）、資料可能被改壞、可能是舊版本的格式。只要其中一個沒處理好，<span class="inline-code">JSON.parse</span> 一出錯，整個網頁就停在白畫面。所以：</p>
+<ol class="steps">
+<li>用 <span class="inline-code">try { … } catch (e) { … }</span> 包起來，出錯就用空資料。</li>
+<li>讀出來之後檢查形狀對不對（是不是物件、有沒有 accounts）。</li>
+<li>看版本號：舊版就幫它轉成新版（範例裡把舊的 main / alt 帳號名稱改成 A / B）。</li>
+</ol>''', 'storage',
+         '<p>打開完整範例，F12 在 Console 輸入 <span class="inline-code">localStorage.setItem(KEY, \'{壞掉的資料\')</span>，再重新整理頁面。網頁應該照樣打得開，只是資料變空的。</p>'),
+        ('規則只寫一次', '''
+<p>「留 1 張自己用，多的才能換」這條規則，在畫面、統計、交易建議都會用到。把它寫成 <span class="inline-code">KEEP</span> 和幾個小函式（<span class="inline-code">lacks</span>、<span class="inline-code">hasExtra</span>），以後想改成「留 2 張」只要改一個地方。真正的交易站就是因為同一條規則寫了六次，改起來很危險（「🗃️ 資料與規則」分頁）。</p>
+<p>交易建議用「對方<strong>剛好 0 張</strong>」當條件，換完之後對方有 1 張了，這條建議就自動消失。如果用「少於 2 張」，換完還是符合條件，建議清單就永遠做不完。</p>
+<p>交易時先存檔，<strong>存成功才更新畫面</strong>；存失敗就把資料還原。不然畫面上看起來換好了，重新整理卻發現沒換。</p>''', 'rules', ''),
+        ('資料一變就整個重畫', '''
+<p>最簡單、最不容易出錯的畫面寫法：每次資料一變，就把整個表格清空、照著資料重新畫一次。資料只有十幾格，重畫只要幾毫秒。好處是畫面永遠跟資料一致，不會有「這裡改了、那裡忘了改」。</p>
+<p><span class="inline-code">el()</span> 是一個建立元素的小幫手，裡面一律用 <span class="inline-code">textContent</span> 放文字。卡牌名稱以後如果讓使用者自己改，就算有人打了 <span class="inline-code">&lt;script&gt;</span>，也只會被當成字顯示出來。</p>''', 'render', ''),
+    ],
+    [
+        '加一個「匯出」按鈕：把 <span class="inline-code">JSON.stringify(data)</span> 做成檔案下載（提示：<span class="inline-code">new Blob([...])</span> 加 <span class="inline-code">URL.createObjectURL</span>）。',
+        '加一個「匯入」：用 <span class="inline-code">&lt;input type="file"&gt;</span> 讀檔，記得跟 load() 一樣檢查格式，壞檔案不要蓋掉現在的資料。',
+        '加第三個帳號 C，交易建議改成「選兩個帳號」再算。',
+        '挑戰：把「留 1 張」改成可以在畫面上設定的數字（也要存進 localStorage）。因為規則只寫在一個地方，你應該只需要改幾行。',
+    ]))

@@ -40,12 +40,18 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🃏 遊戲核心</button><button class="tab-btn" aria-controls="basics">📡 連線入門</button><button class="tab-btn" aria-controls="online">🌐 連線對戰</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🃏 遊戲核心</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="basics">📡 連線入門</button><button class="tab-btn" aria-controls="online">🌐 連線對戰</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
         <div class="content">
-<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#deck">I. 81 張牌其實是一個四維空間</a></li><li><a href="#gf3">II. 任兩張牌，決定唯一的第三張</a></li><li><a href="#search">III. 全解搜尋：知道有更快的寫法，但這裡不需要</a></li><li><a href="#stats">IV. 實測：無解有多常見？</a></li><li><a href="#render">V. 81 張牌沒有任何一張圖片</a></li><li><a href="#compact">VI. 拿走三張之後，牌怎麼補？</a></li></ol></div><section class="section-block" id="deck"><h2>I. 81 張牌其實是一個四維空間</h2>
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#deck">I. 81 張牌其實是一個四維空間</a></li><li><a href="#gf3">II. 任兩張牌，決定唯一的第三張</a></li><li><a href="#search">III. 全解搜尋：知道有更快的寫法，但這裡不需要</a></li><li><a href="#stats">IV. 實測：無解有多常見？</a></li><li><a href="#render">V. 81 張牌沒有任何一張圖片</a></li><li><a href="#compact">VI. 拿走三張之後，牌怎麼補？</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>SET 怎麼玩？</strong>每張牌有 4 個特徵：數量、顏色、形狀、紋路。找 3 張牌，每個特徵都要「三張全一樣」或「三張全不一樣」。</li>
+<li><strong>電腦怎麼存一張牌？</strong>4 個數字就夠了，每個是 0、1、2。例如 [2, 0, 1, 0] 是「3 個、紅色、菱形、實心」。81 張牌就是 4 層迴圈跑出來的。</li>
+<li><strong>怎麼判斷是不是 SET？</strong>把三張牌同一個特徵的值放進一個會自動去重複的「集合」：剩 1 種或 3 種都可以，剩 2 種就不行。</li>
+<li><strong>多人連線怎麼做到的？</strong>「📡 連線入門」分頁用白話解釋了手機之間怎麼互相傳訊息。想自己寫一個單人版，看「🛠️ 自己做做看」。</li>
+</ul></div></section><section class="section-block" id="deck"><h2>I. 81 張牌其實是一個四維空間</h2>
 <p>SET 的每張牌有四個屬性：<strong>數量</strong>（1、2、3）、<strong>顏色</strong>（紅、綠、紫）、<strong>形狀</strong>（橢圓、菱形、波浪）、<strong>紋路</strong>（實心、條紋、空心）。每個屬性三選一，四個屬性互相獨立，所以整副牌就是所有組合，不多也不少：</p>
 <div class="math-block">$$ |D| = 3 \times 3 \times 3 \times 3 = 3^4 = 81 $$</div>
 <p>程式裡沒有任何寫死的「牌表」，牌組是四層迴圈直接產生的。每張牌另外帶一個遞增的 <span class="inline-code">uid</span>，它同時扮演三個角色：辨識玩家點了哪張牌、在連線時當作「這張牌還在不在檯面上」的依據，以及產生 SVG 條紋圖樣時的唯一名稱。</p>
@@ -72,7 +78,226 @@
 <li><strong>檯面超過 12 張</strong>（之前因為無解補過牌）：這時不補新牌，而是把最後面多出來的牌搬到空位，讓檯面縮回 12 張，不會越玩越多。</li>
 </ol>
 <p>做法是挖洞時先用空位佔住，不把陣列縮短，這樣其他牌的位置都不會位移；接著依「多餘的牌優先、再從牌堆補」的順序把洞填滿。同一段邏輯同時處理了這兩種情況。</p>
-<div class="callout warn"><span class="callout-title">一個留著沒改的小瑕疵</span><p>多出來的牌是從尾端一張張取出，再依序填進前面的洞，所以這幾張搬過去時順序會反過來。功能完全正確，只是位置變化不太直覺；要改只需要先把取出的順序反轉一次。</p></div></section></div><div class="tab-content" id="basics" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#b-read">這一頁寫給誰</a></li><li><a href="#b-nat">一、兩支手機為什麼不能直接講話</a></li><li><a href="#b-services">二、這個遊戲用了哪些服務</a></li><li><a href="#b-webrtc">三、WebRTC 直連：手機之間直接通話</a></li><li><a href="#b-stunturn">四、STUN 和 TURN 差在哪裡</a></li><li><a href="#b-mqtt">五、MQTT 備援：一塊大家都能看的公布欄</a></li><li><a href="#b-compare">六、兩條路並排比較</a></li><li><a href="#b-try">七、自己動手看看</a></li><li><a href="#b-words">名詞小抄</a></li></ol></div><section class="section-block" id="b-read"><h2>這一頁寫給誰</h2>
+<div class="callout warn"><span class="callout-title">一個留著沒改的小瑕疵</span><p>多出來的牌是從尾端一張張取出，再依序填進前面的洞，所以這幾張搬過去時順序會反過來。功能完全正確，只是位置變化不太直覺；要改只需要先把取出的順序反轉一次。</p></div></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：81 張牌：四層迴圈</a></li><li><a href="#learn-2">步驟 2：判斷 SET，以及「第三張牌」</a></li><li><a href="#learn-3">步驟 3：找出桌上所有的 SET</a></li><li><a href="#learn-4">步驟 4：用 SVG 畫牌</a></li><li><a href="#learn-5">步驟 5：洗牌、發牌、點選</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你寫一個單人版的 SET：產生 81 張牌、判斷 SET、找出桌上所有的 SET，以及不用任何圖片、用 SVG 把牌畫出來。大約 130 行。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
+<ol class="steps">
+<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
+<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
+</ol>
+<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
+<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/game-set.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：81 張牌：四層迴圈</h2>
+<p>每張牌用 4 個數字表示：<span class="inline-code">[數量, 顏色, 形狀, 紋路]</span>，每個都是 0、1 或 2。四層迴圈各跑 3 次，3 × 3 × 3 × 3 = 81 張，不多不少，也不用自己一張一張寫。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 1：做出 81 張牌。每張牌是 4 個 0～2 的數字：[數量, 顏色, 形狀, 紋路]。</span>
+function makeDeck() {
+  const deck = [];
+  for (let n = 0; n &lt; 3; n++)
+    for (let c = 0; c &lt; 3; c++)
+      for (let s = 0; s &lt; 3; s++)
+        for (let f = 0; f &lt; 3; f++)
+          deck.push([n, c, s, f]);
+  return deck;                                    <span class="cm">// 3 × 3 × 3 × 3 = 81 張</span>
+}</code></pre></div></div></section><section class="section-block" id="learn-2"><h2>步驟 2：判斷 SET，以及「第三張牌」</h2>
+<p><span class="inline-code">new Set([a, b, c]).size</span> 會告訴你三個值裡有幾種不同的。1 種（全一樣）和 3 種（全不一樣）都合格，只要有任何一個特徵是 2 種（兩張一樣、一張不一樣）就不是 SET。</p>
+<p>還有一個數學小魔術：全一樣或全不一樣，剛好等於「三個數字加起來是 3 的倍數」（0+0+0、1+1+1、0+1+2 都是）。所以任意兩張牌，能湊成 SET 的第三張是唯一決定的，<span class="inline-code">thirdCard()</span> 就是在算它。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 2：判斷三張是不是 SET。</span>
+<span class="cm">// 把同一個屬性的三個值丟進 Set：剩 1 種 = 全一樣，剩 3 種 = 全不一樣，剩 2 種 = 不行。</span>
+function isSet(a, b, c) {
+  for (let k = 0; k &lt; 4; k++) {
+    if (new Set([a[k], b[k], c[k]]).size === 2) return false;
+  }
+  return true;
+}
+<span class="cm">// 另一個看法：全一樣或全不一樣，剛好等於「三個值加起來是 3 的倍數」。</span>
+<span class="cm">// 所以任兩張牌 a、b，能湊成 SET 的第三張只有一張：</span>
+function thirdCard(a, b) {
+  return a.map((v, k) =&gt; (6 - v - b[k]) % 3);
+}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>在 Console 輸入 <span class="inline-code">thirdCard([0,0,0,0], [1,1,1,1])</span>，應該得到 <span class="inline-code">[2,2,2,2]</span>；<span class="inline-code">thirdCard([0,1,2,0], [0,2,2,1])</span> 呢？自己先用紙算算看。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：找出桌上所有的 SET</h2>
+<p>桌上 12 張牌，三張三張的組合有 220 種，電腦一瞬間就試完了。三層迴圈的 <span class="inline-code">j = i + 1</span>、<span class="inline-code">k = j + 1</span> 是為了不要重複：(1,2,3) 和 (3,2,1) 是同一組，只試一次。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：找出桌上所有的 SET：三張三張全部試一遍（12 張只有 220 種組合，很快）。</span>
+function findAll(cards) {
+  const found = [];
+  for (let i = 0; i &lt; cards.length; i++)
+    for (let j = i + 1; j &lt; cards.length; j++)
+      for (let k = j + 1; k &lt; cards.length; k++)
+        if (isSet(cards[i], cards[j], cards[k])) found.push([i, j, k]);
+  return found;
+}</code></pre></div></div></section><section class="section-block" id="learn-4"><h2>步驟 4：用 SVG 畫牌</h2>
+<p>SVG 是用文字描述的圖形：<span class="inline-code">&lt;rect&gt;</span> 是長方形（圓角很大就變成膠囊）、<span class="inline-code">&lt;polygon&gt;</span> 是多邊形（菱形就是 4 個頂點）、<span class="inline-code">&lt;path&gt;</span> 是曲線。</p>
+<p>三種紋路：實心就是填滿顏色；空心是 <span class="inline-code">fill="none"</span> 只畫框；條紋用 <span class="inline-code">&lt;pattern&gt;</span> 做一個「一條細線」的小圖案，再拿它當填色，就會一直重複成條紋。<span class="inline-code">patternUnits="userSpaceOnUse"</span> 讓三種形狀的條紋粗細一樣。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：把一張牌畫成 SVG。不用任何圖片，形狀和條紋都是程式畫的。</span>
+const COLORS = [&#x27;#e11d48&#x27;, &#x27;#16a34a&#x27;, &#x27;#7c3aed&#x27;];
+const SHAPES = [
+  &#x27;&lt;rect x=&quot;3&quot; y=&quot;12&quot; width=&quot;24&quot; height=&quot;36&quot; rx=&quot;12&quot;/&gt;&#x27;,          // 橢圓（膠囊）
+  &#x27;&lt;polygon points=&quot;15,10 27,30 15,50 3,30&quot;/&gt;&#x27;,                   // 菱形
+  &#x27;&lt;path d=&quot;M5 18 C5 5 25 8 25 18 C25 28 15 30 15 42 C15 55 5 52 5 42 C5 32 15 30 15 18 Z&quot;/&gt;&#x27;, // 波浪
+];
+function cardSVG([n, c, s, f], id) {
+  const color = COLORS[c];
+  const fill = f === 0 ? color : f === 1 ? &#x27;url(#stripe&#x27; + id + &#x27;)&#x27; : &#x27;none&#x27;;
+  const one = &#x27;&lt;svg viewBox=&quot;0 0 30 60&quot; width=&quot;22&quot; height=&quot;44&quot;&gt;&#x27; +
+    &#x27;&lt;defs&gt;&lt;pattern id=&quot;stripe&#x27; + id + &#x27;&quot; width=&quot;30&quot; height=&quot;4&quot; patternUnits=&quot;userSpaceOnUse&quot;&gt;&#x27; +
+    &#x27;&lt;rect width=&quot;30&quot; height=&quot;1.5&quot; fill=&quot;&#x27; + color + &#x27;&quot;/&gt;&lt;/pattern&gt;&lt;/defs&gt;&#x27; +
+    &#x27;&lt;g fill=&quot;&#x27; + fill + &#x27;&quot; stroke=&quot;&#x27; + color + &#x27;&quot; stroke-width=&quot;2&quot;&gt;&#x27; + SHAPES[s] + &#x27;&lt;/g&gt;&lt;/svg&gt;&#x27;;
+  return one.repeat(n + 1);                         <span class="cm">// 數量 0/1/2 → 畫 1/2/3 個</span>
+}</code></pre></div></div></section><section class="section-block" id="learn-5"><h2>步驟 5：洗牌、發牌、點選</h2>
+<p>點一張牌就把它的位置加進 <span class="inline-code">picked</span>，再點一次就拿掉。選滿 3 張就判斷：是 SET 就從牌堆補 3 張到原本的位置（其他牌不動，玩家不用重新找），不是就清空重選。「提示」按鈕用步驟 3 的函式數一數桌上有幾組，0 組的話就多發 3 張。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 5：洗牌、發 12 張、讓玩家點選。</span>
+const deck = makeDeck().sort(() =&gt; Math.random() - 0.5);   <span class="cm">// 簡單洗牌（教學用）</span>
+let table = deck.splice(0, 12);
+let picked = [];
+const $ = id =&gt; document.getElementById(id);
+
+function render() {
+  $(&#x27;table&#x27;).innerHTML = &#x27;&#x27;;                         // 牌面是我們自己產生的，不是使用者輸入
+  table.forEach((card, i) =&gt; {
+    const div = document.createElement(&#x27;div&#x27;);
+    div.className = &#x27;card&#x27; + (picked.includes(i) ? &#x27; picked&#x27; : &#x27;&#x27;);
+    div.innerHTML = cardSVG(card, i);
+    div.addEventListener(&#x27;click&#x27;, () =&gt; pick(i));
+    $(&#x27;table&#x27;).appendChild(div);
+  });
+}
+function pick(i) {
+  picked = picked.includes(i) ? picked.filter(x =&gt; x !== i) : [...picked, i];
+  if (picked.length === 3) {
+    const [a, b, c] = picked.map(x =&gt; table[x]);
+    if (isSet(a, b, c)) {
+      $(&#x27;msg&#x27;).textContent = &#x27;✅ 是 SET！&#x27;;
+      for (const x of picked) table[x] = deck.pop();  <span class="cm">// 拿走三張，從牌堆補到原本的位置</span>
+      table = table.filter(Boolean);                  <span class="cm">// 牌堆空了就不補</span>
+    } else {
+      $(&#x27;msg&#x27;).textContent = &#x27;❌ 不是 SET&#x27;;
+    }
+    picked = [];
+  }
+  render();
+}
+$(&#x27;hint&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  const all = findAll(table);
+  $(&#x27;msg&#x27;).textContent = &#x27;桌上有 &#x27; + all.length + &#x27; 組 SET&#x27; + (all.length ? &#x27;&#x27; : &#x27;，補 3 張！&#x27;);
+  if (!all.length) { table.push(...deck.splice(0, 3)); render(); }
+});
+render();</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>打開完整範例，F12 在 Console 輸入 <span class="inline-code">findAll(table)</span>，它會列出每一組 SET 是第幾、第幾、第幾張牌（從 0 開始數），照著點點看。</p></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 128 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/game-set.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/game-set.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">game-set.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-TW&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
+&lt;title&gt;自己做 SET（教學範例）&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 1rem 0; }
+  .card { background: #fff; border: 2px solid #ccc; border-radius: 10px; height: 70px; display: flex;
+          align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+  .card.picked { border-color: #2563eb; box-shadow: 0 0 0 3px #93c5fd; }
+  button { font-size: 1rem; padding: 0.4rem 1rem; }
+  #msg { min-height: 1.6em; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;SET 練習&lt;/h1&gt;
+&lt;p&gt;選 3 張牌：每個屬性（數量、顏色、形狀、紋路）都要「三張全一樣」或「三張全不一樣」。&lt;/p&gt;
+&lt;button id=&quot;hint&quot;&gt;提示：現在有幾組？&lt;/button&gt;
+&lt;p id=&quot;msg&quot;&gt;&lt;/p&gt;
+&lt;div id=&quot;table&quot;&gt;&lt;/div&gt;
+
+&lt;script&gt;
+<span class="cm">// #region deck</span>
+<span class="cm">// 步驟 1：做出 81 張牌。每張牌是 4 個 0～2 的數字：[數量, 顏色, 形狀, 紋路]。</span>
+function makeDeck() {
+  const deck = [];
+  for (let n = 0; n &lt; 3; n++)
+    for (let c = 0; c &lt; 3; c++)
+      for (let s = 0; s &lt; 3; s++)
+        for (let f = 0; f &lt; 3; f++)
+          deck.push([n, c, s, f]);
+  return deck;                                    <span class="cm">// 3 × 3 × 3 × 3 = 81 張</span>
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region isset</span>
+<span class="cm">// 步驟 2：判斷三張是不是 SET。</span>
+<span class="cm">// 把同一個屬性的三個值丟進 Set：剩 1 種 = 全一樣，剩 3 種 = 全不一樣，剩 2 種 = 不行。</span>
+function isSet(a, b, c) {
+  for (let k = 0; k &lt; 4; k++) {
+    if (new Set([a[k], b[k], c[k]]).size === 2) return false;
+  }
+  return true;
+}
+<span class="cm">// 另一個看法：全一樣或全不一樣，剛好等於「三個值加起來是 3 的倍數」。</span>
+<span class="cm">// 所以任兩張牌 a、b，能湊成 SET 的第三張只有一張：</span>
+function thirdCard(a, b) {
+  return a.map((v, k) =&gt; (6 - v - b[k]) % 3);
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region findall</span>
+<span class="cm">// 步驟 3：找出桌上所有的 SET：三張三張全部試一遍（12 張只有 220 種組合，很快）。</span>
+function findAll(cards) {
+  const found = [];
+  for (let i = 0; i &lt; cards.length; i++)
+    for (let j = i + 1; j &lt; cards.length; j++)
+      for (let k = j + 1; k &lt; cards.length; k++)
+        if (isSet(cards[i], cards[j], cards[k])) found.push([i, j, k]);
+  return found;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region draw</span>
+<span class="cm">// 步驟 4：把一張牌畫成 SVG。不用任何圖片，形狀和條紋都是程式畫的。</span>
+const COLORS = [&#x27;#e11d48&#x27;, &#x27;#16a34a&#x27;, &#x27;#7c3aed&#x27;];
+const SHAPES = [
+  &#x27;&lt;rect x=&quot;3&quot; y=&quot;12&quot; width=&quot;24&quot; height=&quot;36&quot; rx=&quot;12&quot;/&gt;&#x27;,          // 橢圓（膠囊）
+  &#x27;&lt;polygon points=&quot;15,10 27,30 15,50 3,30&quot;/&gt;&#x27;,                   // 菱形
+  &#x27;&lt;path d=&quot;M5 18 C5 5 25 8 25 18 C25 28 15 30 15 42 C15 55 5 52 5 42 C5 32 15 30 15 18 Z&quot;/&gt;&#x27;, // 波浪
+];
+function cardSVG([n, c, s, f], id) {
+  const color = COLORS[c];
+  const fill = f === 0 ? color : f === 1 ? &#x27;url(#stripe&#x27; + id + &#x27;)&#x27; : &#x27;none&#x27;;
+  const one = &#x27;&lt;svg viewBox=&quot;0 0 30 60&quot; width=&quot;22&quot; height=&quot;44&quot;&gt;&#x27; +
+    &#x27;&lt;defs&gt;&lt;pattern id=&quot;stripe&#x27; + id + &#x27;&quot; width=&quot;30&quot; height=&quot;4&quot; patternUnits=&quot;userSpaceOnUse&quot;&gt;&#x27; +
+    &#x27;&lt;rect width=&quot;30&quot; height=&quot;1.5&quot; fill=&quot;&#x27; + color + &#x27;&quot;/&gt;&lt;/pattern&gt;&lt;/defs&gt;&#x27; +
+    &#x27;&lt;g fill=&quot;&#x27; + fill + &#x27;&quot; stroke=&quot;&#x27; + color + &#x27;&quot; stroke-width=&quot;2&quot;&gt;&#x27; + SHAPES[s] + &#x27;&lt;/g&gt;&lt;/svg&gt;&#x27;;
+  return one.repeat(n + 1);                         <span class="cm">// 數量 0/1/2 → 畫 1/2/3 個</span>
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region play</span>
+<span class="cm">// 步驟 5：洗牌、發 12 張、讓玩家點選。</span>
+const deck = makeDeck().sort(() =&gt; Math.random() - 0.5);   <span class="cm">// 簡單洗牌（教學用）</span>
+let table = deck.splice(0, 12);
+let picked = [];
+const $ = id =&gt; document.getElementById(id);
+
+function render() {
+  $(&#x27;table&#x27;).innerHTML = &#x27;&#x27;;                         // 牌面是我們自己產生的，不是使用者輸入
+  table.forEach((card, i) =&gt; {
+    const div = document.createElement(&#x27;div&#x27;);
+    div.className = &#x27;card&#x27; + (picked.includes(i) ? &#x27; picked&#x27; : &#x27;&#x27;);
+    div.innerHTML = cardSVG(card, i);
+    div.addEventListener(&#x27;click&#x27;, () =&gt; pick(i));
+    $(&#x27;table&#x27;).appendChild(div);
+  });
+}
+function pick(i) {
+  picked = picked.includes(i) ? picked.filter(x =&gt; x !== i) : [...picked, i];
+  if (picked.length === 3) {
+    const [a, b, c] = picked.map(x =&gt; table[x]);
+    if (isSet(a, b, c)) {
+      $(&#x27;msg&#x27;).textContent = &#x27;✅ 是 SET！&#x27;;
+      for (const x of picked) table[x] = deck.pop();  <span class="cm">// 拿走三張，從牌堆補到原本的位置</span>
+      table = table.filter(Boolean);                  <span class="cm">// 牌堆空了就不補</span>
+    } else {
+      $(&#x27;msg&#x27;).textContent = &#x27;❌ 不是 SET&#x27;;
+    }
+    picked = [];
+  }
+  render();
+}
+$(&#x27;hint&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  const all = findAll(table);
+  $(&#x27;msg&#x27;).textContent = &#x27;桌上有 &#x27; + all.length + &#x27; 組 SET&#x27; + (all.length ? &#x27;&#x27; : &#x27;，補 3 張！&#x27;);
+  if (!all.length) { table.push(...deck.splice(0, 3)); render(); }
+});
+render();
+<span class="cm">// #endregion</span>
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>加上分數和計時：每找到一組加一分，牌堆用完時顯示總時間。</li><li>選錯時，告訴玩家是哪個特徵「兩張一樣、一張不一樣」。提示：在 isSet 裡把 size 是 2 的特徵記下來。</li><li>把「找全部 SET」改成用 thirdCard()：每兩張算出需要的第三張，再看它在不在桌上。三層迴圈變成兩層，想想看為什麼會比較快。</li><li>挑戰：做一個電腦對手，每隔幾秒（難度越高越短）就找一組 SET 拿走。</li></ol></section></div><div class="tab-content" id="basics" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#b-read">這一頁寫給誰</a></li><li><a href="#b-nat">一、兩支手機為什麼不能直接講話</a></li><li><a href="#b-services">二、這個遊戲用了哪些服務</a></li><li><a href="#b-webrtc">三、WebRTC 直連：手機之間直接通話</a></li><li><a href="#b-stunturn">四、STUN 和 TURN 差在哪裡</a></li><li><a href="#b-mqtt">五、MQTT 備援：一塊大家都能看的公布欄</a></li><li><a href="#b-compare">六、兩條路並排比較</a></li><li><a href="#b-try">七、自己動手看看</a></li><li><a href="#b-words">名詞小抄</a></li></ol></div><section class="section-block" id="b-read"><h2>這一頁寫給誰</h2>
 <p>如果你沒學過網路，看到「WebRTC」「STUN」「MQTT」可能一頭霧水。這一頁從最基本的問題開始講：<strong>兩支手機到底為什麼不能直接傳訊息？</strong>接著一個一個介紹這個遊戲用到的服務，每一個都說明它是什麼、在這裡負責哪一步、為什麼需要它。看完再去讀「🌐 連線對戰」，就會知道那些設計在解決什麼問題。</p>
 <div class="callout "><span class="callout-title">先記住一句話</span><p>這個遊戲的連線，就是<strong>先請別人幫忙「介紹」兩支手機認識，能直接講話就直接講；講不通，就改請一個公開的「傳話站」幫忙轉。</strong>下面每一節都只是在解釋這句話的某一個部分。</p></div></section><section class="section-block" id="b-nat"><h2>一、兩支手機為什麼不能直接講話</h2>
 <p>網路上每台裝置都有一個<strong>位址（IP）</strong>，就像門牌。要寄東西給對方，就要知道對方的門牌。問題是：<strong>你的手機通常沒有自己的「對外門牌」</strong>。</p>

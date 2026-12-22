@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做立式五子棋（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 460px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #board { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; background: #1e3a8a; padding: 6px; border-radius: 10px; }
+  #board div { aspect-ratio: 1; border-radius: 50%; background: #dbeafe; cursor: pointer; }
+  #board div.me { background: #facc15; }
+  #board div.ai { background: #ef4444; }
+  #msg { min-height: 1.6em; }
+</style>
+</head>
+<body>
+<h1>立式五子棋</h1>
+<p>點任何一欄，棋子會掉到最下面。先在橫、直、斜連成 5 顆就贏。你是黃色。</p>
+<div id="board"></div>
+<p id="msg">輪到你</p>
+
+<script>
+// #region board
+// 步驟 1：盤面 9 欄 × 8 列，用一維陣列存（第 r 列第 c 欄 = r * COLS + c）。
+// 另外記住每一欄已經疊了幾顆（height），落子時不用從下往上找空位。
+const COLS = 9, ROWS = 8;
+const cells = new Array(COLS * ROWS).fill(0);   // 0 空、1 玩家、2 電腦
+const height = new Array(COLS).fill(0);
+
+function drop(col, who) {                       // 回傳落在哪一格；滿了回傳 -1
+  if (height[col] >= ROWS) return -1;
+  const row = ROWS - 1 - height[col];           // 最下面一列是 ROWS-1
+  height[col]++;
+  cells[row * COLS + col] = who;
+  return row * COLS + col;
+}
+function lift(col) {                            // 收回這一欄最上面那顆（電腦往下想時用）
+  height[col]--;
+  cells[(ROWS - 1 - height[col]) * COLS + col] = 0;
+}
+// #endregion
+
+// #region win
+// 步驟 2：判斷輸贏只看剛下的那顆：往 4 個方向（橫、直、兩種斜）兩邊數，連續 ≥ 5 就贏。
+function isWin(index) {
+  const who = cells[index], r0 = Math.floor(index / COLS), c0 = index % COLS;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    let count = 1;
+    for (const sign of [1, -1]) {
+      let r = r0 + dr * sign, c = c0 + dc * sign;
+      while (r >= 0 && r < ROWS && c >= 0 && c < COLS && cells[r * COLS + c] === who) {
+        count++; r += dr * sign; c += dc * sign;
+      }
+    }
+    if (count >= 5) return true;
+  }
+  return false;
+}
+// #endregion
+
+// #region eval
+// 步驟 3：替盤面打分數。列出所有「連續 5 格」的窗口，只有一方棋子的窗口才算分。
+const WINDOWS = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const w = [];
+    for (let k = 0; k < 5; k++) {
+      const rr = r + dr * k, cc = c + dc * k;
+      if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) break;
+      w.push(rr * COLS + cc);
+    }
+    if (w.length === 5) WINDOWS.push(w);
+  }
+console.log('窗口數', WINDOWS.length);           // 應該是 116
+const SCORE = [0, 2, 13, 95, 2200];               // 窗口裡有 0～4 顆同一方的棋子
+
+function evaluate(me) {                           // 對 me 來說盤面有多好
+  const you = 3 - me;
+  let total = 0;
+  for (const w of WINDOWS) {
+    let mine = 0, yours = 0;
+    for (const i of w) { if (cells[i] === me) mine++; else if (cells[i] === you) yours++; }
+    if (mine && !yours) total += SCORE[mine];
+    if (yours && !mine) total -= SCORE[yours];    // 對手用一模一樣的分數（攻守對稱）
+  }
+  return total;
+}
+// #endregion
+
+// #region search
+// 步驟 4：往下想幾步（Negamax + Alpha-Beta）。從中間的欄開始試，比較快剪枝。
+const ORDER = [4, 3, 5, 2, 6, 1, 7, 0, 8];
+function negamax(who, depth, alpha, beta) {
+  if (depth === 0) return evaluate(who);
+  let best = -Infinity, moved = false;
+  for (const col of ORDER) {
+    const at = drop(col, who);
+    if (at === -1) continue;
+    moved = true;
+    const score = isWin(at) ? 100000 + depth : -negamax(3 - who, depth - 1, -beta, -alpha);
+    lift(col);
+    if (score > best) best = score;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return moved ? best : 0;                         // 盤面滿了：平手
+}
+function aiMove(depth = 4) {
+  let best = -Infinity, choice = -1;
+  for (const col of ORDER) {
+    const at = drop(col, 2);
+    if (at === -1) continue;
+    const score = isWin(at) ? Infinity : -negamax(1, depth - 1, -Infinity, Infinity);
+    lift(col);
+    if (score > best) { best = score; choice = col; }
+  }
+  return choice;
+}
+// #endregion
+
+// #region ui
+// 步驟 5：畫面。點格子就是選那一欄。
+const $ = id => document.getElementById(id);
+let over = false;
+function render() {
+  $('board').textContent = '';
+  cells.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = v === 1 ? 'me' : v === 2 ? 'ai' : '';
+    d.addEventListener('click', () => play(i % COLS));
+    $('board').appendChild(d);
+  });
+}
+function play(col) {
+  if (over) return;
+  const at = drop(col, 1);
+  if (at === -1) return;                           // 這欄滿了
+  render();
+  if (isWin(at)) { over = true; $('msg').textContent = '🎉 你贏了！'; return; }
+  $('msg').textContent = '電腦想一下…';
+  setTimeout(() => {
+    const c = aiMove(4);
+    if (c === -1) { $('msg').textContent = '平手'; return; }
+    const at2 = drop(c, 2);
+    render();
+    if (isWin(at2)) { over = true; $('msg').textContent = '電腦贏了！'; return; }
+    $('msg').textContent = '輪到你';
+  }, 30);
+}
+render();
+// #endregion
+</script>
+</body>
+</html>

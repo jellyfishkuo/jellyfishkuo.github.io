@@ -40,12 +40,18 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="theory">♾️ 規則與求解</button><button class="tab-btn" aria-controls="ai">🤖 AI 與介面</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="theory">♾️ 規則與求解</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="ai">🤖 AI 與介面</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
         <div class="content">
-<div class="tab-content active" id="theory" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#rule">I. 一條規則，讓井字棋不再平手</a></li><li><a href="#state">II. 一個局面必須記住「下棋的順序」</a></li><li><a href="#solve">III. 完整求解：有循環的賽局怎麼算</a></li><li><a href="#result">IV. 結果：先手必勝，而且只有「邊」能贏</a></li></ol></div><section class="section-block" id="rule"><h2>I. 一條規則，讓井字棋不再平手</h2>
+<div class="tab-content active" id="theory" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#rule">I. 一條規則，讓井字棋不再平手</a></li><li><a href="#state">II. 一個局面必須記住「下棋的順序」</a></li><li><a href="#solve">III. 完整求解：有循環的賽局怎麼算</a></li><li><a href="#result">IV. 結果：先手必勝，而且只有「邊」能贏</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>跟一般井字棋差在哪？</strong>每人最多 3 顆棋子，下第 4 顆時，自己最早下的那顆會消失。所以棋盤永遠填不滿。</li>
+<li><strong>誰比較有利？</strong>我用電腦把十一萬多個可能的局面全部算過：先手只要第一步下在「邊」（不是中間、也不是角），就一定贏。</li>
+<li><strong>電腦對手怎麼想？</strong>「如果我下這裡，對手會怎麼回，我再怎麼回……」往下想好幾步，挑最好的一步。這叫 Minimax（極小化極大）。</li>
+<li><strong>想自己寫？</strong>「🛠️ 自己做做看」分頁大約 120 行，寫出一個會跟你對下的電腦。</li>
+</ul></div></section><section class="section-block" id="rule"><h2>I. 一條規則，讓井字棋不再平手</h2>
 <p>一般的井字棋早就被完全解開了：雙方都不犯錯，一定平手，所以玩幾局就膩了。這個變體只多了一條規則：</p>
 <div class="callout "><span class="callout-title">核心規則</span><p>每位玩家在盤面上最多只能有 3 顆棋子。落下第 4 顆時，自己最早放的那顆會同時消失。勝負以「落子並移除舊子之後」的盤面判定：如果連線要用到正要消失的那顆，這步不算贏。</p></div>
 <p>雙方加起來最多 6 顆棋子，盤面有 9 格，所以永遠至少有 3 格是空的，盤面不可能被填滿。「沒地方下」的平手，在規則上不存在。我隨機模擬了 200 局，每一局都分出了勝負。</p>
@@ -66,7 +72,239 @@
 <p>空盤的結果是<strong>先手必勝</strong>，雙方都下最好的情況下，第 13 手分出勝負。但真正有趣的是第一手下在哪裡：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th>第一手</th><th>結果</th></tr></thead><tbody><tr><td>四個邊（上、下、左、右的中間格）</td><td>必勝</td></tr><tr><td>中央</td><td>和局</td></tr><tr><td>四個角</td><td>和局</td></tr></tbody></table></div>
 <p>這和一般井字棋完全相反。一般井字棋裡，中央最強，因為它同時參與 4 條連線。在這個變體裡，棋子很快就會消失，佔住一個「潛力大、但需要長期維持」的位置反而是負擔；邊格參與的連線少，卻更容易在三顆棋子的短暫壽命內，真的連成一線。一條規則，就翻轉了整套開局理論。</p>
-<div class="callout "><span class="callout-title">對遊戲設計的影響</span><p>先手有必勝策略，對休閒遊戲來說是真實的平衡問題。我的處理方式是提供「先手／後手」選項：既然數學已經證明先手優勢是規則本身造成的，無法靠微調消除，那就把它變成一個明確的難度選擇，而不是假裝它不存在。</p></div></section></div><div class="tab-content" id="ai" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#search">I. AI 不查表，而是自己算</a></li><li><a href="#eval">II. 評估局面時，要認得「快消失的棋子」</a></li><li><a href="#strength">III. 實測強度，以及 AI 自己找到的最佳開局</a></li><li><a href="#ui">IV. 讓「即將消失」看得見</a></li></ol></div><section class="section-block" id="search"><h2>I. AI 不查表，而是自己算</h2>
+<div class="callout "><span class="callout-title">對遊戲設計的影響</span><p>先手有必勝策略，對休閒遊戲來說是真實的平衡問題。我的處理方式是提供「先手／後手」選項：既然數學已經證明先手優勢是規則本身造成的，無法靠微調消除，那就把它變成一個明確的難度選擇，而不是假裝它不存在。</p></div></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：狀態：盤面＋下棋的順序</a></li><li><a href="#learn-2">步驟 2：下一步、收回一步</a></li><li><a href="#learn-3">步驟 3：電腦怎麼想：Negamax + Alpha-Beta</a></li><li><a href="#learn-4">步驟 4：畫面：讓「快消失的棋子」看得到</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你寫出可以玩的無限井字棋，加上一個會往下想 8 步的電腦對手。重點是「下一步、收回一步」要寫對，電腦才想得清楚。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
+<ol class="steps">
+<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
+<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
+</ol>
+<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
+<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/infinite-tictactoe.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：狀態：盤面＋下棋的順序</h2>
+<p>盤面用 9 格的陣列表示（0～8，由左到右、由上到下）。這個變體還要記住每個人的棋子是什麼順序下的，才知道下一顆消失的是哪一顆，所以每人有一個「佇列」（queue）：新的放最後面，舊的從最前面拿掉。</p>
+<p><span class="inline-code">LINES</span> 是 8 條可以連線的線：3 橫、3 直、2 斜。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 1：狀態。除了盤面，還要記住每個人「下棋的順序」，才知道下一顆消失的是哪顆。</span>
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board, queue, turn;          <span class="cm">// board[9]：&#x27;X&#x27;、&#x27;O&#x27; 或 &#x27;&#x27;；queue.X = [最舊, …, 最新]</span>
+function reset() {
+  board = Array(9).fill(&#x27;&#x27;);
+  queue = { X: [], O: [] };
+  turn = &#x27;X&#x27;;
+}</code></pre></div></div></section><section class="section-block" id="learn-2"><h2>步驟 2：下一步、收回一步</h2>
+<p>下棋（<span class="inline-code">play</span>）：把格子加到自己的佇列最後面；如果超過 3 顆，就把最前面那顆拿掉，並且記住拿掉的是哪一格。</p>
+<p>收回（<span class="inline-code">undo</span>）：把剛下的拿走，再把剛才消失的那顆<strong>放回佇列最前面</strong>。電腦在想的時候，會下了又收、下了又收幾十萬次，只要收回有一點點不對，就會越想越亂，而且非常難找出錯在哪裡。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 2：下一步、收回一步。電腦「往下想」時會一直下了又收回，所以收回一定要完全還原。</span>
+function play(cell) {
+  const me = turn, q = queue[me];
+  q.push(cell);
+  board[cell] = me;
+  let removed = -1;
+  if (q.length &gt; 3) {                 <span class="cm">// 超過 3 顆：最舊的那顆消失</span>
+    removed = q.shift();
+    board[removed] = &#x27;&#x27;;
+  }
+  turn = me === &#x27;X&#x27; ? &#x27;O&#x27; : &#x27;X&#x27;;
+  return removed;                     <span class="cm">// 記下消失的是哪一格，收回時要放回去</span>
+}
+function undo(cell, removed) {
+  turn = turn === &#x27;X&#x27; ? &#x27;O&#x27; : &#x27;X&#x27;;
+  const me = turn, q = queue[me];
+  q.pop();
+  board[cell] = &#x27;&#x27;;
+  if (removed !== -1) {               <span class="cm">// 把消失的那顆放回「最前面」</span>
+    q.unshift(removed);
+    board[removed] = me;
+  }
+}
+function winner() {
+  for (const [a, b, c] of LINES)
+    if (board[a] &amp;&amp; board[a] === board[b] &amp;&amp; board[b] === board[c]) return board[a];
+  return &#x27;&#x27;;
+}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>在 Console 試：<span class="inline-code">reset(); play(0); play(4); const r = play(1); undo(1, r); board</span>，盤面應該只剩 0 和 4 兩顆。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：電腦怎麼想：Negamax + Alpha-Beta</h2>
+<p>Minimax 的想法是：我要挑「對我最好」的一步，但對手也會挑「對他最好」的一步。輪流往下想，就能知道每一步最後會變成什麼樣子。</p>
+<p><strong>Negamax</strong> 是 Minimax 的簡寫版：在兩人對戰裡，「對我好」等於「對對手不好」，所以分數加個負號就能共用同一個函式：<span class="inline-code">score = -negamax(...)</span>。</p>
+<p><strong>Alpha-Beta 剪枝</strong>：如果已經知道某一步比之前找到的還差，後面的分支就不用算了。答案完全一樣，但快很多。</p>
+<p>分數怎麼給？有人連線就是 ±100，越快贏分數越高（所以電腦會挑最快的贏法）；想到最後一層還沒分出勝負就算 0。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：電腦怎麼想。Negamax：「我的分數 = 對手分數的負數」，往下想 depth 步。</span>
+<span class="cm">// Alpha-Beta：如果某條路已經確定比之前找到的還差，就不用再算下去。</span>
+function negamax(depth, alpha, beta) {
+  if (winner()) return -100 + (8 - depth);       <span class="cm">// 上一手的人連線了：對「現在輪到的人」很糟</span>
+  if (depth === 0) return 0;                     <span class="cm">// 想到這裡就停，當作平手</span>
+  let best = -Infinity;
+  for (let cell = 0; cell &lt; 9; cell++) {
+    if (board[cell]) continue;
+    const removed = play(cell);
+    const score = -negamax(depth - 1, -beta, -alpha);
+    undo(cell, removed);
+    if (score &gt; best) best = score;
+    if (best &gt; alpha) alpha = best;
+    if (alpha &gt;= beta) break;                    <span class="cm">// 剪枝</span>
+  }
+  return best;
+}
+function bestMove(depth) {
+  let best = -Infinity, choice = -1;
+  for (let cell = 0; cell &lt; 9; cell++) {
+    if (board[cell]) continue;
+    const removed = play(cell);
+    const score = -negamax(depth - 1, -Infinity, Infinity);
+    undo(cell, removed);
+    if (score &gt; best) { best = score; choice = cell; }
+  }
+  return choice;
+}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>把 <span class="inline-code">bestMove(8)</span> 改成 <span class="inline-code">bestMove(2)</span>，電腦會變得很笨；改成 12 會更強，但每一步要想比較久。這就是遊戲裡「簡單／普通／困難」的做法。</p></div></section><section class="section-block" id="learn-4"><h2>步驟 4：畫面：讓「快消失的棋子」看得到</h2>
+<p>輪到誰，就把他佇列最前面那顆（如果已經有 3 顆）加上 <span class="inline-code">old</span> 這個 class，CSS 會把它變淡、框線變虛線。玩家下棋前就知道哪一顆會不見。</p>
+<p>電腦下棋前用 <span class="inline-code">setTimeout</span> 等 50 毫秒，是為了讓瀏覽器先把你剛下的那步畫出來，不然畫面會等電腦想完才一起更新。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：畫面。輪到誰，就把他「下一手會消失」的那顆變淡。</span>
+const $ = id =&gt; document.getElementById(id);
+function render() {
+  $(&#x27;board&#x27;).textContent = &#x27;&#x27;;
+  const fading = queue[turn].length === 3 ? queue[turn][0] : -1;
+  board.forEach((v, i) =&gt; {
+    const b = document.createElement(&#x27;button&#x27;);
+    b.textContent = v;
+    if (i === fading) b.className = &#x27;old&#x27;;
+    b.addEventListener(&#x27;click&#x27;, () =&gt; humanMove(i));
+    $(&#x27;board&#x27;).appendChild(b);
+  });
+}
+function humanMove(i) {
+  if (turn !== &#x27;X&#x27; || board[i] || winner()) return;
+  play(i);
+  render();
+  if (winner()) { $(&#x27;msg&#x27;).textContent = &#x27;🎉 你贏了！&#x27;; return; }
+  $(&#x27;msg&#x27;).textContent = &#x27;電腦想一下…&#x27;;
+  setTimeout(() =&gt; {                             <span class="cm">// 先讓畫面更新，再讓電腦算</span>
+    play(bestMove(8));
+    render();
+    $(&#x27;msg&#x27;).textContent = winner() ? &#x27;電腦贏了，再來一次？&#x27; : &#x27;輪到你&#x27;;
+  }, 50);
+}
+$(&#x27;again&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { reset(); render(); $(&#x27;msg&#x27;).textContent = &#x27;輪到你&#x27;; });
+reset();
+render();</code></pre></div></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 130 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/infinite-tictactoe.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/infinite-tictactoe.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">infinite-tictactoe.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-TW&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
+&lt;title&gt;自己做無限井字棋（教學範例）&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(300px, 100%); }
+  #board button { aspect-ratio: 1; font-size: 2.4rem; font-weight: 700; border-radius: 10px; border: 2px solid #ccc; background: #fff; }
+  #board button.old { opacity: 0.35; border-style: dashed; }   /* 下一手會消失的棋子 */
+  #msg { min-height: 1.6em; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;無限井字棋&lt;/h1&gt;
+&lt;p&gt;每人最多 3 顆棋子，下第 4 顆時，自己最早的那顆會消失。你是 X，電腦是 O。&lt;/p&gt;
+&lt;div id=&quot;board&quot;&gt;&lt;/div&gt;
+&lt;p id=&quot;msg&quot;&gt;輪到你&lt;/p&gt;
+&lt;button id=&quot;again&quot;&gt;重新開始&lt;/button&gt;
+
+&lt;script&gt;
+<span class="cm">// #region state</span>
+<span class="cm">// 步驟 1：狀態。除了盤面，還要記住每個人「下棋的順序」，才知道下一顆消失的是哪顆。</span>
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board, queue, turn;          <span class="cm">// board[9]：&#x27;X&#x27;、&#x27;O&#x27; 或 &#x27;&#x27;；queue.X = [最舊, …, 最新]</span>
+function reset() {
+  board = Array(9).fill(&#x27;&#x27;);
+  queue = { X: [], O: [] };
+  turn = &#x27;X&#x27;;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region move</span>
+<span class="cm">// 步驟 2：下一步、收回一步。電腦「往下想」時會一直下了又收回，所以收回一定要完全還原。</span>
+function play(cell) {
+  const me = turn, q = queue[me];
+  q.push(cell);
+  board[cell] = me;
+  let removed = -1;
+  if (q.length &gt; 3) {                 <span class="cm">// 超過 3 顆：最舊的那顆消失</span>
+    removed = q.shift();
+    board[removed] = &#x27;&#x27;;
+  }
+  turn = me === &#x27;X&#x27; ? &#x27;O&#x27; : &#x27;X&#x27;;
+  return removed;                     <span class="cm">// 記下消失的是哪一格，收回時要放回去</span>
+}
+function undo(cell, removed) {
+  turn = turn === &#x27;X&#x27; ? &#x27;O&#x27; : &#x27;X&#x27;;
+  const me = turn, q = queue[me];
+  q.pop();
+  board[cell] = &#x27;&#x27;;
+  if (removed !== -1) {               <span class="cm">// 把消失的那顆放回「最前面」</span>
+    q.unshift(removed);
+    board[removed] = me;
+  }
+}
+function winner() {
+  for (const [a, b, c] of LINES)
+    if (board[a] &amp;&amp; board[a] === board[b] &amp;&amp; board[b] === board[c]) return board[a];
+  return &#x27;&#x27;;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region ai</span>
+<span class="cm">// 步驟 3：電腦怎麼想。Negamax：「我的分數 = 對手分數的負數」，往下想 depth 步。</span>
+<span class="cm">// Alpha-Beta：如果某條路已經確定比之前找到的還差，就不用再算下去。</span>
+function negamax(depth, alpha, beta) {
+  if (winner()) return -100 + (8 - depth);       <span class="cm">// 上一手的人連線了：對「現在輪到的人」很糟</span>
+  if (depth === 0) return 0;                     <span class="cm">// 想到這裡就停，當作平手</span>
+  let best = -Infinity;
+  for (let cell = 0; cell &lt; 9; cell++) {
+    if (board[cell]) continue;
+    const removed = play(cell);
+    const score = -negamax(depth - 1, -beta, -alpha);
+    undo(cell, removed);
+    if (score &gt; best) best = score;
+    if (best &gt; alpha) alpha = best;
+    if (alpha &gt;= beta) break;                    <span class="cm">// 剪枝</span>
+  }
+  return best;
+}
+function bestMove(depth) {
+  let best = -Infinity, choice = -1;
+  for (let cell = 0; cell &lt; 9; cell++) {
+    if (board[cell]) continue;
+    const removed = play(cell);
+    const score = -negamax(depth - 1, -Infinity, Infinity);
+    undo(cell, removed);
+    if (score &gt; best) { best = score; choice = cell; }
+  }
+  return choice;
+}
+<span class="cm">// #endregion</span>
+
+<span class="cm">// #region ui</span>
+<span class="cm">// 步驟 4：畫面。輪到誰，就把他「下一手會消失」的那顆變淡。</span>
+const $ = id =&gt; document.getElementById(id);
+function render() {
+  $(&#x27;board&#x27;).textContent = &#x27;&#x27;;
+  const fading = queue[turn].length === 3 ? queue[turn][0] : -1;
+  board.forEach((v, i) =&gt; {
+    const b = document.createElement(&#x27;button&#x27;);
+    b.textContent = v;
+    if (i === fading) b.className = &#x27;old&#x27;;
+    b.addEventListener(&#x27;click&#x27;, () =&gt; humanMove(i));
+    $(&#x27;board&#x27;).appendChild(b);
+  });
+}
+function humanMove(i) {
+  if (turn !== &#x27;X&#x27; || board[i] || winner()) return;
+  play(i);
+  render();
+  if (winner()) { $(&#x27;msg&#x27;).textContent = &#x27;🎉 你贏了！&#x27;; return; }
+  $(&#x27;msg&#x27;).textContent = &#x27;電腦想一下…&#x27;;
+  setTimeout(() =&gt; {                             <span class="cm">// 先讓畫面更新，再讓電腦算</span>
+    play(bestMove(8));
+    render();
+    $(&#x27;msg&#x27;).textContent = winner() ? &#x27;電腦贏了，再來一次？&#x27; : &#x27;輪到你&#x27;;
+  }, 50);
+}
+$(&#x27;again&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { reset(); render(); $(&#x27;msg&#x27;).textContent = &#x27;輪到你&#x27;; });
+reset();
+render();
+<span class="cm">// #endregion</span>
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>加一個「先手／後手」選項：選後手時電腦先下。</li><li>加一個「難度」下拉選單，改變 bestMove() 的深度。簡單難度可以再加一點隨機：有 40% 的機率隨便下。</li><li>在電腦評分時，把「下一手就會消失的棋子」排除掉：一條線上有兩顆我的棋子，但其中一顆快消失了，它就不是真正的威脅（「🤖 AI 與介面」分頁有解釋）。</li><li>挑戰：讓兩個電腦互下 100 局，統計先手贏幾局。試試看第一手固定下在邊（1、3、5、7）和中央（4）有什麼差別。</li></ol></section></div><div class="tab-content" id="ai" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#search">I. AI 不查表，而是自己算</a></li><li><a href="#eval">II. 評估局面時，要認得「快消失的棋子」</a></li><li><a href="#strength">III. 實測強度，以及 AI 自己找到的最佳開局</a></li><li><a href="#ui">IV. 讓「即將消失」看得見</a></li></ol></div><section class="section-block" id="search"><h2>I. AI 不查表，而是自己算</h2>
 <p>遊戲裡的 AI 不使用上面那張 116,074 筆的解答表。那樣它就會變成不可能打敗的查表機器人，也無法調整難度，檔案還會變得很大。它用的是標準的對局搜尋：往下想幾步、假設對手也會下最好的棋，再用 Alpha-Beta 剪枝跳過不可能被選中的分支。</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th>難度</th><th>往下想幾步</th><th>故意亂下的機率</th><th>空盤思考時間</th></tr></thead><tbody><tr><td>簡單</td><td>2</td><td>45%</td><td>不到 1 毫秒</td></tr><tr><td>普通</td><td>5</td><td>12%</td><td>不到 1 毫秒</td></tr><tr><td>困難</td><td>12</td><td>0%</td><td>約 40 毫秒</td></tr></tbody></table></div></section><section class="section-block" id="eval"><h2>II. 評估局面時，要認得「快消失的棋子」</h2>
 <p>這是這個變體和一般井字棋最大的實作差異。一般的井字棋 AI 看到「某條線上我有 2 顆、第 3 格是空的」，就會判定為強烈威脅。但在這裡，如果那 2 顆裡面有一顆是下一手就會消失的，這個威脅是假的：落下第 3 顆的同時，最舊的那顆就不見了，根本連不成線。</p>

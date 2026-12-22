@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做 SET（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 1rem 0; }
+  .card { background: #fff; border: 2px solid #ccc; border-radius: 10px; height: 70px; display: flex;
+          align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+  .card.picked { border-color: #2563eb; box-shadow: 0 0 0 3px #93c5fd; }
+  button { font-size: 1rem; padding: 0.4rem 1rem; }
+  #msg { min-height: 1.6em; }
+</style>
+</head>
+<body>
+<h1>SET 練習</h1>
+<p>選 3 張牌：每個屬性（數量、顏色、形狀、紋路）都要「三張全一樣」或「三張全不一樣」。</p>
+<button id="hint">提示：現在有幾組？</button>
+<p id="msg"></p>
+<div id="table"></div>
+
+<script>
+// #region deck
+// 步驟 1：做出 81 張牌。每張牌是 4 個 0～2 的數字：[數量, 顏色, 形狀, 紋路]。
+function makeDeck() {
+  const deck = [];
+  for (let n = 0; n < 3; n++)
+    for (let c = 0; c < 3; c++)
+      for (let s = 0; s < 3; s++)
+        for (let f = 0; f < 3; f++)
+          deck.push([n, c, s, f]);
+  return deck;                                    // 3 × 3 × 3 × 3 = 81 張
+}
+// #endregion
+
+// #region isset
+// 步驟 2：判斷三張是不是 SET。
+// 把同一個屬性的三個值丟進 Set：剩 1 種 = 全一樣，剩 3 種 = 全不一樣，剩 2 種 = 不行。
+function isSet(a, b, c) {
+  for (let k = 0; k < 4; k++) {
+    if (new Set([a[k], b[k], c[k]]).size === 2) return false;
+  }
+  return true;
+}
+// 另一個看法：全一樣或全不一樣，剛好等於「三個值加起來是 3 的倍數」。
+// 所以任兩張牌 a、b，能湊成 SET 的第三張只有一張：
+function thirdCard(a, b) {
+  return a.map((v, k) => (6 - v - b[k]) % 3);
+}
+// #endregion
+
+// #region findall
+// 步驟 3：找出桌上所有的 SET：三張三張全部試一遍（12 張只有 220 種組合，很快）。
+function findAll(cards) {
+  const found = [];
+  for (let i = 0; i < cards.length; i++)
+    for (let j = i + 1; j < cards.length; j++)
+      for (let k = j + 1; k < cards.length; k++)
+        if (isSet(cards[i], cards[j], cards[k])) found.push([i, j, k]);
+  return found;
+}
+// #endregion
+
+// #region draw
+// 步驟 4：把一張牌畫成 SVG。不用任何圖片，形狀和條紋都是程式畫的。
+const COLORS = ['#e11d48', '#16a34a', '#7c3aed'];
+const SHAPES = [
+  '<rect x="3" y="12" width="24" height="36" rx="12"/>',          // 橢圓（膠囊）
+  '<polygon points="15,10 27,30 15,50 3,30"/>',                   // 菱形
+  '<path d="M5 18 C5 5 25 8 25 18 C25 28 15 30 15 42 C15 55 5 52 5 42 C5 32 15 30 15 18 Z"/>', // 波浪
+];
+function cardSVG([n, c, s, f], id) {
+  const color = COLORS[c];
+  const fill = f === 0 ? color : f === 1 ? 'url(#stripe' + id + ')' : 'none';
+  const one = '<svg viewBox="0 0 30 60" width="22" height="44">' +
+    '<defs><pattern id="stripe' + id + '" width="30" height="4" patternUnits="userSpaceOnUse">' +
+    '<rect width="30" height="1.5" fill="' + color + '"/></pattern></defs>' +
+    '<g fill="' + fill + '" stroke="' + color + '" stroke-width="2">' + SHAPES[s] + '</g></svg>';
+  return one.repeat(n + 1);                         // 數量 0/1/2 → 畫 1/2/3 個
+}
+// #endregion
+
+// #region play
+// 步驟 5：洗牌、發 12 張、讓玩家點選。
+const deck = makeDeck().sort(() => Math.random() - 0.5);   // 簡單洗牌（教學用）
+let table = deck.splice(0, 12);
+let picked = [];
+const $ = id => document.getElementById(id);
+
+function render() {
+  $('table').innerHTML = '';                         // 牌面是我們自己產生的，不是使用者輸入
+  table.forEach((card, i) => {
+    const div = document.createElement('div');
+    div.className = 'card' + (picked.includes(i) ? ' picked' : '');
+    div.innerHTML = cardSVG(card, i);
+    div.addEventListener('click', () => pick(i));
+    $('table').appendChild(div);
+  });
+}
+function pick(i) {
+  picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i];
+  if (picked.length === 3) {
+    const [a, b, c] = picked.map(x => table[x]);
+    if (isSet(a, b, c)) {
+      $('msg').textContent = '✅ 是 SET！';
+      for (const x of picked) table[x] = deck.pop();  // 拿走三張，從牌堆補到原本的位置
+      table = table.filter(Boolean);                  // 牌堆空了就不補
+    } else {
+      $('msg').textContent = '❌ 不是 SET';
+    }
+    picked = [];
+  }
+  render();
+}
+$('hint').addEventListener('click', () => {
+  const all = findAll(table);
+  $('msg').textContent = '桌上有 ' + all.length + ' 組 SET' + (all.length ? '' : '，補 3 張！');
+  if (!all.length) { table.push(...deck.splice(0, 3)); render(); }
+});
+render();
+// #endregion
+</script>
+</body>
+</html>

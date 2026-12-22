@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做無限井字棋（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(300px, 100%); }
+  #board button { aspect-ratio: 1; font-size: 2.4rem; font-weight: 700; border-radius: 10px; border: 2px solid #ccc; background: #fff; }
+  #board button.old { opacity: 0.35; border-style: dashed; }   /* 下一手會消失的棋子 */
+  #msg { min-height: 1.6em; }
+</style>
+</head>
+<body>
+<h1>無限井字棋</h1>
+<p>每人最多 3 顆棋子，下第 4 顆時，自己最早的那顆會消失。你是 X，電腦是 O。</p>
+<div id="board"></div>
+<p id="msg">輪到你</p>
+<button id="again">重新開始</button>
+
+<script>
+// #region state
+// 步驟 1：狀態。除了盤面，還要記住每個人「下棋的順序」，才知道下一顆消失的是哪顆。
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board, queue, turn;          // board[9]：'X'、'O' 或 ''；queue.X = [最舊, …, 最新]
+function reset() {
+  board = Array(9).fill('');
+  queue = { X: [], O: [] };
+  turn = 'X';
+}
+// #endregion
+
+// #region move
+// 步驟 2：下一步、收回一步。電腦「往下想」時會一直下了又收回，所以收回一定要完全還原。
+function play(cell) {
+  const me = turn, q = queue[me];
+  q.push(cell);
+  board[cell] = me;
+  let removed = -1;
+  if (q.length > 3) {                 // 超過 3 顆：最舊的那顆消失
+    removed = q.shift();
+    board[removed] = '';
+  }
+  turn = me === 'X' ? 'O' : 'X';
+  return removed;                     // 記下消失的是哪一格，收回時要放回去
+}
+function undo(cell, removed) {
+  turn = turn === 'X' ? 'O' : 'X';
+  const me = turn, q = queue[me];
+  q.pop();
+  board[cell] = '';
+  if (removed !== -1) {               // 把消失的那顆放回「最前面」
+    q.unshift(removed);
+    board[removed] = me;
+  }
+}
+function winner() {
+  for (const [a, b, c] of LINES)
+    if (board[a] && board[a] === board[b] && board[b] === board[c]) return board[a];
+  return '';
+}
+// #endregion
+
+// #region ai
+// 步驟 3：電腦怎麼想。Negamax：「我的分數 = 對手分數的負數」，往下想 depth 步。
+// Alpha-Beta：如果某條路已經確定比之前找到的還差，就不用再算下去。
+function negamax(depth, alpha, beta) {
+  if (winner()) return -100 + (8 - depth);       // 上一手的人連線了：對「現在輪到的人」很糟
+  if (depth === 0) return 0;                     // 想到這裡就停，當作平手
+  let best = -Infinity;
+  for (let cell = 0; cell < 9; cell++) {
+    if (board[cell]) continue;
+    const removed = play(cell);
+    const score = -negamax(depth - 1, -beta, -alpha);
+    undo(cell, removed);
+    if (score > best) best = score;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;                    // 剪枝
+  }
+  return best;
+}
+function bestMove(depth) {
+  let best = -Infinity, choice = -1;
+  for (let cell = 0; cell < 9; cell++) {
+    if (board[cell]) continue;
+    const removed = play(cell);
+    const score = -negamax(depth - 1, -Infinity, Infinity);
+    undo(cell, removed);
+    if (score > best) { best = score; choice = cell; }
+  }
+  return choice;
+}
+// #endregion
+
+// #region ui
+// 步驟 4：畫面。輪到誰，就把他「下一手會消失」的那顆變淡。
+const $ = id => document.getElementById(id);
+function render() {
+  $('board').textContent = '';
+  const fading = queue[turn].length === 3 ? queue[turn][0] : -1;
+  board.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.textContent = v;
+    if (i === fading) b.className = 'old';
+    b.addEventListener('click', () => humanMove(i));
+    $('board').appendChild(b);
+  });
+}
+function humanMove(i) {
+  if (turn !== 'X' || board[i] || winner()) return;
+  play(i);
+  render();
+  if (winner()) { $('msg').textContent = '🎉 你贏了！'; return; }
+  $('msg').textContent = '電腦想一下…';
+  setTimeout(() => {                             // 先讓畫面更新，再讓電腦算
+    play(bestMove(8));
+    render();
+    $('msg').textContent = winner() ? '電腦贏了，再來一次？' : '輪到你';
+  }, 50);
+}
+$('again').addEventListener('click', () => { reset(); render(); $('msg').textContent = '輪到你'; });
+reset();
+render();
+// #endregion
+</script>
+</body>
+</html>

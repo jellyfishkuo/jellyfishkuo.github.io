@@ -49,10 +49,93 @@ def table(headers, rows):
     return f'<div class="table-wrap"><table class="kv"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
+# ── 教學分頁（🛠️ 自己做做看）用的工具 ──────────────────────────────
+# 每頁的完整範例放在 tools/detail/learn/<name>.html（自己就能打開來玩的單一檔案），
+# 產生頁面時複製到 games/learn/<name>.html，並且可以用 region() 取出其中一段貼在步驟裡，
+# 這樣步驟裡的程式碼和完整範例永遠是同一份。
+LEARN = HERE / 'learn'
+
+
+def _hl(src, lang):
+    """很簡單的上色：只把註解變灰，其他保持原樣（不會改到程式碼本身）。"""
+    out = []
+    for line in src.split('\n'):
+        esc = html.escape(line)
+        marks = {'js': '//', 'html': '//', 'py': '#', 'sql': '--', 'sh': '#'}.get(lang, '//')
+        idx = line.find(marks)
+        # 字串裡的 // （例如網址）不算註解：只在前面沒有引號、或整行就是註解時上色
+        if idx >= 0 and (line[:idx].strip() == '' or ("'" not in line[:idx] and '"' not in line[:idx] and '`' not in line[:idx])):
+            out.append(html.escape(line[:idx]) + '<span class="cm">' + html.escape(line[idx:]) + '</span>')
+        elif lang == 'html' and line.strip().startswith('<!--'):
+            out.append('<span class="cm">' + esc + '</span>')
+        else:
+            out.append(esc)
+    return '\n'.join(out)
+
+
+def code(src, title='', lang='js'):
+    """程式碼框：右上角有「複製」（detail.js 會接上），內容太寬時在框內左右捲動。"""
+    src = src.strip('\n')
+    t = f'<span class="code-title">{html.escape(title)}</span>' if title else '<span class="code-title"></span>'
+    return ('<div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span>'
+            '<span class="code-dot dot-y"></span><span class="code-dot dot-g"></span>' + t +
+            '<button type="button" class="copy-btn">複製</button></div>'
+            f'<div class="code-body"><pre><code>{_hl(src, lang)}</code></pre></div></div>')
+
+
+def region(name, key):
+    """從完整範例取出 // #region key … // #endregion 之間的程式碼。"""
+    text = (LEARN / f'{name}.html').read_text(encoding='utf-8')
+    start = text.index(f'#region {key}\n')
+    start = text.index('\n', start) + 1
+    end = text.index('#endregion', start)
+    end = text.rindex('\n', 0, end) + 1
+    lines = text[start:end].rstrip('\n').split('\n')
+    pad = min(len(l) - len(l.lstrip()) for l in lines if l.strip())
+    return '\n'.join(l[pad:] for l in lines)
+
+
+def snippet(name, key, title=''):
+    return code(region(name, key), title)
+
+
+TOOLS = callout('', '開始之前：你只需要兩樣東西', """
+<ol class="steps">
+<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
+<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
+</ol>
+<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
+<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p>""")
+
+
+def learn_tab(name, intro, steps, exercises, extra=''):
+    """組出「🛠️ 自己做做看」分頁。steps: [(標題, 說明 HTML, 程式區段 key 或 None, 試試看 HTML 或 '')]"""
+    secs = [('learn-start', '開始之前', f'<p>{intro}</p>' + TOOLS +
+             f'<p><a class="btn learn-open" href="learn/{name}.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p>')]
+    for i, (title, body, key, tryit) in enumerate(steps, 1):
+        part = body
+        if key:
+            part += snippet(name, key)
+        if tryit:
+            part += callout('good', '試試看', tryit)
+        secs.append((f'learn-{i}', f'步驟 {i}：{title}', part))
+    full = (LEARN / f'{name}.html').read_text(encoding='utf-8')
+    secs.append(('learn-full', '完整範例（整個檔案）',
+                 f'<p>上面每一步拼起來就是這個檔案，總共 {full.count(chr(10)) + 1} 行。整段複製、存成 .html、點兩下打開就能用；'
+                 f'也可以<a href="learn/{name}.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/{name}.html" download>下載</a>。</p>'
+                 '<details class="full-code"><summary>展開完整程式碼</summary>' + code(full, f'{name}.html', 'html') + '</details>'))
+    secs.append(('learn-more', '動手改改看', '<p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps">' +
+                 ''.join(f'<li>{x}</li>' for x in exercises) + '</ol>' + extra))
+    (ROOT / 'learn').mkdir(exist_ok=True)
+    (ROOT / 'learn' / f'{name}.html').write_text(full, encoding='utf-8')
+    return ('learn', '🛠️ 自己做做看', secs)
+
+
 def build(name):
     spec = importlib.util.spec_from_file_location(name, HERE / 'content' / f'{name}.py')
     mod = importlib.util.module_from_spec(spec)
     mod.case, mod.callout, mod.table = case, callout, table
+    mod.code, mod.snippet, mod.region, mod.learn_tab = code, snippet, region, learn_tab
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
     P = mod.PAGE
