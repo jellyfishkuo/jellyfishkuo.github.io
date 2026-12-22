@@ -65,14 +65,14 @@
     window.JFK_GOLD_NEED = 8;
     var BODY =
         '<path d="M30.5 11.4 L35.8 8.2 L35.6 14.6 Z M36.8 15 L43.2 15.8 L38.4 21.4 Z M38.3 23.6 L44.6 25.6 L39 30.4 Z M40.8 34.2 L48 32.6 L45.6 38.6 Z M47.6 40.3 L55.2 37.8 L53.2 42.6 Z" fill="#5fa318"/>' +
-        '<ellipse cx="27" cy="48.7" rx="2" ry="1.9" fill="#6fae1f"/><ellipse cx="33" cy="48.8" rx="2" ry="1.9" fill="#6fae1f"/>' +
+        '<ellipse cx="27" cy="48.6" rx="1.2" ry="1.7" fill="#6fae1f"/><ellipse cx="33" cy="48.8" rx="1.2" ry="1.7" fill="#6fae1f"/>' +
         '<path d="M10.5 19 C10.5 13 16 10 23 10 C31 10 37 13 38 19 C39 24 37 27 39 31 C42 37 48 41 56 43 C59 44 59 47 56 47 L31 48 C24 48 20 45 20 39 C20 35 21 32 23 29.5 C16 29.5 10.5 26 10.5 19 Z" fill="#9bd72f"/>' +
         '<circle cx="18.5" cy="15.8" r="1.6" fill="#111"/>' +
         '<path d="M18.2 23.7 l3 -0.3 l-1.2 3.1 z" fill="#fff"/>' +
         '<path d="M12.4 22.6 c3 1.3 6.6 1.5 10 0.5" stroke="#2c4a12" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
     var HAND =
-        '<ellipse cx="17.8" cy="38.6" rx="3" ry="2.3" fill="#7cbb22"/>' +
-        '<path d="M15.5 37.4 c-0.8 0.3 -0.8 1.2 0 1.4 M15.5 39.2 c-0.8 0.3 -0.8 1.2 0 1.4" stroke="#5a8f18" stroke-width="0.8" stroke-linecap="round" fill="none"/>';
+        '<ellipse cx="17.6" cy="37.4" rx="1.6" ry="1.15" fill="#7cbb22"/>' +
+        '<ellipse cx="20.9" cy="39" rx="1.6" ry="1.15" fill="#7cbb22"/>';
 
     function find(id) {
         for (var i = 0; i < HOLDS.length; i++) if (HOLDS[i][0] === id) return HOLDS[i];
