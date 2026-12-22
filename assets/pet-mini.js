@@ -91,6 +91,7 @@
         '.jfk-mini-say button{border:0;background:none;color:#8a8aa3;font:inherit;font-size:.74rem;cursor:pointer;padding:2px 0;white-space:nowrap}' +
         '[data-theme="light"] .jfk-mini-me{filter:drop-shadow(2px 2px 0 #1d2b12)}' +
         '[data-theme="light"] .jfk-mini-say{background:#fff;color:#1d2b12;border:2.5px solid #1d2b12;box-shadow:3px 3px 0 #1d2b12}' +
+        '@media (pointer:coarse){.jfk-mini-say a,.jfk-mini-say button{display:inline-block;padding:8px 2px;margin:-8px -2px}}' +   // 手指比較好按，位置不變
         '[data-theme="light"] .jfk-mini-say b,[data-theme="light"] .jfk-mini-say a{color:#3f8f12;font-weight:700}' +
         '[data-theme="light"] .jfk-mini-say button{color:#4f5d44}' +
         '[data-theme="light"] .jfk-mini-say .gain{color:#b45309}';

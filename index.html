@@ -283,6 +283,10 @@
         .tile .links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; }
         .tile .links a { position: relative; z-index: 1; text-decoration: none; color: var(--accent2); }
         .tile .links a.go { color: #a78bfa; }
+        @media (pointer: coarse) {   /* 手指點：「直接玩／技術介紹」的可點範圍加大，排版不變 */
+            .tile .links a { padding: 8px 0; margin: -8px 0; }
+            .hpet-say .row a, .hpet-say button { display: inline-block; padding: 8px 2px; margin: -8px -2px; }
+        }
 
         [data-theme="light"] .tile { border: 2.5px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: 4px 4px 0 var(--ink); }
         [data-theme="light"] .tile:nth-child(3n+2) { background: #fff4dc; }

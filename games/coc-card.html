@@ -489,6 +489,12 @@
       transform: scale(0.92);
     }
 
+    /* 手機（手指點）：＋／－、刪帳號的 × 放大到比較好按 */
+    @media (pointer: coarse) {
+      .step-btn { width: 28px; height: 28px; font-size: 15px; }
+      .account-chip .del-x { width: 28px; height: 28px; margin: -4px -4px -4px 0; }
+    }
+
     /* ---------- Matrix view ---------- */
     .matrix-cats {
       display: flex;

@@ -189,6 +189,7 @@
             font-size: 0.95rem;
             line-height: 1;
         }
+        @media (pointer: coarse) { .chip button { width: 32px; height: 32px; margin: -3px -2px -3px 0; } }   /* 手指比較好按，膠囊高度不變 */
         .chip button:hover { color: var(--text); background: var(--lt-ffffff-7, rgba(255, 255, 255, 0.07)); }
         .chip.excluded { opacity: 0.45; text-decoration: line-through; }
         .chip.excluded .dot { background: var(--muted) !important; }
