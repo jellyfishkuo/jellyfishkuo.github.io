@@ -59,7 +59,7 @@ PROJECTS = {
     'notes': [('fill="#f4f1ff"/>', f'fill="#fff8e6" stroke="{INK}" stroke-width="2"/>')],
     'pentomino': [('stroke="#0f172a"', f'stroke="{INK}"'),
                   ('rx="3" fill="#fbbf24"/>', f'rx="3" fill="#ffb02e" stroke="{INK}" stroke-width="2"/>')],
-    'set': [],
+    'set': [('rx="3" fill="#ffffff"/>', f'rx="3" fill="#ffffff" stroke="{INK}" stroke-width="1.8"/>')],
     'vertical-gomoku': [('<g fill="#0b1636">', f'<g fill="#fff8e6" stroke="{INK}" stroke-width="1.8">'),
                         ('r="6.5" fill="#facc15"/>', f'r="6.5" fill="#22d3ee" stroke="{INK}" stroke-width="2"/>'),
                         ('r="6.5" fill="#ef4444"/>', f'r="6.5" fill="#f472b6" stroke="{INK}" stroke-width="2"/>')],
