@@ -295,6 +295,27 @@
             cursor: not-allowed;
         }
 
+        /* 筆記：點數字輪流標成「？→ 排除 → 確定」，不用另外拿紙記 */
+        .notes { display: flex; flex-direction: column; gap: 6px; }
+        .notes-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 0.65rem; color: var(--muted); }
+        .notes-head button { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: 6px 2px; text-decoration: underline; }
+        .notes-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+        .note-btn {
+            height: 34px; border-radius: 8px; cursor: pointer;
+            border: 1px dashed var(--lt-ffffff-15, rgba(255, 255, 255, 0.15));
+            background: transparent; color: var(--muted);
+            font-family: var(--mono); font-size: 14px; font-weight: 700;
+        }
+        .note-btn.no { color: var(--lt-f87171, #f87171); border-style: solid; border-color: var(--lt-f87171-40, rgba(248, 113, 113, 0.4)); text-decoration: line-through; opacity: 0.7; }
+        .note-btn.yes { color: var(--lt-34d399, #34d399); border-style: solid; border-color: var(--lt-34d399, #34d399); background: var(--lt-34d399-12, rgba(52, 211, 153, 0.12)); }
+        /* 數字鍵盤也跟著筆記變色（還是可以按） */
+        .num-btn.note-no:not(.used) { opacity: 0.4; text-decoration: line-through; }
+        .num-btn.note-yes:not(.used) { border-color: var(--lt-34d399, #34d399); color: var(--lt-34d399, #34d399); }
+        [data-theme="light"] .note-btn { border-color: #1d2b12; color: #4f5d44; }
+        [data-theme="light"] .note-btn.no { color: #b91c1c; border-color: #b91c1c; }
+        [data-theme="light"] .note-btn.yes { color: #15803d; border-color: #15803d; background: #dcfce7; }
+        [data-theme="light"] .num-btn.note-yes:not(.used) { border-color: #15803d; color: #15803d; }
+
         /* 功能按鈕 */
         .action-row {
             display: grid;
@@ -620,6 +641,10 @@
                         <button class="del-btn" onclick="delDigit()">刪除一位<span class="kb-only"> (Backspace)</span></button>
                         <button class="guess-btn" id="guessBtn" onclick="submitGuess()" disabled>確認猜測<span class="kb-only"> (Confirm)</span></button>
                     </div>
+                    <div class="notes">
+                        <div class="notes-head"><span>筆記：點一下 ✗ 排除，再點 ✓ 確定</span><button type="button" id="notesClear">清除</button></div>
+                        <div class="notes-row" id="notesRow" aria-label="數字筆記"></div>
+                    </div>
                 </div>
 
                 <div id="winArea" style="display:none;">
@@ -681,6 +706,23 @@
         } catch (e) { /* 讀不到就從 0 開始 */ }
         function saveRecord() { try { localStorage.setItem(STORE, JSON.stringify({ wins, best })); } catch (e) { /* 被擋就不記 */ } }
 
+        // 筆記：每個數字 0＝？、1＝排除、2＝確定；只是玩家自己的記號，不影響判定
+        let notes = Array(10).fill(0);
+        const NOTE_LABEL = ['不確定', '排除', '確定'];
+        function renderNotes() {
+            const row = document.getElementById('notesRow'); row.innerHTML = '';
+            for (let d = 0; d <= 9; d++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'note-btn' + (notes[d] === 1 ? ' no' : notes[d] === 2 ? ' yes' : '');
+                b.textContent = d;
+                b.setAttribute('aria-label', `${d}：${NOTE_LABEL[notes[d]]}`);
+                b.onclick = () => { notes[d] = (notes[d] + 1) % 3; renderNotes(); renderNumpad(); };
+                row.appendChild(b);
+            }
+        }
+        document.getElementById('notesClear').onclick = () => { notes = Array(10).fill(0); renderNotes(); renderNumpad(); };
+
         // 手機上猜完，紀錄在下面看不到：把「上一次猜的結果」放在數字鍵盤正上方
         function showLast(html) {
             document.getElementById('kbLast').innerHTML = html;
@@ -699,6 +741,7 @@
             document.getElementById('inputArea').style.visibility = 'visible';
             document.getElementById('history').innerHTML = '<div style="text-align:center; color:var(--muted); font-size:0.7rem; font-family:var(--mono); padding-top:20px;">// Zzz...</div>';
             showLast('');
+            notes = Array(10).fill(0); renderNotes();
             renderDigits(); renderNumpad(); updateBtn(); updateStats();
         }
 
@@ -715,7 +758,7 @@
             const pad = document.getElementById('numpad'); pad.innerHTML = '';
             for (let d = 0; d <= 9; d++) {
                 const btn = document.createElement('button');
-                btn.className = 'num-btn' + (current.includes(String(d)) ? ' used' : '');
+                btn.className = 'num-btn' + (current.includes(String(d)) ? ' used' : '') + (notes[d] === 1 ? ' note-no' : notes[d] === 2 ? ' note-yes' : '');
                 btn.textContent = d; btn.onclick = () => addDigit(String(d)); pad.appendChild(btn);
             }
         }
