@@ -412,7 +412,10 @@
                     wrap.appendChild(b); tabs.push(b);
                 });
                 $('rankTitle').replaceWith(wrap);
-                $('boardNote').textContent = '「我的」排行榜存在這台裝置裡；玩完可以把成績上傳到全球排行榜（要取個暱稱）。';
+                var note = $('boardNote'), how = document.createElement('a');
+                note.textContent = '「我的」排行榜存在這台裝置裡；玩完可以把成績上傳到全球排行榜（要取個暱稱，';
+                how.href = 'leaderboard-detail.html'; how.textContent = '全球排行榜怎麼運作';
+                note.appendChild(how); note.appendChild(document.createTextNode('）。'));
                 setTab(false);
             });
         })();

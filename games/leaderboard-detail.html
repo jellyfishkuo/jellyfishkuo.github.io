@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/leaderboard.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/leaderboard-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/leaderboard-180.png">
+    <title>技術剖析 | 全球排行榜</title>
+    <meta name="description" content="數字方格和果汁龍跑酷的全球排行榜是怎麼做的：不用帳號怎麼認人、成績怎麼存到雲端、公開的金鑰為什麼不怕被偷、資料庫怎麼擋掉假成績。寫給完全沒學過程式的人看。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 全球排行榜">
+    <meta property="og:description" content="數字方格和果汁龍跑酷的全球排行榜是怎麼做的：不用帳號怎麼認人、成績怎麼存到雲端、公開的金鑰為什麼不怕被偷、資料庫怎麼擋掉假成績。寫給完全沒學過程式的人看。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/leaderboard-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-leaderboard-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>全球排行榜</h1>
+        <div class="subtitle">數字方格、果汁龍跑酷的成績怎麼從你的手機跑到全世界都看得到的排行榜上。寫給完全沒學過程式的人看</div>
+        <div class="meta-row"><span class="meta-chip">接上 <b>2</b> 個遊戲</span><span class="meta-chip">不用 <b>帳號</b></span><span class="meta-chip">雲端資料庫 <b>Supabase</b></span><span class="meta-chip">成績由 <b>資料庫</b> 檢查</span><span class="meta-chip">一台裝置 <b>1</b> 筆</span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="basics">🌏 白話說明</button><button class="tab-btn" aria-controls="safety">🛡️ 怎麼擋假成績</button><button class="tab-btn" aria-controls="making">🔧 做的過程</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="basics" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#why">I. 為什麼需要「伺服器」</a></li><li><a href="#supabase">II. Supabase：雲端上的一張表</a></li><li><a href="#who">III. 不用帳號，怎麼知道你是誰</a></li><li><a href="#flow">IV. 按下「上傳」之後發生了什麼</a></li><li><a href="#words">V. 名詞小辭典</a></li></ol></div><section class="section-block" id="why"><h2>I. 為什麼需要「伺服器」</h2>
+<p>這個網站的遊戲本來都有排行榜，但那是「<strong>我的</strong>排行榜」：成績只存在你這支手機的瀏覽器裡（這個地方叫做 <em>localStorage</em>，可以想成瀏覽器給每個網站的一個小抽屜）。別人的手機打不開你的抽屜，所以你永遠只能跟自己比。</p>
+<p>想跟全世界比，成績就要放到一個<strong>大家都連得到的地方</strong>。這個地方就是「伺服器」：一台一直開著、放在網路上的電腦。你上傳成績，它記下來；別人打開排行榜，它把記下來的成績給他看。</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th></th><th>我的排行榜</th><th>全球排行榜</th></tr></thead><tbody><tr><td>成績放在哪</td><td>你手機的瀏覽器</td><td>網路上的資料庫</td></tr><tr><td>誰看得到</td><td>只有你</td><td>每一個打開遊戲的人</td></tr><tr><td>沒網路時</td><td>照樣能用</td><td>看不到，但遊戲照樣能玩</td></tr><tr><td>要不要取名字</td><td>不用</td><td>要（第一次上傳時取）</td></tr></tbody></table></div>
+<p>這個網站本身放在 GitHub Pages 上。GitHub Pages 只會「把寫好的網頁送給你」，不會幫你記任何東西，所以排行榜需要另外找一個會記東西的地方。</p></section><section class="section-block" id="supabase"><h2>II. Supabase：雲端上的一張表</h2>
+<p>我們用的是 <strong>Supabase</strong>，一個有免費方案的雲端資料庫服務。不用自己買電腦、架伺服器，註冊之後它就給你一個資料庫和一個網址。</p>
+<p>「資料庫」聽起來很難，其實可以先把它想成<strong>一張放在雲端的 Excel 表</strong>。我們的表長這樣：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>遊戲</th><th>裝置代號</th><th>暱稱</th><th>成績</th></tr></thead><tbody><tr><td>數字方格</td><td>a8f3…</td><td>果汁龍</td><td>12.34 秒</td></tr><tr><td>跑酷</td><td>c71d…</td><td>小明</td><td>853 m</td></tr><tr><td>…</td><td>…</td><td>…</td><td>…</td></tr></tbody></table></div>
+<p>每一列是一個人在一個遊戲的最好成績（實際上還記了失誤次數和日期）。排行榜就是把某個遊戲的列挑出來、照成績排好、取前 10 名。</p>
+<div class="callout "><span class="callout-title">小知識：PostgreSQL</span><p>Supabase 底下其實是 PostgreSQL，一個從 1996 年就開始發展、很多大公司在用的資料庫軟體。我們寫的那些「規則」（下面會講）就是用它的語言 SQL 寫的。</p></div></section><section class="section-block" id="who"><h2>III. 不用帳號，怎麼知道你是誰</h2>
+<p>大部分網站要你註冊帳號、設密碼。可是只是想上傳一個成績，還要註冊就太麻煩了。所以這裡用了兩個簡單的東西：</p>
+<ul>
+<li><strong>裝置代號</strong>：你第一次上傳時，瀏覽器會隨機產生一串很長的亂碼（像 <code>a8f3c9…</code>），存在你的手機裡。之後每次上傳都帶著它，資料庫就知道「這是同一台手機」。亂碼長到別人幾乎不可能剛好猜中。</li>
+<li><strong>暱稱</strong>：第一次上傳時請你取的名字，1～12 個字，會顯示在排行榜上。之後會記住，不用每次打。</li>
+</ul>
+<p>所以「一台裝置一筆」：同一支手機上傳很多次，排行榜上只會有你最好的那一次，不會被同一個人洗版。如果你換了暱稱，舊成績旁邊的名字也會跟著換。</p>
+<div class="callout warn"><span class="callout-title">代價</span><p>因為是用手機認人，換手機、清除瀏覽資料，就會變成一個「新的人」，舊成績會留在排行榜上但你沒辦法再更新它。手機和電腦也算兩個人。這是為了「不用註冊」所做的取捨。</p></div></section><section class="section-block" id="flow"><h2>IV. 按下「上傳」之後發生了什麼</h2>
+<p>以數字方格為例，從你點下 25 到排行榜出現你的名字，中間經過這幾步：</p>
+<ol class="steps">
+<li><strong>遊戲記下你的過程</strong>：不只記總時間，每一下點對的時間都記下來（第 1 下 0.42 秒、第 2 下 0.81 秒……一共 25 個數字）。</li>
+<li><strong>你按「🌏 上傳到全球排行榜」</strong>：瀏覽器把「遊戲名稱、裝置代號、暱稱、成績、25 個時間」打包，送到 Supabase 的網址。</li>
+<li><strong>資料庫的守門員檢查</strong>：資料庫裡有一段我們寫好的規則（叫做「函式」），它會檢查這個成績合不合理（下一個分頁會講怎麼檢查）。不合理就退回，什麼都不存。</li>
+<li><strong>只留比較好的</strong>：如果這台手機之前上傳過，而這次比較慢，就不更新成績（但暱稱會更新）。</li>
+<li><strong>算名次、回傳</strong>：數一數有幾個人比你快，加 1 就是你的名次。畫面顯示「🌏 全球第 3 名（共 25 人）」。</li>
+</ol>
+<p>整個過程通常不到一秒。如果 8 秒都沒有回應（例如網路很差），畫面會說連不上，讓你再按一次。</p></section><section class="section-block" id="words"><h2>V. 名詞小辭典</h2><div class="table-wrap"><table class="kv"><thead><tr><th>名詞</th><th>白話解釋</th></tr></thead><tbody><tr><td>伺服器</td><td>一直開著、放在網路上的電腦，負責幫大家記東西、回答問題。</td></tr><tr><td>資料庫</td><td>專門用來存資料、查資料的軟體。可以先想成很多張很大的 Excel 表。</td></tr><tr><td>localStorage</td><td>瀏覽器給每個網站的小抽屜，只存在這台裝置上。</td></tr><tr><td>函式</td><td>一段寫好的步驟，給它輸入，它照步驟做完給你結果。這裡的守門員就是一個函式。</td></tr><tr><td>金鑰（key）</td><td>一串字，證明「這個請求是從這個網站來的」。下一個分頁會講為什麼它可以公開。</td></tr><tr><td>API</td><td>程式跟程式講話的方式。網頁用「把資料送到某個網址」的方式跟 Supabase 講話。</td></tr></tbody></table></div></section></div><div class="tab-content" id="safety" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#key">I. 金鑰寫在網頁裡，不怕被偷嗎</a></li><li><a href="#schulte">II. 數字方格：25 下的時間要對得起來</a></li><li><a href="#runner">III. 跑酷：跑多遠要跟花多久對得起來</a></li><li><a href="#others">IV. 其他規則</a></li></ol></div><section class="section-block" id="key"><h2>I. 金鑰寫在網頁裡，不怕被偷嗎</h2>
+<p>要連到 Supabase，網頁需要知道網址和一把「金鑰」。這兩個東西就寫在網頁的程式裡，任何人按右鍵「檢視原始碼」都看得到。這樣安全嗎？</p>
+<p>安全，因為這把金鑰本來就是設計給大家看的（Supabase 叫它 <em>publishable key</em>，「可以公開的金鑰」）。真正的保護不是「藏好鑰匙」，而是<strong>這把鑰匙能開的門很少</strong>。</p>
+<div class="callout "><span class="callout-title">用郵局來比喻</span><p>每個人都可以走進郵局大門（金鑰），但你不能自己走進後面的倉庫翻信件。你只能到櫃台，把東西交給櫃台人員（函式），由他檢查、由他放進倉庫。</p></div>
+<p>具體來說，我們在資料庫設了這些限制：</p>
+<ul>
+<li><strong>表本身鎖起來</strong>：拿著公開金鑰的人，不能直接讀、不能直接寫那張成績表。我們實際試過，直接去讀會被回「permission denied（沒有權限）」。</li>
+<li><strong>只開兩個櫃台</strong>：一個是「上傳成績」，一個是「看前幾名」。所有進出都要經過這兩個函式，而函式裡寫滿了檢查。</li>
+<li><strong>不會把裝置代號給別人</strong>：「看前幾名」只回傳暱稱、成績、日期，不會回傳每個人的裝置代號，所以沒辦法冒充別人去改成績。</li>
+</ul></section><section class="section-block" id="schulte"><h2>II. 數字方格：25 下的時間要對得起來</h2>
+<p>最簡單的作弊，就是直接送一個「成績 0.01 秒」過去。所以資料庫不只看總時間，還要看<strong>過程</strong>：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>檢查</th><th>為什麼</th></tr></thead><tbody><tr><td>成績要在 2.5～600 秒之間</td><td>人類再快也不可能 2.5 秒內點完 25 格；超過 10 分鐘也不合理。</td></tr><tr><td>一定要有 25 個點擊時間</td><td>少一個、多一個都代表資料是假的。</td></tr><tr><td>時間要一個比一個大</td><td>第 10 下不可能比第 9 下早。</td></tr><tr><td>每兩下之間至少隔 0.05 秒</td><td>手指一秒點不了 20 下，太密就是程式在點。</td></tr><tr><td>最後一下的時間 ≈ 總成績</td><td>兩者差超過 0.2 秒就是對不起來。</td></tr></tbody></table></div>
+<p>要通過這些檢查，作弊的人必須編出一整串「看起來像人點的」時間。這不是做不到，但比改一個數字麻煩多了，而且編出來的成績也不能快得太誇張。</p></section><section class="section-block" id="runner"><h2>III. 跑酷：跑多遠要跟花多久對得起來</h2>
+<p>跑酷的速度是遊戲規則決定的：一開始每秒大約跑 10.5 公尺，越跑越快，最快大約每秒 24 公尺。所以上傳時除了距離，也會送「這局玩了幾秒」，資料庫拿來比對：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>檢查</th><th>例子</th></tr></thead><tbody><tr><td>距離不能超過「秒數 × 24」</td><td>10 秒跑 5000 m？最快也只能跑 240 m，退回。（我們真的試過，被判「太快」）</td></tr><tr><td>距離也不能少於「秒數 × 10.5」</td><td>玩了 100 秒只跑 50 m？最慢也有 1050 m，資料一定有問題。</td></tr><tr><td>距離在 1～100000 m 之間</td><td>0 m 不用上傳；太誇張的數字直接擋掉。</td></tr></tbody></table></div>
+<p>這兩條線中間留了一點點誤差空間，因為手機忙的時候畫面會卡一下，時間會有些許誤差。</p></section><section class="section-block" id="others"><h2>IV. 其他規則</h2>
+<ul>
+<li><strong>5 秒內只能上傳一次</strong>：同一台裝置 5 秒內再上傳會被退回「太頻繁了」，避免有人用程式一直狂送。</li>
+<li><strong>暱稱 1～12 個字</strong>：前後空白會去掉、看不見的控制字元會拿掉；空白的暱稱不能上傳。不擋髒話（網站主人的決定）。</li>
+<li><strong>暱稱一律當成純文字顯示</strong>：就算有人把暱稱取成一段網頁程式碼，畫面上也只會照字面顯示出來，不會被執行。</li>
+</ul>
+<div class="callout warn"><span class="callout-title">老實說</span><p>這些檢查能擋掉「隨手改個數字」的作弊，但擋不住很有心、願意研究遊戲程式並偽造整局過程的人。網頁遊戲的程式碼都在玩家手上，要做到完全防作弊，得把整個遊戲搬到伺服器上跑，對一個小網站來說太重了。</p></div></section></div><div class="tab-content" id="making" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#c-overview">這一頁怎麼讀</a></li><li><a href="#c-test">還沒有資料庫，怎麼先測試</a></li><li><a href="#c-height">排行榜高度會跳</a></li><li><a href="#c-tap">按上傳變成再玩一局</a></li></ol></div><section class="section-block" id="c-overview"><h2>這一頁怎麼讀</h2>
+<p>以下是做排行榜時遇到的問題，依照「症狀 → 原因 → 修法」記錄。</p></section><section class="section-block" id="c-test"><h2>還沒有資料庫，怎麼先測試</h2><div class="case"><div class="case-head"><span class="case-no">#1</span><h3>雲端的資料庫還沒開好，程式卻要先寫</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>寫程式的時候，Supabase 的專案還沒建好；就算建好了，每次測試都上傳到真正的排行榜，會留下一堆測試成績。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>排行榜同時牽涉「網頁」和「資料庫」兩邊，缺一邊就沒辦法從頭到尾跑一次。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>在自己的電腦上裝一個一模一樣的 PostgreSQL，把同一份建表、建規則的 SQL 跑進去；再寫一個幾十行的小程式假裝自己是 Supabase，收到網頁的請求就轉給本機的資料庫。網頁在本機測試時，可以設定改連這個假的伺服器。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>正常上傳、點太快、時間對不起來、跑太快、暱稱空白、5 秒內重複上傳、直接讀表被拒，都在本機測過，之後才接上真正的 Supabase。</p></div></div></div></div></section><section class="section-block" id="c-height"><h2>排行榜高度會跳</h2><div class="case"><div class="case-head"><span class="case-no">#2</span><h3>切到「全球」時，下面的內容被推來推去</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>「我的」排行榜有 10 筆，全球的一開始只有 1 筆；讀取中又只有一行字。切換分頁時，整個排行榜忽高忽低，下面的說明跟著上下跳。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>清單有幾筆就畫幾列，高度跟著資料變。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>全球排行榜一律畫滿 10 列，沒有人的位置顯示「—」；「讀取中…」「還沒有人上榜」「連不上」這些訊息放在第一個空的那一列。不管有幾個人、有沒有連上，高度都一樣。</p></div></div></div></div></section><section class="section-block" id="c-tap"><h2>按上傳變成再玩一局</h2><div class="case"><div class="case-head"><span class="case-no">#3</span><h3>跑酷：點「上傳」按鈕，結果直接開始下一局</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>跑酷結束畫面是「點一下再跑一次」，上傳按鈕放在遊戲畫面上。點按鈕的同時，遊戲也收到了「點一下」，直接開跑。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>手指按下去的事件會一路傳到外面的遊戲畫面，兩邊都以為是給自己的。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>上傳框收到點擊和按鍵後，就不再往外傳給遊戲畫面。上傳框疊在遊戲畫面底部，也不會把下面的區塊推開。</p></div></div></div></div></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>換手機就是新的人。</strong>沒有帳號，所以沒辦法把兩台裝置的成績合在一起。</li>
+<li><strong>防作弊不是滴水不漏。</strong>擋得住改數字，擋不住有心偽造整局過程的人。</li>
+<li><strong>免費方案一週沒人用會暫停。</strong>Supabase 的免費專案如果一週都沒有什麼人使用，會被暫停（暫停前會寄信通知），這時排行榜會顯示「連不上」，到 Supabase 後台按一下恢復就好；遊戲本身和「我的」排行榜不受影響。</li>
+<li><strong>目前只有兩個遊戲。</strong>每個遊戲要擋假成績的方法都不一樣，要接新遊戲得先想好怎麼檢查它的成績。</li>
+<li><strong>暱稱不審查。</strong>這是網站主人的決定；真的有問題的暱稱，可以到 Supabase 後台手動刪掉那一列。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/leaderboard.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">玩完一局數字方格或跑酷，結束畫面會出現「🌏 上傳到全球排行榜」。第一次會請你取個暱稱，之後按一下就好。果汁龍跑酷也一樣，比的是誰跑得最遠。</p>
+                <a href="schulte.html" class="btn">去玩數字方格</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>接上的遊戲</span><span>數字方格、跑酷</span></li><li><span>要不要註冊</span><span>不用</span></li><li><span>暱稱長度</span><span>1～12 個字</span></li><li><span>每台裝置</span><span>只留最好的 1 筆</span></li><li><span>上傳間隔</span><span>至少 5 秒</span></li><li><span>排行榜顯示</span><span>前 10 名</span></li><li><span>資料庫</span><span>Supabase（PostgreSQL）</span></li><li><span>費用</span><span>免費方案</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

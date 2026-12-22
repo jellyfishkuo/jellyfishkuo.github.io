@@ -21,6 +21,7 @@ GAMES = [
     ('vertical-gomoku', 'vertical-gomoku', '立式五子棋'),
     ('coc-card', 'coc-card', '卡牌交易站'),
     ('electricity', 'electricity', '電費紀錄'),
+    ('leaderboard', 'leaderboard', '全球排行榜'),
 ]
 
 
