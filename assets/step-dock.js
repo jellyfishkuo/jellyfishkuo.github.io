@@ -1,8 +1,8 @@
 /*
- * 研究 Demo 手機版的「底部步驟列」：◀ 上一步｜步驟 n / N｜下一步 ▶
+ * 研究 Demo 的「底部步驟列」：◀ 上一步｜步驟 n / N｜下一步 ▶（手機、電腦都有）
  *
  * 手機上按「下一步」後，程式碼高亮、樹、結果常常在畫面外，要一直上下捲。
- * 這支程式在窄螢幕（< 900px）、捲到 Demo 區但看不到原本的上一步／下一步時，
+ * 這支程式在捲到 Demo 區但看不到原本的上一步／下一步時（電腦版常常一打開按鈕就在第一屏下面），
  * 在畫面底部放一條固定的步驟列。它不自己算步驟：按下去就是幫你按頁面上原本的按鈕，
  * 所以練習模式、自動播放、停用狀態都跟原本一樣。
  *
@@ -33,6 +33,9 @@
         '[data-theme="light"] .jfk-dock button{background:#fff;color:#1d2b12;border:2px solid #1d2b12;box-shadow:2px 2px 0 #1d2b12}' +
         '[data-theme="light"] .jfk-dock button.next{background:#ffb02e;color:#1d2b12}' +
         '[data-theme="light"] .jfk-dock .n{color:#4f5d44;font-weight:700}' +
+        '.jfk-dock .say{display:none;max-width:520px;font-size:.82rem;line-height:1.45;color:#c4c4d6;overflow:hidden;display:none;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding:0 6px}' +
+        '@media (min-width:900px){.jfk-dock .say.has{display:-webkit-box}}' +   // 電腦版：說明框通常在畫面外，把這一步的說明一起放進來
+        '[data-theme="light"] .jfk-dock .say{color:#1d2b12}' +
         'html.jfk-dock-on .jfk-quest{bottom:calc(70px + env(safe-area-inset-bottom,0px))}' +   // 研究闖關的進度小卡讓位
         '@media (prefers-reduced-motion:reduce){.jfk-dock{transition:none}}';
 
@@ -75,7 +78,8 @@
         var bPrev = document.createElement('button'); bPrev.type = 'button'; bPrev.textContent = '◀ 上一步';
         var num = document.createElement('span'); num.className = 'n'; num.setAttribute('aria-live', 'polite');
         var bNext = document.createElement('button'); bNext.type = 'button'; bNext.className = 'next'; bNext.textContent = '下一步 ▶';
-        dock.append(bPrev, num, bNext);
+        var say = document.createElement('span'); say.className = 'say';
+        dock.append(bPrev, num, bNext, say);
         dock.setAttribute('aria-hidden', 'true');
         document.body.appendChild(dock);
 
@@ -119,13 +123,17 @@
             var s = stepText(cur);
             if (num.textContent !== s) num.textContent = s;
             num.style.display = s ? '' : 'none';
+            var ex = cur.card.querySelector('.explain');
+            var t = ex && !inView(ex) ? (ex.textContent || '').replace(/\s+/g, ' ').replace(/^\s*步驟\s*\d+\s*\/\s*\d+\s*/, '').trim() : '';
+            if (say.textContent !== t) say.textContent = t;
+            say.classList.toggle('has', !!t);
         }
 
         function update() {
             raf = 0;
-            var g = MOBILE.matches ? pick() : null;
+            var g = pick();
             var focusField = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-            var want = !!g && scrollY > 80 && !inView(g.row) && inDemo() && !focusField;   // 剛打開頁面還沒捲時不出現
+            var want = !!g && (scrollY > 80 || !MOBILE.matches) && !inView(g.row) && inDemo() && !focusField;   // 手機剛打開還沒捲時不出現；電腦一打開按鈕就在下面，直接出現
             cur = g || cur;
             if (want) sync();
             if (want !== visible) {
