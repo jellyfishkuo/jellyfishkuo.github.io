@@ -24,7 +24,7 @@
 
 <script>
 // #region answer
-// 步驟 1：出題。把 0～9 洗牌，取前 4 個，就一定是 4 個不重複的數字。
+// 出題。把 0～9 洗牌，取前 4 個，就一定是 4 個不重複的數字。
 function makeAnswer() {
   const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   for (let i = digits.length - 1; i > 0; i--) {      // Fisher–Yates 洗牌
@@ -36,7 +36,7 @@ function makeAnswer() {
 // #endregion
 
 // #region judge
-// 步驟 2：判定幾 A 幾 B。
+// 判定幾 A 幾 B。
 // 注意：這個寫法「只有在數字不重複時」才對，所以出題和輸入都要擋掉重複數字。
 function judge(answer, guess) {
   let a = 0, b = 0;
@@ -49,7 +49,7 @@ function judge(answer, guess) {
 // #endregion
 
 // #region valid
-// 步驟 3：檢查玩家輸入。剛好 4 個數字，而且不能重複。
+// 檢查玩家輸入。剛好 4 個數字，而且不能重複。
 function checkInput(text) {
   if (!/^\d{4}$/.test(text)) return '請輸入 4 個數字';
   if (new Set(text).size !== 4) return '4 個數字不能重複';
@@ -58,7 +58,7 @@ function checkInput(text) {
 // #endregion
 
 // #region solver
-// 步驟 5：電腦怎麼解？列出全部 5040 種可能，只留下「跟到目前為止每一次回饋都對得上」的。
+// 電腦怎麼解？列出全部 5040 種可能，只留下「跟到目前為止每一次回饋都對得上」的。
 function allAnswers() {
   const list = [];
   for (let n = 0; n < 10000; n++) {
@@ -74,7 +74,7 @@ function stillPossible(history) {
 // #endregion
 
 // #region ui
-// 步驟 4：把畫面接起來。
+// 把畫面接起來。
 let answer = makeAnswer();
 const history = [];                                // 每一筆是 { guess, result }
 const $ = id => document.getElementById(id);

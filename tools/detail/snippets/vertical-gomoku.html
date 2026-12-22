@@ -22,7 +22,7 @@
 
 <script>
 // #region board
-// 步驟 1：盤面 9 欄 × 8 列，用一維陣列存（第 r 列第 c 欄 = r * COLS + c）。
+// 盤面 9 欄 × 8 列，用一維陣列存（第 r 列第 c 欄 = r * COLS + c）。
 // 另外記住每一欄已經疊了幾顆（height），落子時不用從下往上找空位。
 const COLS = 9, ROWS = 8;
 const cells = new Array(COLS * ROWS).fill(0);   // 0 空、1 玩家、2 電腦
@@ -42,7 +42,7 @@ function lift(col) {                            // 收回這一欄最上面那�
 // #endregion
 
 // #region win
-// 步驟 2：判斷輸贏只看剛下的那顆：往 4 個方向（橫、直、兩種斜）兩邊數，連續 ≥ 5 就贏。
+// 判斷輸贏只看剛下的那顆：往 4 個方向（橫、直、兩種斜）兩邊數，連續 ≥ 5 就贏。
 function isWin(index) {
   const who = cells[index], r0 = Math.floor(index / COLS), c0 = index % COLS;
   for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
@@ -60,7 +60,7 @@ function isWin(index) {
 // #endregion
 
 // #region eval
-// 步驟 3：替盤面打分數。列出所有「連續 5 格」的窗口，只有一方棋子的窗口才算分。
+// 替盤面打分數。列出所有「連續 5 格」的窗口，只有一方棋子的窗口才算分。
 const WINDOWS = [];
 for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
   for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
@@ -89,7 +89,7 @@ function evaluate(me) {                           // 對 me 來說盤面有多�
 // #endregion
 
 // #region search
-// 步驟 4：往下想幾步（Negamax + Alpha-Beta）。從中間的欄開始試，比較快剪枝。
+// 往下想幾步（Negamax + Alpha-Beta）。從中間的欄開始試，比較快剪枝。
 const ORDER = [4, 3, 5, 2, 6, 1, 7, 0, 8];
 function negamax(who, depth, alpha, beta) {
   if (depth === 0) return evaluate(who);
@@ -120,7 +120,7 @@ function aiMove(depth = 4) {
 // #endregion
 
 // #region ui
-// 步驟 5：畫面。點格子就是選那一欄。
+// 畫面。點格子就是選那一欄。
 const $ = id => document.getElementById(id);
 let over = false;
 function render() {

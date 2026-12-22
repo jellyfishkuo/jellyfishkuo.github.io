@@ -127,43 +127,24 @@ PAGE = dict(
     ],
 )
 
+# 各段落後面附的程式碼（來源：tools/detail/snippets/leaderboard.html 與 leaderboard.sql，
+# 是「5 秒狂點」的簡化版，實際在 PostgreSQL 和瀏覽器跑過；網站真正用的在 tools/leaderboard/schema.sql）
+PAGE['code'] = {
+    'supabase': [('file:leaderboard.sql', '簡化版：貼到 Supabase 的 SQL Editor 按 Run')],
+    'who': [('device', '裝置代號：第一次隨機產生、存在瀏覽器')],
+    'flow': [('config', '網址和 publishable key（公開值）'), ('rpc', '呼叫資料庫函式：POST /rest/v1/rpc/函式名稱')],
+}
 
-# ── 自己做做看（SQL 放在 tools/detail/learn/leaderboard.sql，跟網頁範例分開）──
-from pathlib import Path as _P
-_SQL = (_P(__file__).parent.parent / 'learn' / 'leaderboard.sql').read_text(encoding='utf-8')
-
-PAGE['tabs'].insert(1, learn_tab('leaderboard',
-    '這一頁帶你做一個最簡單的全球排行榜：一個「5 秒內狂點」的小遊戲，成績上傳到你自己的 Supabase。就算還沒註冊 Supabase，範例也會先用「存在瀏覽器裡的假伺服器」讓你玩，確定看懂了再接真的。',
-    [
-        ('註冊 Supabase、開一個專案', '''
+# 想自己做一個：設定步驟接在「Supabase：雲端上的一張表」後面（程式碼框之前）
+for _tab in PAGE['tabs']:
+    for _i, (_sid, _h, _body) in enumerate(_tab[2]):
+        if _sid == 'supabase':
+            _tab[2][_i] = (_sid, _h, _body + '''
+<p><strong>想自己做一個？</strong>步驟是這樣：</p>
 <ol class="steps">
-<li>到 <a href="https://supabase.com/" target="_blank" rel="noopener">supabase.com</a> 註冊（可以用 GitHub 帳號），按「New project」。</li>
-<li>取一個專案名稱、設一組資料庫密碼（自己記好，網頁用不到它），地區選離你近的（例如 Tokyo 或 Singapore）。</li>
-<li>等一兩分鐘建好之後，按專案首頁上方的 <strong>Connect</strong>，就會看到兩個你需要的東西：專案網址（像 <span class="inline-code">https://abcdefgh.supabase.co</span>）和 <strong>publishable key</strong>（<span class="inline-code">sb_publishable_</span> 開頭）。也可以在 Project Settings 裡找：網址在 Data API，金鑰在 API Keys（選單名稱偶爾會改，找不到就用 Connect）。</li>
+<li>到 <a href="https://supabase.com/" target="_blank" rel="noopener">supabase.com</a> 註冊、按「New project」，取名字、設一組資料庫密碼（網頁用不到它），地區選離你近的（例如 Tokyo）。</li>
+<li>建好之後按專案首頁上方的 <strong>Connect</strong>，抄下專案網址（像 <span class="inline-code">https://abcdefgh.supabase.co</span>）和 <strong>publishable key</strong>（<span class="inline-code">sb_publishable_</span> 開頭）。</li>
+<li>左邊選單點 <strong>SQL Editor</strong>，貼上下面這段（建一張表、把表鎖起來、開兩個函式：上傳成績、看前 10 名），按 <strong>Run</strong>，看到「Success」就好。</li>
+<li>網頁裡用 <span class="inline-code">fetch</span> 呼叫這兩個函式（程式碼在「按下上傳之後發生了什麼」那一段）。</li>
 </ol>
-''' + callout('warn', '只有 publishable key 可以放進網頁', '<p>同一頁還有一把 <strong>secret key</strong>（或舊版叫 service_role）。那把鑰匙可以繞過所有保護，<strong>絕對不能</strong>放進網頁或傳給別人。網頁只用 publishable key。</p>'), None, ''),
-        ('建資料表和兩個「櫃台」', '''
-<p>左邊選單點 <strong>SQL Editor</strong>，把下面整段貼進去，按右下角 <strong>Run</strong>。看到「Success. No rows returned」就成功了。</p>
-<p>這段 SQL 做了五件事：建一張成績表；把表鎖起來（網頁不能直接讀寫）；開一個「上傳成績」的函式，裡面檢查暱稱和分數合不合理、只留最好的；開一個「看前 10 名」的函式，只回傳暱稱和分數；最後只允許網頁呼叫這兩個函式。</p>
-''' + code(_SQL, 'leaderboard.sql（貼到 SQL Editor）', 'sql') + '''
-<p>這就是「🛡️ 怎麼擋假成績」分頁說的郵局比喻：表是倉庫（鎖起來），函式是櫃台（由它檢查、由它放進倉庫）。<span class="inline-code">security definer</span> 讓函式用「建立者」的權限執行，所以它碰得到鎖起來的表，而網頁碰不到。</p>''', None,
-         '<p>在 SQL Editor 另外跑 <span class="inline-code">select my_submit(\'test\', \'dev-1\', \'小明\', 50);</span>，再跑 <span class="inline-code">select my_top(\'test\');</span>，應該會看到小明在第 1 名。再到左邊 <strong>Table Editor</strong> 打開 my_scores，就看得到這一列。</p>'),
-        ('把網址和金鑰填進網頁', '''
-<p>打開完整範例檔案，最上面兩行換成你自己的網址和 publishable key。這兩個值本來就會出現在網頁原始碼裡，任何人都看得到，所以安全不能靠「藏」，而是靠上一步那些規則。</p>''', 'config', ''),
-        ('不用帳號，也認得同一個人', '''
-<p><span class="inline-code">crypto.randomUUID()</span> 會產生一串幾乎不可能重複的亂碼。第一次上傳時產生一串，存在 localStorage，之後都用同一串，資料庫就知道「這是同一台裝置」，只留它最好的成績。</p>''', 'device', ''),
-        ('呼叫資料庫的函式', '''
-<p>Supabase 會自動幫每個函式開一個網址：<span class="inline-code">POST 你的網址/rest/v1/rpc/函式名稱</span>。參數用 JSON 放在 body 裡，名字要跟 SQL 裡的參數名稱一樣（p_game、p_name…），header 裡放 <span class="inline-code">apikey</span>。</p>
-<p><span class="inline-code">fetch</span> 是瀏覽器內建「發送網路請求」的函式；<span class="inline-code">async</span>／<span class="inline-code">await</span> 讓你可以「等回應回來再繼續」，寫起來像一般的程式一樣由上往下。</p>''', 'rpc', ''),
-        ('遊戲、上傳、顯示排行榜', '''
-<p>遊戲本身很簡單：第一次點按鈕開始計時 5 秒，時間到就記下點了幾下。上傳時呼叫 <span class="inline-code">my_submit</span>，成功就顯示名次，再重新讀一次 <span class="inline-code">my_top</span>。</p>
-<p>兩個細節：網路請求一定要包 try/catch（網路斷了、伺服器暫停都有可能），失敗就讓使用者可以再按一次；別人的暱稱一律用 <span class="inline-code">textContent</span> 放進畫面。</p>''', 'game',
-         '<p>先不填網址，用假伺服器玩幾局、換不同暱稱上傳，看看「只留最好的」有沒有作用。再填上你的網址和金鑰，用兩支手機各玩一次，兩邊的排行榜應該會出現彼此的名字。</p>'),
-    ],
-    [
-        '在 SQL 的 my_submit 裡加一條規則：同一台裝置 5 秒內只能上傳一次（提示：在表裡多記一個「上次上傳時間」）。',
-        '把 my_top 改成也回傳日期，畫面上顯示「12/22」。',
-        '改成「越小越好」的遊戲（例如反應時間）：SQL 的 greatest 換成 least、排序 desc 換成 asc。',
-        '挑戰：防作弊。像數字方格一樣，把過程（每一下點擊的時間）一起送上去，在 SQL 裡檢查「兩下之間至少隔 0.05 秒」。',
-    ],
-    callout('', '免費方案的提醒', '<p>Supabase 免費專案如果一週都沒什麼人用，會被暫停（會先寄信通知），到後台按一下就能恢復。做給朋友玩的小遊戲用免費方案就很夠了。</p>')))
+''' + callout('warn', '只有 publishable key 可以放進網頁', '<p>同一個地方還有一把 <strong>secret key</strong>（舊版叫 service_role），它可以繞過所有保護，絕對不能放進網頁或傳給別人。</p>'))

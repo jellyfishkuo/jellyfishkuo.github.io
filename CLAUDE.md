@@ -29,7 +29,7 @@ assets/leaderboard.js  全球排行榜（Supabase 專案 mbqiskktmchazwtsbjnh；
 最近玩過           theme.js 在遊戲頁（games/*.html 不含技術介紹、games/chess/、electricity-tracker/）記到 localStorage `jfk-recent-v1`（`[{p, t}]`，最多 6 筆），首頁 `#recent` 依首頁作品卡的連結排出最近 4 個
 sw.js、manifest.webmanifest   整站離線快取＋加到手機主畫面（theme.js 會自動註冊 sw.js）。**manifest 只放在 index.html，不要每頁都加**：start_url 是首頁，iPhone 在任何一頁按「加入主畫面」都會變成開首頁。iPhone 用全螢幕（網頁 App）打開時，localStorage 跟 Safari 是分開的，所以電費紀錄這類存重要資料的頁面不要做成全螢幕 App。策略是「先抓網路、成功就存；抓不到才用存的」，所以不會卡舊版。**新增遊戲頁要加進 sw.js 的 `CORE`**；改 CORE 或快取規則就把 `VERSION` 加一。App 圖示 assets/app-192/512(.png、-maskable.png)。西洋棋有自己的 games/chess/sw.js
 assets/icons/<name>.svg + -32.png + -180.png   每個作品的圖示（64×64、#12121c 圓角深色底、扁平圖形）
-games/                  單檔遊戲／工具（HTML+CSS+JS 同一檔），以及 *-detail.html 技術介紹頁（由 tools/detail 產生）。每頁技術介紹都有「一分鐘看懂」和「🛠️ 自己做做看」教學分頁（擁有者要求：寫給完全沒學過的人、要能跟著實作），完整範例在 `games/learn/*.html`（由 `tools/detail/learn/` 複製過去，不要直接改）
+games/                  單檔遊戲／工具（HTML+CSS+JS 同一檔），以及 *-detail.html 技術介紹頁（由 tools/detail 產生）。每頁技術介紹第一段是「一分鐘看懂」，說明段落後面附關鍵程式碼（`PAGE['code']`，來源 `tools/detail/snippets/`）；擁有者要求寫到沒學過的人也能照著復刻，但**不要另外開教學分頁**
 research/               研究互動 Demo（由 tools/research 產生）與 research/code/ 可執行的 Java / Python
 electricity-tracker/    電費紀錄（index.html + script.js + style.css）
 stock/                  股票庫存（擁有者自己用，不放首頁、不放 README；noindex）。交易存 localStorage `jfk-stock-portfolio-v1`；收盤價由 .github/workflows/stock-quotes.yml 每個交易日 15:40～22:10 跑幾次 tools/stock/fetch_quotes.py 寫進 **`stock-data` 分支**（latest.json、每檔歷史 hist/<代號>.json、names.json；每次 force-push 成只有一個 commit，main 不放資料免得 repo 每天長大），頁面從 `raw.githubusercontent.com/.../stock-data/` 讀（快取最多 5 分鐘）；更早的歷史用 stock-backfill.yml 補

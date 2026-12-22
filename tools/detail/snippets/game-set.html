@@ -24,7 +24,7 @@
 
 <script>
 // #region deck
-// 步驟 1：做出 81 張牌。每張牌是 4 個 0～2 的數字：[數量, 顏色, 形狀, 紋路]。
+// 做出 81 張牌。每張牌是 4 個 0～2 的數字：[數量, 顏色, 形狀, 紋路]。
 function makeDeck() {
   const deck = [];
   for (let n = 0; n < 3; n++)
@@ -37,7 +37,7 @@ function makeDeck() {
 // #endregion
 
 // #region isset
-// 步驟 2：判斷三張是不是 SET。
+// 判斷三張是不是 SET。
 // 把同一個屬性的三個值丟進 Set：剩 1 種 = 全一樣，剩 3 種 = 全不一樣，剩 2 種 = 不行。
 function isSet(a, b, c) {
   for (let k = 0; k < 4; k++) {
@@ -53,7 +53,7 @@ function thirdCard(a, b) {
 // #endregion
 
 // #region findall
-// 步驟 3：找出桌上所有的 SET：三張三張全部試一遍（12 張只有 220 種組合，很快）。
+// 找出桌上所有的 SET：三張三張全部試一遍（12 張只有 220 種組合，很快）。
 function findAll(cards) {
   const found = [];
   for (let i = 0; i < cards.length; i++)
@@ -65,7 +65,7 @@ function findAll(cards) {
 // #endregion
 
 // #region draw
-// 步驟 4：把一張牌畫成 SVG。不用任何圖片，形狀和條紋都是程式畫的。
+// 把一張牌畫成 SVG。不用任何圖片，形狀和條紋都是程式畫的。
 const COLORS = ['#e11d48', '#16a34a', '#7c3aed'];
 const SHAPES = [
   '<rect x="3" y="12" width="24" height="36" rx="12"/>',          // 橢圓（膠囊）
@@ -84,7 +84,7 @@ function cardSVG([n, c, s, f], id) {
 // #endregion
 
 // #region play
-// 步驟 5：洗牌、發 12 張、讓玩家點選。
+// 洗牌、發 12 張、讓玩家點選。
 const deck = makeDeck().sort(() => Math.random() - 0.5);   // 簡單洗牌（教學用）
 let table = deck.splice(0, 12);
 let picked = [];

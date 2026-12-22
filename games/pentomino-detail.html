@@ -40,7 +40,7 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="solver">🧠 求解器</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="play">🎮 每日挑戰</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="solver">🧠 求解器</button><button class="tab-btn" aria-controls="play">🎮 每日挑戰</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
@@ -50,7 +50,7 @@
 <li><strong>這是什麼拼圖？</strong>12 塊「五格骨牌」（每塊由 5 個正方形組成），要把日曆盤填滿，只留下今天的年、月、日、星期四格。</li>
 <li><strong>電腦怎麼解？</strong>用「回溯法」：找到第一個空格，一塊一塊試著放；放不下去或後面卡住，就拿起來換下一塊。就像走迷宮，碰壁就退回上一個岔路。</li>
 <li><strong>為什麼不會算到天荒地老？</strong>因為會「剪枝」：放下一塊後，如果剩下的空白被切成一塊不是 5 的倍數的小區域，這條路一定填不滿，馬上放棄。</li>
-<li><strong>想自己寫一個？</strong>到「🛠️ 自己做做看」分頁，大約 150 行就能寫出一個會自己拼 6 × 10 長方形的求解器。</li>
+<li><strong>想自己寫一個？</strong>下面每一段都附了程式碼：骨牌怎麼寫成座標、怎麼算出所有方向、回溯法和孤島剪枝，拼起來就是一個會自己拼 6 × 10 長方形的求解器。</li>
 </ul></div></section><section class="section-block" id="board"><h2>I. 一張會變的日曆盤</h2>
 <p>盤面是 8 × 8 的日曆：前三列是年份（2022–2033）和月份，接著是 1 到 31 號，最後一列是星期，另外有兩格裝飾用的 PCSH 和 Math。每天要留下四格不填：<strong>今年、這個月、今天幾號、星期幾</strong>，剩下的 60 格剛好用 12 塊五格骨牌（每塊 5 格）填滿：</p>
 <div class="math-block">$$ 64 - 4 = 60 = 12 \times 5 $$</div>
@@ -58,12 +58,70 @@
 <p>12 塊骨牌都可以旋轉和翻面，但很多方向轉完是同一個形狀，例如十字形的 X 不管怎麼轉都一樣。程式在啟動時，把每塊骨牌的 8 種方向（4 種旋轉 × 是否翻面）都算一遍，去掉重複的，總共剩下 63 種：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th>擺法數</th><th>骨牌</th></tr></thead><tbody><tr><td>8 種</td><td>F、L、P、N、Y（不對稱的形狀）</td></tr><tr><td>4 種</td><td>T、U、V、W、Z</td></tr><tr><td>2 種</td><td>I（直的或橫的）</td></tr><tr><td>1 種</td><td>X（十字形）</td></tr></tbody></table></div>
 <p>求解時一律從「最上面、最左邊的空格」開始填。因為比它更前面的格子都已經填滿了，所以要放進去的骨牌，它自己最前面的那一格一定要剛好落在這個空格上。為了讓這件事成立，每種擺法的格子都會先依「由上到下、由左到右」排好順序，第一格就是錨點。</p>
-<div class="callout warn"><span class="callout-title">少一個排序，就會靜悄悄地漏解</span><p>如果少了「先排序」這一步，錨點就會變成「隨便某一格」，有些合法的擺法永遠試不到，求解器就會漏掉部分的解。這種錯誤不會讓程式當掉，只會讓「解的數量」變少，所以特別難發現。我用中央 2×2 這個已知有 520 個解的盤面當基準，以另一份獨立的程式重算，確認數量完全一致。</p></div></section><section class="section-block" id="prune"><h2>III. 孤島剪枝：先看出「這條路註定失敗」</h2>
+<div class="callout warn"><span class="callout-title">少一個排序，就會靜悄悄地漏解</span><p>如果少了「先排序」這一步，錨點就會變成「隨便某一格」，有些合法的擺法永遠試不到，求解器就會漏掉部分的解。這種錯誤不會讓程式當掉，只會讓「解的數量」變少，所以特別難發現。我用中央 2×2 這個已知有 520 個解的盤面當基準，以另一份獨立的程式重算，確認數量完全一致。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">12 塊骨牌寫成格子座標 [列, 欄]</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 把骨牌寫成「格子座標」。每塊 5 格，[列, 欄]。</span>
+const PIECES = {
+  F: [[0,1],[0,2],[1,0],[1,1],[2,1]],
+  I: [[0,0],[1,0],[2,0],[3,0],[4,0]],
+  L: [[0,0],[1,0],[2,0],[3,0],[3,1]],
+  N: [[0,1],[1,1],[2,0],[2,1],[3,0]],
+  P: [[0,0],[0,1],[1,0],[1,1],[2,0]],
+  T: [[0,0],[0,1],[0,2],[1,1],[2,1]],
+  U: [[0,0],[0,2],[1,0],[1,1],[1,2]],
+  V: [[0,0],[1,0],[2,0],[2,1],[2,2]],
+  W: [[0,0],[1,0],[1,1],[2,1],[2,2]],
+  X: [[0,1],[1,0],[1,1],[1,2],[2,1]],
+  Y: [[0,1],[1,0],[1,1],[2,1],[3,1]],
+  Z: [[0,0],[0,1],[1,1],[2,1],[2,2]],
+};</code></pre></div></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">旋轉、翻面、去重複：排序後第一格就是錨點</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 算出每塊骨牌所有的方向（旋轉 4 次 × 翻面 2 種），去掉重複的。</span>
+function normalize(cells) {
+  <span class="cm">// 平移到左上角，再「由上到下、由左到右」排序 → 第一格就是「錨點」</span>
+  const minR = Math.min(...cells.map(c =&gt; c[0]));
+  const minC = Math.min(...cells.map(c =&gt; c[1]));
+  return cells.map(([r, c]) =&gt; [r - minR, c - minC])
+              .sort((a, b) =&gt; a[0] - b[0] || a[1] - b[1]);
+}
+function variants(cells) {
+  const seen = new Set(), out = [];
+  let cur = cells;
+  for (let flip = 0; flip &lt; 2; flip++) {
+    for (let rot = 0; rot &lt; 4; rot++) {
+      cur = cur.map(([r, c]) =&gt; [c, -r]);           <span class="cm">// 轉 90 度</span>
+      const n = normalize(cur);
+      const key = JSON.stringify(n);
+      if (!seen.has(key)) { seen.add(key); out.push(n); }
+    }
+    cur = cur.map(([r, c]) =&gt; [r, -c]);             <span class="cm">// 左右翻面</span>
+  }
+  return out;
+}
+const SHAPES = Object.entries(PIECES).map(([name, cells]) =&gt; ({ name, list: variants(cells) }));
+<span class="cm">// 檢查：全部加起來應該是 63 種</span>
+console.log(&#x27;擺法總數&#x27;, SHAPES.reduce((s, p) =&gt; s + p.list.length, 0));</code></pre></div></div></section><section class="section-block" id="prune"><h2>III. 孤島剪枝：先看出「這條路註定失敗」</h2>
 <p>骨牌放下去之後，常常會把剩下的空格切成好幾塊不相連的區域。每塊骨牌是 5 格，所以只要有任何一塊空白區域的格數<strong>不是 5 的倍數</strong>，這條路就不可能填滿，可以馬上放棄，不必繼續往下試。</p>
 <p>每放一塊骨牌，程式就把所有空白區域找出來、算格數，用的是「往四個方向擴散」的方法。下表是中央 2×2 這個盤面實際量到的數字：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th></th><th>找到的解</th><th>嘗試過的位置（節點）</th><th>耗時</th></tr></thead><tbody><tr><td>有孤島剪枝</td><td>520 個</td><td>約 190 萬</td><td>約 7 秒</td></tr><tr><td>沒有剪枝</td><td>520 個</td><td>約 900 萬</td><td>約 12 秒</td></tr></tbody></table></div>
 <p>嘗試的位置少了將近 80%，時間卻只少了大約 40%，因為每一步多做的孤島檢查本身也要時間。這是一個典型的取捨：剪枝讓搜尋樹變小很多，但每個節點變貴了。如果要再加速，下一步會是讓孤島檢查只看「剛放下那塊骨牌附近」的區域，而不是每次都掃整張盤面。</p>
-<p>（數字是用跟頁面相同的演算法，在電腦上單獨執行量到的；瀏覽器裡因為要邊算邊更新畫面，會再慢一些。）</p></section><section class="section-block" id="slice"><h2>IV. 算到一半也能停：把搜尋切成小段</h2>
+<p>（數字是用跟頁面相同的演算法，在電腦上單獨執行量到的；瀏覽器裡因為要邊算邊更新畫面，會再慢一些。）</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">孤島剪枝：往四個方向擴散，數每塊空白有幾格</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 孤島剪枝。把空格分成一塊一塊，只要有一塊不是 5 的倍數，就不可能填滿。</span>
+function islandsOk(board, R, C) {
+  const seen = new Uint8Array(R * C);
+  for (let start = 0; start &lt; R * C; start++) {
+    if (board[start] || seen[start]) continue;
+    let size = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {                           <span class="cm">// 從這格往上下左右擴散</span>
+      const i = stack.pop(), r = Math.floor(i / C), c = i % C;
+      size++;
+      for (const [nr, nc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]) {
+        if (nr &lt; 0 || nr &gt;= R || nc &lt; 0 || nc &gt;= C) continue;
+        const j = nr * C + nc;
+        if (!board[j] &amp;&amp; !seen[j]) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    if (size % 5 !== 0) return false;
+  }
+  return true;
+}</code></pre></div></div></section><section class="section-block" id="slice"><h2>IV. 算到一半也能停：把搜尋切成小段</h2>
 <p>找出全部解要試上百萬個位置。如果一口氣算完，瀏覽器在這段時間會完全卡住：按鈕按不下去、畫面不會更新，手機甚至可能跳出「網頁沒有回應」。</p>
 <p>做法是把搜尋寫成可以暫停的形式（JavaScript 的 generator）：每試 3,000 個位置就主動停一下，讓出控制權。外層每一個畫面更新時，最多只讓它算 16 毫秒，然後把進度顯示出來，再交給瀏覽器處理畫面與點擊。好處有三個：</p>
 <ul>
@@ -71,296 +129,36 @@
 <li>可以隨時按「停止計算」。</li>
 <li>找到一個解就先停下來給玩家看，按「下一個」才繼續往後找，不必等全部算完。</li>
 </ul>
-<div class="callout "><span class="callout-title">每個解都要先複製一份</span><p>回溯法會在同一張盤面上反覆放上、拿掉骨牌。找到解的那一刻，如果直接把這張盤面交出去，接下來的回溯會把它清空，存起來的「解」全部變成空盤。所以每個解在交出去之前都會先複製一份。</p></div></section><section class="section-block" id="today"><h2>V. 今天有幾個解？</h2>
+<div class="callout "><span class="callout-title">每個解都要先複製一份</span><p>回溯法會在同一張盤面上反覆放上、拿掉骨牌。找到解的那一刻，如果直接把這張盤面交出去，接下來的回溯會把它清空，存起來的「解」全部變成空盤。所以每個解在交出去之前都會先複製一份。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">回溯法寫成 generator：找到一個解就 yield，下次從這裡繼續</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 回溯法。永遠先填「最上面、最左邊的空格」，每塊骨牌每種方向都試試看。</span>
+<span class="cm">// function* 是可以「暫停」的函式：找到一個解就 yield 交出去，下次再從這裡繼續。</span>
+function* solve(board, R, C, used = new Set()) {
+  const first = board.indexOf(0);                    <span class="cm">// 第一個空格</span>
+  if (first === -1) { yield board.slice(); return; } <span class="cm">// 沒有空格 = 填滿了！複製一份交出去</span>
+  const r0 = Math.floor(first / C), c0 = first % C;
+  for (const shape of SHAPES) {
+    if (used.has(shape.name)) continue;              <span class="cm">// 每塊只能用一次</span>
+    for (const cells of shape.list) {
+      <span class="cm">// 讓這種方向的錨點（第一格）對準空格</span>
+      const dr = r0 - cells[0][0], dc = c0 - cells[0][1];
+      const spots = [];
+      for (const [r, c] of cells) {
+        const rr = r + dr, cc = c + dc;
+        if (rr &lt; 0 || rr &gt;= R || cc &lt; 0 || cc &gt;= C || board[rr * C + cc]) break;
+        spots.push(rr * C + cc);
+      }
+      if (spots.length !== 5) continue;              <span class="cm">// 有格子超出盤面或撞到別塊</span>
+      for (const i of spots) board[i] = shape.name;  <span class="cm">// 放上去</span>
+      used.add(shape.name);
+      if (islandsOk(board, R, C)) yield* solve(board, R, C, used);
+      used.delete(shape.name);                       <span class="cm">// 拿起來（回溯）</span>
+      for (const i of spots) board[i] = 0;
+    }
+  }
+}</code></pre></div></div></section><section class="section-block" id="today"><h2>V. 今天有幾個解？</h2>
 <p>自由解答的「📅 今天日期」會直接把今天的四格設成障礙物。以 2026 年 10 月 2 日（星期五）為例，這個盤面一共有 <strong>602 個解</strong>，比中央 2×2 的 520 個還多。不同日期的差異其實很大，我挑了幾天實際算過：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th>日期</th><th>留下的四格</th><th>解的數量</th></tr></thead><tbody><tr><td>2027/03/09</td><td>2027・MAR・09・Tue</td><td>428</td></tr><tr><td>2026/10/02</td><td>2026・OCT・02・Fri</td><td>602</td></tr><tr><td>2026/12/25</td><td>2026・DEC・25・Fri</td><td>632</td></tr><tr><td>2026/02/14</td><td>2026・FEB・14・Sat</td><td>680</td></tr><tr><td>2028/08/08</td><td>2028・AUG・08・Tue</td><td>729</td></tr><tr><td>2026/01/01</td><td>2026・JAN・01・Thu</td><td>779</td></tr><tr><td>2026/05/20</td><td>2026・MAY・20・Wed</td><td>823</td></tr><tr><td>2026/07/31</td><td>2026・JUL・31・Fri</td><td>4,225</td></tr></tbody></table></div>
 <p>最多和最少差了將近 10 倍。7 月 31 日特別多，因為「31」和「Fri」都在盤面右下角附近，四個障礙物剛好把盤面切得比較規整。解越少的日子，自己動手拼就越難，這也是每日挑戰難度每天不一樣的原因。</p>
-<p>自由解答的格子上也印著淡淡的日曆文字，所以除了一鍵標出今天，也可以自己點任何四格，看看某個特定日期有幾種解法。</p></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：用座標描述一塊骨牌</a></li><li><a href="#learn-2">步驟 2：算出每塊骨牌的所有方向</a></li><li><a href="#learn-3">步驟 3：回溯法：一塊一塊試</a></li><li><a href="#learn-4">步驟 4：孤島剪枝：提早放棄死路</a></li><li><a href="#learn-5">步驟 5：畫出來</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你寫一個 Pentomino 求解器：把 12 塊骨牌填進 6 × 10 的長方形（這是最經典的題目，總共有 2,339 種拼法）。學會之後，把盤面換成日曆，就是這個網站的「自由解答」。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
-<ol class="steps">
-<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
-<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
-</ol>
-<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
-<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/pentomino.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：用座標描述一塊骨牌</h2>
-<p>電腦看不懂「L 形」，所以要把每塊骨牌寫成 5 個格子的座標 <span class="inline-code">[列, 欄]</span>。例如 I（一直條）就是 [0,0]、[1,0]、[2,0]、[3,0]、[4,0]：同一欄、往下 5 格。</p>
-<p>12 塊骨牌剛好用英文字母命名（F I L N P T U V W X Y Z），因為它們長得像那個字母。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 1：把骨牌寫成「格子座標」。每塊 5 格，[列, 欄]。</span>
-const PIECES = {
-  F: [[0,1],[0,2],[1,0],[1,1],[2,1]],
-  I: [[0,0],[1,0],[2,0],[3,0],[4,0]],
-  L: [[0,0],[1,0],[2,0],[3,0],[3,1]],
-  N: [[0,1],[1,1],[2,0],[2,1],[3,0]],
-  P: [[0,0],[0,1],[1,0],[1,1],[2,0]],
-  T: [[0,0],[0,1],[0,2],[1,1],[2,1]],
-  U: [[0,0],[0,2],[1,0],[1,1],[1,2]],
-  V: [[0,0],[1,0],[2,0],[2,1],[2,2]],
-  W: [[0,0],[1,0],[1,1],[2,1],[2,2]],
-  X: [[0,1],[1,0],[1,1],[1,2],[2,1]],
-  Y: [[0,1],[1,0],[1,1],[2,1],[3,1]],
-  Z: [[0,0],[0,1],[1,1],[2,1],[2,2]],
-};</code></pre></div></div></section><section class="section-block" id="learn-2"><h2>步驟 2：算出每塊骨牌的所有方向</h2>
-<p>骨牌可以旋轉、也可以翻面，所以每塊最多有 4 × 2 = 8 種方向。但有些轉完長得一樣（例如十字形 X 怎麼轉都一樣），要把重複的去掉。</p>
-<ul>
-<li><strong>旋轉 90 度</strong>：每一格 <span class="inline-code">[r, c]</span> 變成 <span class="inline-code">[c, -r]</span>。可以拿紙畫一下，真的會轉。</li>
-<li><strong>翻面</strong>：<span class="inline-code">[r, c]</span> 變成 <span class="inline-code">[r, -c]</span>，就是左右鏡像。</li>
-<li><strong>正規化</strong>：轉完座標可能變成負的，所以每次都平移回左上角，再排好順序。排好之後把它變成文字（JSON），文字一樣就代表形狀一樣。</li>
-</ul>
-<p>排序還有一個重要用途：排完之後的「第一格」叫做<strong>錨點</strong>，下一步放骨牌時會用到。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 2：算出每塊骨牌所有的方向（旋轉 4 次 × 翻面 2 種），去掉重複的。</span>
-function normalize(cells) {
-  <span class="cm">// 平移到左上角，再「由上到下、由左到右」排序 → 第一格就是「錨點」</span>
-  const minR = Math.min(...cells.map(c =&gt; c[0]));
-  const minC = Math.min(...cells.map(c =&gt; c[1]));
-  return cells.map(([r, c]) =&gt; [r - minR, c - minC])
-              .sort((a, b) =&gt; a[0] - b[0] || a[1] - b[1]);
-}
-function variants(cells) {
-  const seen = new Set(), out = [];
-  let cur = cells;
-  for (let flip = 0; flip &lt; 2; flip++) {
-    for (let rot = 0; rot &lt; 4; rot++) {
-      cur = cur.map(([r, c]) =&gt; [c, -r]);           <span class="cm">// 轉 90 度</span>
-      const n = normalize(cur);
-      const key = JSON.stringify(n);
-      if (!seen.has(key)) { seen.add(key); out.push(n); }
-    }
-    cur = cur.map(([r, c]) =&gt; [r, -c]);             <span class="cm">// 左右翻面</span>
-  }
-  return out;
-}
-const SHAPES = Object.entries(PIECES).map(([name, cells]) =&gt; ({ name, list: variants(cells) }));
-<span class="cm">// 檢查：全部加起來應該是 63 種</span>
-console.log(&#x27;擺法總數&#x27;, SHAPES.reduce((s, p) =&gt; s + p.list.length, 0));</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>打開完整範例，F12 打開 Console，會看到「擺法總數 63」。也可以輸入 <span class="inline-code">variants(PIECES.X).length</span>（應該是 1）和 <span class="inline-code">variants(PIECES.F).length</span>（應該是 8）。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：回溯法：一塊一塊試</h2>
-<p>這是整個求解器的核心，步驟是：</p>
-<ol class="steps">
-<li>找到盤面上<strong>第一個空格</strong>（最上面、最左邊）。</li>
-<li>對每一塊還沒用過的骨牌、每一種方向：把它的錨點對準這個空格，看 5 格是不是都在盤面內、而且都是空的。</li>
-<li>可以放就放上去，然後<strong>重複第 1 步</strong>（這叫「遞迴」：函式呼叫自己）。</li>
-<li>後面卡住了就回到這裡，把骨牌<strong>拿起來</strong>，試下一種。</li>
-<li>沒有空格了，就是找到一個解。</li>
-</ol>
-<p>為什麼一定要對準「第一個空格」？因為比它前面的格子都填滿了，不管放什麼骨牌，都必須有一格剛好蓋住它。這樣每一步只要試「蓋住這一格」的放法，不用試整個盤面。</p>
-<p><span class="inline-code">function*</span> 和 <span class="inline-code">yield</span> 是 JavaScript 的「產生器」：找到一個解就先交出去、暫停在那裡，下次要下一個解時再從暫停的地方繼續。所以按「找下一個解」不用從頭算。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：回溯法。永遠先填「最上面、最左邊的空格」，每塊骨牌每種方向都試試看。</span>
-<span class="cm">// function* 是可以「暫停」的函式：找到一個解就 yield 交出去，下次再從這裡繼續。</span>
-function* solve(board, R, C, used = new Set()) {
-  const first = board.indexOf(0);                    <span class="cm">// 第一個空格</span>
-  if (first === -1) { yield board.slice(); return; } <span class="cm">// 沒有空格 = 填滿了！複製一份交出去</span>
-  const r0 = Math.floor(first / C), c0 = first % C;
-  for (const shape of SHAPES) {
-    if (used.has(shape.name)) continue;              <span class="cm">// 每塊只能用一次</span>
-    for (const cells of shape.list) {
-      <span class="cm">// 讓這種方向的錨點（第一格）對準空格</span>
-      const dr = r0 - cells[0][0], dc = c0 - cells[0][1];
-      const spots = [];
-      for (const [r, c] of cells) {
-        const rr = r + dr, cc = c + dc;
-        if (rr &lt; 0 || rr &gt;= R || cc &lt; 0 || cc &gt;= C || board[rr * C + cc]) break;
-        spots.push(rr * C + cc);
-      }
-      if (spots.length !== 5) continue;              <span class="cm">// 有格子超出盤面或撞到別塊</span>
-      for (const i of spots) board[i] = shape.name;  <span class="cm">// 放上去</span>
-      used.add(shape.name);
-      if (islandsOk(board, R, C)) yield* solve(board, R, C, used);
-      used.delete(shape.name);                       <span class="cm">// 拿起來（回溯）</span>
-      for (const i of spots) board[i] = 0;
-    }
-  }
-}</code></pre></div></div></section><section class="section-block" id="learn-4"><h2>步驟 4：孤島剪枝：提早放棄死路</h2>
-<p>放下一塊骨牌後，剩下的空格可能被切成好幾塊互不相連的區域（孤島）。每塊骨牌 5 格，所以如果某個孤島只有 3 格、或 7 格，它永遠不可能被填滿，這條路可以直接放棄。</p>
-<p>找孤島的方法叫「洪水填充」（flood fill）：從一個空格開始，往上下左右擴散，碰到的空格都算同一塊，一邊數一邊標記「看過了」。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：孤島剪枝。把空格分成一塊一塊，只要有一塊不是 5 的倍數，就不可能填滿。</span>
-function islandsOk(board, R, C) {
-  const seen = new Uint8Array(R * C);
-  for (let start = 0; start &lt; R * C; start++) {
-    if (board[start] || seen[start]) continue;
-    let size = 0;
-    const stack = [start];
-    seen[start] = 1;
-    while (stack.length) {                           <span class="cm">// 從這格往上下左右擴散</span>
-      const i = stack.pop(), r = Math.floor(i / C), c = i % C;
-      size++;
-      for (const [nr, nc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]) {
-        if (nr &lt; 0 || nr &gt;= R || nc &lt; 0 || nc &gt;= C) continue;
-        const j = nr * C + nc;
-        if (!board[j] &amp;&amp; !seen[j]) { seen[j] = 1; stack.push(j); }
-      }
-    }
-    if (size % 5 !== 0) return false;
-  }
-  return true;
-}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>把 solve() 裡 <span class="inline-code">if (islandsOk(board, R, C))</span> 這個條件拿掉（直接 <span class="inline-code">yield* solve(...)</span>），看看找第一個解要多花多少毫秒。</p></div></section><section class="section-block" id="learn-5"><h2>步驟 5：畫出來</h2>
-<p>解是一個 60 格的陣列，每格寫著是哪塊骨牌的字母。用 CSS Grid 排成 10 欄，每塊骨牌給一個顏色，就是一張拼好的圖。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 5：畫出來。每塊骨牌一個顏色。</span>
-const R = 6, C = 10;
-const COLORS = { F:&#x27;#fca5a5&#x27;, I:&#x27;#fdba74&#x27;, L:&#x27;#fde047&#x27;, N:&#x27;#bef264&#x27;, P:&#x27;#86efac&#x27;, T:&#x27;#5eead4&#x27;,
-                 U:&#x27;#7dd3fc&#x27;, V:&#x27;#a5b4fc&#x27;, W:&#x27;#c4b5fd&#x27;, X:&#x27;#f0abfc&#x27;, Y:&#x27;#fda4af&#x27;, Z:&#x27;#d6d3d1&#x27; };
-const search = solve(new Array(R * C).fill(0), R, C);
-let count = 0;
-function showNext() {
-  const t = performance.now();
-  const step = search.next();
-  if (step.done) { document.getElementById(&#x27;info&#x27;).textContent = &#x27;全部找完了&#x27;; return; }
-  count++;
-  document.getElementById(&#x27;info&#x27;).textContent =
-    &#x27;第 &#x27; + count + &#x27; 個解（花了 &#x27; + Math.round(performance.now() - t) + &#x27; 毫秒）&#x27;;
-  const box = document.getElementById(&#x27;board&#x27;);
-  box.style.gridTemplateColumns = &#x27;repeat(&#x27; + C + &#x27;, 1fr)&#x27;;
-  box.textContent = &#x27;&#x27;;
-  for (const name of step.value) {
-    const cell = document.createElement(&#x27;div&#x27;);
-    cell.style.background = COLORS[name];
-    cell.textContent = name;
-    box.appendChild(cell);
-  }
-}
-document.getElementById(&#x27;next&#x27;).addEventListener(&#x27;click&#x27;, showNext);
-showNext();</code></pre></div></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 152 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/pentomino.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/pentomino.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">pentomino.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;zh-TW&quot;&gt;
-&lt;head&gt;
-&lt;meta charset=&quot;UTF-8&quot;&gt;
-&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
-&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
-&lt;title&gt;自己做 Pentomino 求解器（教學範例）&lt;/title&gt;
-&lt;style&gt;
-  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
-  #board { display: grid; gap: 2px; margin: 1rem 0; }
-  #board div { aspect-ratio: 1; border-radius: 4px; display: grid; place-items: center; font: 700 0.8rem monospace; color: #0008; }
-  button { font-size: 1rem; padding: 0.4rem 1rem; }
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;h1&gt;Pentomino 求解器&lt;/h1&gt;
-&lt;p&gt;用 12 塊五格骨牌把 6 × 10 的長方形填滿。按「下一個解」會接著往下找。&lt;/p&gt;
-&lt;button id=&quot;next&quot;&gt;找下一個解&lt;/button&gt;
-&lt;span id=&quot;info&quot;&gt;&lt;/span&gt;
-&lt;div id=&quot;board&quot;&gt;&lt;/div&gt;
-
-&lt;script&gt;
-<span class="cm">// #region pieces</span>
-<span class="cm">// 步驟 1：把骨牌寫成「格子座標」。每塊 5 格，[列, 欄]。</span>
-const PIECES = {
-  F: [[0,1],[0,2],[1,0],[1,1],[2,1]],
-  I: [[0,0],[1,0],[2,0],[3,0],[4,0]],
-  L: [[0,0],[1,0],[2,0],[3,0],[3,1]],
-  N: [[0,1],[1,1],[2,0],[2,1],[3,0]],
-  P: [[0,0],[0,1],[1,0],[1,1],[2,0]],
-  T: [[0,0],[0,1],[0,2],[1,1],[2,1]],
-  U: [[0,0],[0,2],[1,0],[1,1],[1,2]],
-  V: [[0,0],[1,0],[2,0],[2,1],[2,2]],
-  W: [[0,0],[1,0],[1,1],[2,1],[2,2]],
-  X: [[0,1],[1,0],[1,1],[1,2],[2,1]],
-  Y: [[0,1],[1,0],[1,1],[2,1],[3,1]],
-  Z: [[0,0],[0,1],[1,1],[2,1],[2,2]],
-};
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region variants</span>
-<span class="cm">// 步驟 2：算出每塊骨牌所有的方向（旋轉 4 次 × 翻面 2 種），去掉重複的。</span>
-function normalize(cells) {
-  <span class="cm">// 平移到左上角，再「由上到下、由左到右」排序 → 第一格就是「錨點」</span>
-  const minR = Math.min(...cells.map(c =&gt; c[0]));
-  const minC = Math.min(...cells.map(c =&gt; c[1]));
-  return cells.map(([r, c]) =&gt; [r - minR, c - minC])
-              .sort((a, b) =&gt; a[0] - b[0] || a[1] - b[1]);
-}
-function variants(cells) {
-  const seen = new Set(), out = [];
-  let cur = cells;
-  for (let flip = 0; flip &lt; 2; flip++) {
-    for (let rot = 0; rot &lt; 4; rot++) {
-      cur = cur.map(([r, c]) =&gt; [c, -r]);           <span class="cm">// 轉 90 度</span>
-      const n = normalize(cur);
-      const key = JSON.stringify(n);
-      if (!seen.has(key)) { seen.add(key); out.push(n); }
-    }
-    cur = cur.map(([r, c]) =&gt; [r, -c]);             <span class="cm">// 左右翻面</span>
-  }
-  return out;
-}
-const SHAPES = Object.entries(PIECES).map(([name, cells]) =&gt; ({ name, list: variants(cells) }));
-<span class="cm">// 檢查：全部加起來應該是 63 種</span>
-console.log(&#x27;擺法總數&#x27;, SHAPES.reduce((s, p) =&gt; s + p.list.length, 0));
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region islands</span>
-<span class="cm">// 步驟 4：孤島剪枝。把空格分成一塊一塊，只要有一塊不是 5 的倍數，就不可能填滿。</span>
-function islandsOk(board, R, C) {
-  const seen = new Uint8Array(R * C);
-  for (let start = 0; start &lt; R * C; start++) {
-    if (board[start] || seen[start]) continue;
-    let size = 0;
-    const stack = [start];
-    seen[start] = 1;
-    while (stack.length) {                           <span class="cm">// 從這格往上下左右擴散</span>
-      const i = stack.pop(), r = Math.floor(i / C), c = i % C;
-      size++;
-      for (const [nr, nc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]) {
-        if (nr &lt; 0 || nr &gt;= R || nc &lt; 0 || nc &gt;= C) continue;
-        const j = nr * C + nc;
-        if (!board[j] &amp;&amp; !seen[j]) { seen[j] = 1; stack.push(j); }
-      }
-    }
-    if (size % 5 !== 0) return false;
-  }
-  return true;
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region solve</span>
-<span class="cm">// 步驟 3：回溯法。永遠先填「最上面、最左邊的空格」，每塊骨牌每種方向都試試看。</span>
-<span class="cm">// function* 是可以「暫停」的函式：找到一個解就 yield 交出去，下次再從這裡繼續。</span>
-function* solve(board, R, C, used = new Set()) {
-  const first = board.indexOf(0);                    <span class="cm">// 第一個空格</span>
-  if (first === -1) { yield board.slice(); return; } <span class="cm">// 沒有空格 = 填滿了！複製一份交出去</span>
-  const r0 = Math.floor(first / C), c0 = first % C;
-  for (const shape of SHAPES) {
-    if (used.has(shape.name)) continue;              <span class="cm">// 每塊只能用一次</span>
-    for (const cells of shape.list) {
-      <span class="cm">// 讓這種方向的錨點（第一格）對準空格</span>
-      const dr = r0 - cells[0][0], dc = c0 - cells[0][1];
-      const spots = [];
-      for (const [r, c] of cells) {
-        const rr = r + dr, cc = c + dc;
-        if (rr &lt; 0 || rr &gt;= R || cc &lt; 0 || cc &gt;= C || board[rr * C + cc]) break;
-        spots.push(rr * C + cc);
-      }
-      if (spots.length !== 5) continue;              <span class="cm">// 有格子超出盤面或撞到別塊</span>
-      for (const i of spots) board[i] = shape.name;  <span class="cm">// 放上去</span>
-      used.add(shape.name);
-      if (islandsOk(board, R, C)) yield* solve(board, R, C, used);
-      used.delete(shape.name);                       <span class="cm">// 拿起來（回溯）</span>
-      for (const i of spots) board[i] = 0;
-    }
-  }
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region ui</span>
-<span class="cm">// 步驟 5：畫出來。每塊骨牌一個顏色。</span>
-const R = 6, C = 10;
-const COLORS = { F:&#x27;#fca5a5&#x27;, I:&#x27;#fdba74&#x27;, L:&#x27;#fde047&#x27;, N:&#x27;#bef264&#x27;, P:&#x27;#86efac&#x27;, T:&#x27;#5eead4&#x27;,
-                 U:&#x27;#7dd3fc&#x27;, V:&#x27;#a5b4fc&#x27;, W:&#x27;#c4b5fd&#x27;, X:&#x27;#f0abfc&#x27;, Y:&#x27;#fda4af&#x27;, Z:&#x27;#d6d3d1&#x27; };
-const search = solve(new Array(R * C).fill(0), R, C);
-let count = 0;
-function showNext() {
-  const t = performance.now();
-  const step = search.next();
-  if (step.done) { document.getElementById(&#x27;info&#x27;).textContent = &#x27;全部找完了&#x27;; return; }
-  count++;
-  document.getElementById(&#x27;info&#x27;).textContent =
-    &#x27;第 &#x27; + count + &#x27; 個解（花了 &#x27; + Math.round(performance.now() - t) + &#x27; 毫秒）&#x27;;
-  const box = document.getElementById(&#x27;board&#x27;);
-  box.style.gridTemplateColumns = &#x27;repeat(&#x27; + C + &#x27;, 1fr)&#x27;;
-  box.textContent = &#x27;&#x27;;
-  for (const name of step.value) {
-    const cell = document.createElement(&#x27;div&#x27;);
-    cell.style.background = COLORS[name];
-    cell.textContent = name;
-    box.appendChild(cell);
-  }
-}
-document.getElementById(&#x27;next&#x27;).addEventListener(&#x27;click&#x27;, showNext);
-showNext();
-<span class="cm">// #endregion</span>
-&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>把盤面改成 5 × 12、4 × 15 或 3 × 20（只要改 R 和 C），看看哪一種最難找到第一個解。3 × 20 全世界只有 2 種拼法！</li><li>加一個「全部算完」按鈕，一直呼叫 <span class="inline-code">search.next()</span> 數總共有幾個解。6 × 10 應該是 9,356 個（包含翻轉、旋轉後重複的；除以 4 就是 2,339）。提示：一次算太久網頁會卡住，可以每算 1,000 個就用 setTimeout 讓出一下。</li><li>在 8 × 8 的盤面中間挖掉 2 × 2（先把那 4 格填上非 0 的值，例如 '#'），這正是「🧠 求解器」分頁說的有 520 個解的盤面。</li><li>挑戰：做成日曆盤。照著這個網站的盤面排出年、月、日、星期，把今天的四格先填上障礙物，就是你自己的每日挑戰。</li></ol></section></div><div class="tab-content" id="play" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#drag">I. 骨牌是浮在頁面上的</a></li><li><a href="#rotate">II. 以重心為軸旋轉</a></li><li><a href="#share">III. 過關之後：戰績卡與彩色文字</a></li></ol></div><section class="section-block" id="drag"><h2>I. 骨牌是浮在頁面上的</h2>
+<p>自由解答的格子上也印著淡淡的日曆文字，所以除了一鍵標出今天，也可以自己點任何四格，看看某個特定日期有幾種解法。</p></section></div><div class="tab-content" id="play" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#drag">I. 骨牌是浮在頁面上的</a></li><li><a href="#rotate">II. 以重心為軸旋轉</a></li><li><a href="#share">III. 過關之後：戰績卡與彩色文字</a></li></ol></div><section class="section-block" id="drag"><h2>I. 骨牌是浮在頁面上的</h2>
 <p>每日挑戰的 12 塊骨牌，不是放在盤面或托盤的格子裡，而是直接浮在整個頁面上，用絕對座標定位。這樣拖曳時可以在盤面和托盤之間自由移動，不會被任何容器裁切。</p>
 <p>放開滑鼠或手指時，程式取骨牌的第一格中心點，換算成盤面上的第幾列、第幾欄，檢查這塊骨牌的每一格是否都落在盤內、而且沒有被佔用。合法就吸附上去；不合法就飛回托盤。盤面的佔用情況，記在一個 64 格的陣列裡。</p>
 <p>托盤本身也有設計過：桌機是 6 × 10、手機是 10 × 6 的長方形，12 塊骨牌一開始剛好拼滿這個長方形。這本身就是一組合法的五格骨牌拼法，所以托盤看起來整齊，不會東一塊西一塊。</p></section><section class="section-block" id="rotate"><h2>II. 以重心為軸旋轉</h2>

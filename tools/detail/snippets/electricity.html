@@ -24,7 +24,7 @@
 
 <script>
 // #region storage
-// 步驟 1：資料存在瀏覽器（localStorage）。每一筆是 { value: '0123', time: 毫秒時間 }。
+// 資料存在瀏覽器（localStorage）。每一筆是 { value: '0123', time: 毫秒時間 }。
 // 讀數存成「字串」：存成數字的話 0123 會變成 123，前面的 0 就不見了。
 const KEY = 'learn-meter';
 function load() {
@@ -39,7 +39,7 @@ let records = load();
 // #endregion
 
 // #region diff
-// 步驟 2：兩次讀數差多少度。4 位數電表到 9999 之後會回到 0000，要當成「繞了一圈」。
+// 兩次讀數差多少度。4 位數電表到 9999 之後會回到 0000，要當成「繞了一圈」。
 function usage(prev, next) {
   const a = Number(prev), b = Number(next);
   if (b >= a) return b - a;
@@ -49,7 +49,7 @@ function usage(prev, next) {
 // #endregion
 
 // #region split
-// 步驟 3：跨好幾天才抄一次，用電量照「經過的時間」平均分到每一天。
+// 跨好幾天才抄一次，用電量照「經過的時間」平均分到每一天。
 // 例如週一 22:00 到週三 08:00 共 34 小時：週一分到 2 小時份、週二 24 小時份、週三 8 小時份。
 function dayKey(t) {
   const d = new Date(t);
@@ -74,7 +74,7 @@ function dailyUsage(list) {
 // #endregion
 
 // #region chart
-// 步驟 4：用 canvas 自己畫長條圖。依螢幕的像素密度放大畫布，手機上才不會糊。
+// 用 canvas 自己畫長條圖。依螢幕的像素密度放大畫布，手機上才不會糊。
 function drawChart() {
   const canvas = document.getElementById('chart');
   const dpr = window.devicePixelRatio || 1;
@@ -100,7 +100,7 @@ function drawChart() {
 // #endregion
 
 // #region input
-// 步驟 5：輸入框。只收數字，打滿 4 位就自動存，存好告訴使用者「比上一筆多幾度」。
+// 輸入框。只收數字，打滿 4 位就自動存，存好告訴使用者「比上一筆多幾度」。
 const $ = id => document.getElementById(id);
 function render() {
   $('list').textContent = '';

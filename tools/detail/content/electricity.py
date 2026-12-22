@@ -96,39 +96,19 @@ PAGE = dict(
 )
 
 
-# ── 給初學者：一分鐘看懂＋自己做做看 ──
+# ── 給初學者：一分鐘看懂 ──
 PAGE['tabs'][0][2].insert(0, ('quick', '一分鐘看懂', callout('good', '一分鐘看懂', '''
 <ul>
 <li><strong>這是做什麼的？</strong>每天看一下房間的電表，把 4 位數字打進去，網頁會幫你算每天、每個月用了幾度電，畫成長條圖。</li>
 <li><strong>怎麼算用電？</strong>這次的讀數減上一次的讀數。電表從 9999 跳回 0000 時要加回 10000。</li>
 <li><strong>隔兩天才記一次怎麼辦？</strong>依照經過的時間，把用電量平均分到每一天。</li>
-<li><strong>資料在哪？</strong>只存在你的手機瀏覽器裡，沒有伺服器。「🛠️ 自己做做看」大約 120 行，教你從輸入框寫到自己畫的長條圖。</li>
+<li><strong>資料在哪？</strong>只存在你的手機瀏覽器裡，沒有伺服器。各段落都附了關鍵程式碼（輸入、存檔、算度數、跨天分配、畫圖），照著寫就能做出一樣的工具。</li>
 </ul>''')))
 
-PAGE['tabs'].insert(1, learn_tab('electricity',
-    '這一頁帶你寫一個簡化版的電費紀錄：打滿 4 位數自動存、算出每筆用了幾度、跨天平均分配，再用 canvas 自己畫長條圖。沒有用任何套件。',
-    [
-        ('資料存在瀏覽器', '''
-<p>每一筆紀錄是 <span class="inline-code">{ value: \'0123\', time: 時間 }</span>。讀數存成<strong>字串</strong>：如果存成數字，0123 會變成 123，前面的 0 就不見了，要算的時候再用 <span class="inline-code">Number()</span> 轉成數字。</p>
-<p>時間用 <span class="inline-code">Date.now()</span>，是「從 1970 年到現在過了幾毫秒」的一個大整數，方便相減。</p>''', 'storage', ''),
-        ('算用電：小心電表繞一圈', '''
-<p>正常情況就是「這次減上次」。但 4 位數的電表到 9999 之後會變回 0000，這時相減是負的。判斷方式：上一筆在 9000 以上、這一筆在 1000 以下，就當成繞了一圈，加 10000。其他「變少」的情況多半是打錯了，回傳 <span class="inline-code">null</span> 讓畫面提醒使用者。</p>''', 'diff',
-         '<p>在 Console 試 <span class="inline-code">usage(\'9990\', \'0010\')</span>（應該是 20）和 <span class="inline-code">usage(\'0158\', \'0058\')</span>（應該是 null：比較像把 1 打成 0）。</p>'),
-        ('跨好幾天的用電，平均分配', '''
-<p>如果週一晚上 10 點記一次、週三早上 8 點才記下一次，中間用的電如果全部算在週一，圖表上週一就會特別高、週二變成 0，看起來很奇怪。</p>
-<p>做法是從上一筆的時間開始，一天一天往後切到「下一個半夜 12 點」：每一段分到的度數 = 總度數 × 這段的時間 ÷ 總時間。最後每天加起來，總和還是原本的度數。</p>''', 'split', ''),
-        ('用 canvas 畫長條圖', '''
-<p><span class="inline-code">&lt;canvas&gt;</span> 是網頁上的一塊畫布，用 JavaScript 一筆一筆畫：<span class="inline-code">fillRect</span> 畫長方形、<span class="inline-code">fillText</span> 寫字。</p>
-<p>手機螢幕的像素很密（一個 CSS 像素可能是 2～3 個實際像素），如果畫布照 CSS 大小建立，畫出來會糊糊的。所以先乘上 <span class="inline-code">devicePixelRatio</span> 把畫布放大，再用 <span class="inline-code">ctx.scale()</span> 縮回來，之後照 CSS 的大小畫就好。</p>
-<p>每根柱子的高度 = 可用高度 × (這天的度數 ÷ 最大的那天)。最大的那天剛好頂到最上面。</p>''', 'chart', ''),
-        ('輸入框：打滿 4 位自動存', '''
-<p>監聽 <span class="inline-code">input</span> 事件（每打一個字就會觸發）：先把不是數字的字元濾掉、最多留 4 位；滿 4 位就存檔、顯示「比前一筆多用了幾度」、清空輸入框。<span class="inline-code">inputmode="numeric"</span> 讓手機直接跳出數字鍵盤。</p>
-<p>一樣是「存成功才更新畫面」：先組出新的清單、存進去，成功了才換掉 <span class="inline-code">records</span>。</p>''', 'input',
-         '<p>按「放一些示範資料」，裡面有一筆是 9988 → 0004，看看清單上是不是正確顯示「+16 度」，圖表也沒有斷掉。</p>'),
-    ],
-    [
-        '在每一筆旁邊加一個「刪除」按鈕。刪掉之後，前後兩筆會重新相減，想想看圖表會怎麼變。',
-        '加一個「每度幾元」的輸入框，把度數換算成電費。',
-        '把「每天」的圖改成也能切換成「每個月」：把 dayKey() 改成只取年和月就好。',
-        '挑戰：匯出成 CSV 給 Excel 開。檔案開頭加上 <span class="inline-code">\'\\uFEFF\'</span>（UTF-8 的 BOM），Excel 打開中文才不會變亂碼。',
-    ]))
+# 各段落後面附的程式碼（來源：tools/detail/snippets/electricity.html，簡化版、實際跑過）
+PAGE['code'] = {
+    'input': [('input', '只收數字、打滿 4 位自動存、存好告訴你多用了幾度')],
+    'storage': [('storage', '讀數存成字串；localStorage 一律包 try/catch')],
+    'charts': [('chart', '用 canvas 畫長條圖：先依像素密度放大畫布')],
+    'c-math': [('diff', '#4 的修法：電表繞一圈'), ('split', '#5 的修法：照經過的時間把用電分到每一天')],
+}

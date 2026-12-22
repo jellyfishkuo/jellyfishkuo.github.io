@@ -40,7 +40,7 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="model">🗃️ 資料與規則</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="logic">🔀 配對與畫面</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="model">🗃️ 資料與規則</button><button class="tab-btn" aria-controls="logic">🔀 配對與畫面</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
@@ -50,7 +50,7 @@
 <li><strong>這是做什麼的？</strong>幫有好幾個《部落衝突》帳號的人記「每個帳號有哪些卡、各幾張」，再建議兩個帳號之間怎麼互換卡。</li>
 <li><strong>資料存在哪？</strong>存在你自己的瀏覽器裡（localStorage），沒有伺服器、不用註冊，但換手機就沒有了，所以有匯出備份。</li>
 <li><strong>怎麼建議交換？</strong>「A 有多的、B 剛好沒有」配上「B 有多的、A 剛好沒有」，一組一組配對。</li>
-<li><strong>最重要的教訓</strong>：存在瀏覽器的資料可能會壞掉，讀取時一定要防呆，不然整個網站會打不開（「🔧 問題與修正」#1）。「🛠️ 自己做做看」會教你怎麼寫才安全。</li>
+<li><strong>最重要的教訓</strong>：存在瀏覽器的資料可能會壞掉，讀取時一定要防呆，不然整個網站會打不開（「🔧 問題與修正」#1）。下面「資料存在瀏覽器」那一段附了安全的讀寫寫法。</li>
 </ul></div></section><section class="section-block" id="problem"><h2>I. 要解決的問題</h2>
 <p>《部落衝突》的玩家常常有好幾個帳號，卡牌可以在帳號之間交換，但遊戲本身沒有提供「我所有帳號各有哪些卡」的總覽。這個工具做三件事：登記每個帳號各有幾張卡、列出跨帳號的總表、建議哪兩個帳號之間怎麼換最划算。</p>
 <p>資料分成三塊：一份所有帳號共用的卡牌清單、每個帳號各自的持有張數，以及介面狀態（目前在哪個分頁、交易時選了哪兩張卡）。</p>
@@ -58,39 +58,20 @@
 <li><strong>卡牌清單只有一份。</strong>帳號只記錄「這張卡有幾張」。在設定頁改一張卡的名字，所有帳號都會一起變，因為同一張卡就是同一張卡。</li>
 <li><strong>卡牌編號由「分區 + 序號」組成</strong>（例如聖水第 1 張）。這讓持有張數可以用最簡單的對照表儲存，代價是編號本身帶有意義：如果哪天要把某張卡移到別的分區，編號就會說謊。</li>
 <li><strong>介面狀態也一起存起來。</strong>重新整理後，分頁、選中的分區、甚至交易選到一半的卡都還在，對「一邊看遊戲一邊登記」的工具來說很方便。代價是匯出的備份檔裡會夾帶這些介面資訊，其中一個欄位甚至從來沒有被讀取過。</li>
-</ul></section><section class="section-block" id="three"><h2>II. 「缺、剛好、多」三種狀態</h2>
+</ul><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">資料的形狀：卡牌清單一份，帳號只記張數，加上版本號</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 資料長什麼樣子。卡牌清單只有一份，帳號只記「每張卡有幾張」。</span>
+const CARDS = [&#x27;野蠻人&#x27;, &#x27;弓箭手&#x27;, &#x27;巨人&#x27;, &#x27;哥布林&#x27;, &#x27;炸彈人&#x27;, &#x27;氣球兵&#x27;];
+const KEY = &#x27;learn-card-trader&#x27;;               // localStorage 的名字
+const VERSION = 2;                              <span class="cm">// 資料格式的版本：格式改了就加一</span>
+
+function emptyData() {
+  return { version: VERSION, accounts: { A: {}, B: {} } };   <span class="cm">// accounts.A[&#x27;巨人&#x27;] = 2</span>
+}</code></pre></div></div></section><section class="section-block" id="three"><h2>II. 「缺、剛好、多」三種狀態</h2>
 <p>沒有登記的卡等於 0 張。卡牌的狀態不是另外儲存的欄位，而是直接從張數推導出來：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th>張數</th><th>意義</th><th>畫面</th><th>交易時</th></tr></thead><tbody><tr><td>0</td><td>缺這張</td><td>紅底</td><td>可以接收</td></tr><tr><td>1</td><td>剛好有一張</td><td>一般</td><td>不動（留著自己用）</td></tr><tr><td>2 以上</td><td>有多的</td><td>綠框</td><td>可以送出</td></tr></tbody></table></div>
 <div class="callout warn"><span class="callout-title">同一條規則寫在六個地方</span><p>「留一張自用，多的才能換」這條規則，在卡片、清單統計、跨帳號總表、交易選卡、配對建議、交易驗證這六個地方，各自寫了一次「≥ 2」。如果玩家想改成「留兩張自用」，就得改六個地方，而且沒有任何機制保證全部改到。這條規則應該要有一個名字、只定義一次。</p></div></section><section class="section-block" id="storage"><h2>III. 資料存在瀏覽器：版本號放錯地方的代價</h2>
 <p>整份資料序列化之後，存在瀏覽器的 localStorage 裡，儲存名稱的最後面帶著版本號「V1」。這有一個具體的後果：</p>
 <div class="callout bad"><span class="callout-title">既有使用者永遠看不到新卡</span><p>卡牌清單是整份存起來的，預設清單只在「第一次使用」或「重設資料」時才會建立。之後就算在程式裡新增卡牌、或調整某個分區的張數，已經用過的人完全不受影響，因為他們瀏覽器裡存的是舊的清單。</p><p>更麻煩的是，程式裡各分區的卡牌數量同時被拿來計算「x/19 種持有」的分母和格位偏移（見下一頁）。一旦程式和使用者存的資料對不上，統計數字和排版會同時出錯。</p></div>
-<p>解法有兩種：換一個儲存名稱（等於丟掉所有人的資料，很粗暴），或寫真正的資料升級流程，在資料裡記錄版本，載入時比對、自動補上缺少的卡牌。後者是目前明確欠下的技術債。</p></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：先想好資料長什麼樣子</a></li><li><a href="#learn-2">步驟 2：存檔、讀檔，而且不怕壞資料</a></li><li><a href="#learn-3">步驟 3：規則只寫一次</a></li><li><a href="#learn-4">步驟 4：資料一變就整個重畫</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你寫一個「小小版」的卡牌交易站：兩個帳號、六張卡、加減張數、自動建議交換。重點不在卡牌，而是幾乎每個網頁小工具都會用到的三件事：<strong>資料存在瀏覽器、壞資料不讓網站變磚、資料一變就重畫畫面</strong>。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
-<ol class="steps">
-<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
-<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
-</ol>
-<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
-<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/coc-card.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：先想好資料長什麼樣子</h2>
-<p>寫程式之前先決定資料的形狀，後面會輕鬆很多。這裡的規則是：</p>
-<ul>
-<li>卡牌清單只有一份（<span class="inline-code">CARDS</span>），所有帳號共用。</li>
-<li>帳號只記「每張卡有幾張」：<span class="inline-code">accounts.A['巨人'] = 2</span>。沒記的就是 0 張。</li>
-<li>資料裡放一個 <span class="inline-code">version</span>（版本號）。以後改了資料格式，看版本號就知道要不要幫舊資料升級。</li>
-</ul><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 1：資料長什麼樣子。卡牌清單只有一份，帳號只記「每張卡有幾張」。</span>
-const CARDS = [&#x27;野蠻人&#x27;, &#x27;弓箭手&#x27;, &#x27;巨人&#x27;, &#x27;哥布林&#x27;, &#x27;炸彈人&#x27;, &#x27;氣球兵&#x27;];
-const KEY = &#x27;learn-card-trader&#x27;;               // localStorage 的名字
-const VERSION = 2;                              <span class="cm">// 資料格式的版本：格式改了就加一</span>
-
-function emptyData() {
-  return { version: VERSION, accounts: { A: {}, B: {} } };   <span class="cm">// accounts.A[&#x27;巨人&#x27;] = 2</span>
-}</code></pre></div></div></section><section class="section-block" id="learn-2"><h2>步驟 2：存檔、讀檔，而且不怕壞資料</h2>
-<p><span class="inline-code">localStorage</span> 只能存文字，所以存的時候用 <span class="inline-code">JSON.stringify</span> 把物件變文字，讀的時候用 <span class="inline-code">JSON.parse</span> 變回物件。</p>
-<p>讀檔是最容易出事的地方：瀏覽器可能不讓你存（無痕模式）、資料可能被改壞、可能是舊版本的格式。只要其中一個沒處理好，<span class="inline-code">JSON.parse</span> 一出錯，整個網頁就停在白畫面。所以：</p>
-<ol class="steps">
-<li>用 <span class="inline-code">try { … } catch (e) { … }</span> 包起來，出錯就用空資料。</li>
-<li>讀出來之後檢查形狀對不對（是不是物件、有沒有 accounts）。</li>
-<li>看版本號：舊版就幫它轉成新版（範例裡把舊的 main / alt 帳號名稱改成 A / B）。</li>
-</ol><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 2：存檔、讀檔。localStorage 可能被瀏覽器擋（無痕模式），也可能存著壞掉的資料，</span>
+<p>解法有兩種：換一個儲存名稱（等於丟掉所有人的資料，很粗暴），或寫真正的資料升級流程，在資料裡記錄版本，載入時比對、自動補上缺少的卡牌。後者是目前明確欠下的技術債。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">讀檔不怕壞資料：try/catch、檢查形狀、舊版本自動升級</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 存檔、讀檔。localStorage 可能被瀏覽器擋（無痕模式），也可能存著壞掉的資料，</span>
 <span class="cm">// 所以一律用 try/catch 包起來：出錯就用空資料，網頁照樣能用，不會整個變白畫面。</span>
 function load() {
   try {
@@ -109,217 +90,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
   catch (e) { alert(&#x27;存不進去（可能是瀏覽器不讓網頁存資料）&#x27;); return false; }
 }
-let data = load();</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>打開完整範例，F12 在 Console 輸入 <span class="inline-code">localStorage.setItem(KEY, '{壞掉的資料')</span>，再重新整理頁面。網頁應該照樣打得開，只是資料變空的。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：規則只寫一次</h2>
-<p>「留 1 張自己用，多的才能換」這條規則，在畫面、統計、交易建議都會用到。把它寫成 <span class="inline-code">KEEP</span> 和幾個小函式（<span class="inline-code">lacks</span>、<span class="inline-code">hasExtra</span>），以後想改成「留 2 張」只要改一個地方。真正的交易站就是因為同一條規則寫了六次，改起來很危險（「🗃️ 資料與規則」分頁）。</p>
-<p>交易建議用「對方<strong>剛好 0 張</strong>」當條件，換完之後對方有 1 張了，這條建議就自動消失。如果用「少於 2 張」，換完還是符合條件，建議清單就永遠做不完。</p>
-<p>交易時先存檔，<strong>存成功才更新畫面</strong>；存失敗就把資料還原。不然畫面上看起來換好了，重新整理卻發現沒換。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：規則只寫一次。「留 1 張自己用，多的才能換」。</span>
-const KEEP = 1;
-const count = (acc, card) =&gt; data.accounts[acc][card] || 0;
-const lacks = (acc, card) =&gt; count(acc, card) === 0;
-const hasExtra = (acc, card) =&gt; count(acc, card) &gt; KEEP;
-
-<span class="cm">// 交易建議：A 多、B 缺的卡，配上 B 多、A 缺的卡。</span>
-<span class="cm">// 用「剛好 0 張」當條件：換完之後對方有 1 張了，這條建議就自動消失，清單才會越換越短。</span>
-function suggestions() {
-  const aGive = CARDS.filter(c =&gt; hasExtra(&#x27;A&#x27;, c) &amp;&amp; lacks(&#x27;B&#x27;, c));
-  const bGive = CARDS.filter(c =&gt; hasExtra(&#x27;B&#x27;, c) &amp;&amp; lacks(&#x27;A&#x27;, c));
-  const pairs = [];
-  for (let i = 0; i &lt; Math.min(aGive.length, bGive.length); i++) pairs.push([aGive[i], bGive[i]]);
-  return pairs;
-}
-function trade(aCard, bCard) {
-  const before = JSON.stringify(data);
-  data.accounts.A[aCard]--; data.accounts.B[aCard] = count(&#x27;B&#x27;, aCard) + 1;
-  data.accounts.B[bCard]--; data.accounts.A[bCard] = count(&#x27;A&#x27;, bCard) + 1;
-  if (!save()) data = JSON.parse(before);       <span class="cm">// 存失敗就還原，畫面跟實際資料才不會不一樣</span>
-  render();
-}</code></pre></div></div></section><section class="section-block" id="learn-4"><h2>步驟 4：資料一變就整個重畫</h2>
-<p>最簡單、最不容易出錯的畫面寫法：每次資料一變，就把整個表格清空、照著資料重新畫一次。資料只有十幾格，重畫只要幾毫秒。好處是畫面永遠跟資料一致，不會有「這裡改了、那裡忘了改」。</p>
-<p><span class="inline-code">el()</span> 是一個建立元素的小幫手，裡面一律用 <span class="inline-code">textContent</span> 放文字。卡牌名稱以後如果讓使用者自己改，就算有人打了 <span class="inline-code">&lt;script&gt;</span>，也只會被當成字顯示出來。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：畫面。資料一變就整個重畫（資料很小，重畫很快，也不會漏改某個地方）。</span>
-<span class="cm">// 文字一律用 textContent，不用 innerHTML：就算資料裡有奇怪的字，也只會被當成文字。</span>
-const $ = id =&gt; document.getElementById(id);
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-function render() {
-  const grid = $(&#x27;grid&#x27;);
-  grid.textContent = &#x27;&#x27;;
-  const head = el(&#x27;tr&#x27;);
-  [&#x27;卡牌&#x27;, &#x27;帳號 A&#x27;, &#x27;帳號 B&#x27;].forEach(t =&gt; head.appendChild(el(&#x27;th&#x27;, t)));
-  grid.appendChild(head);
-  for (const card of CARDS) {
-    const tr = el(&#x27;tr&#x27;);
-    tr.appendChild(el(&#x27;td&#x27;, card));
-    for (const acc of [&#x27;A&#x27;, &#x27;B&#x27;]) {
-      const n = count(acc, card);
-      const td = el(&#x27;td&#x27;, &#x27;&#x27;, n === 0 ? &#x27;lack&#x27; : n &gt; KEEP ? &#x27;extra&#x27; : &#x27;&#x27;);
-      const minus = el(&#x27;button&#x27;, &#x27;−&#x27;), plus = el(&#x27;button&#x27;, &#x27;＋&#x27;);
-      minus.addEventListener(&#x27;click&#x27;, () =&gt; change(acc, card, -1));
-      plus.addEventListener(&#x27;click&#x27;, () =&gt; change(acc, card, +1));
-      td.append(minus, &#x27; &#x27; + n + &#x27; &#x27;, plus);
-      tr.appendChild(td);
-    }
-    grid.appendChild(tr);
-  }
-  const tips = $(&#x27;tips&#x27;);
-  tips.textContent = &#x27;&#x27;;
-  const list = suggestions();
-  if (!list.length) tips.appendChild(el(&#x27;li&#x27;, &#x27;目前沒有可以互換的卡&#x27;));
-  for (const [a, b] of list) {
-    const li = el(&#x27;li&#x27;, &#x27;A 給 B「&#x27; + a + &#x27;」，B 給 A「&#x27; + b + &#x27;」 &#x27;);
-    const go = el(&#x27;button&#x27;, &#x27;換&#x27;);
-    go.addEventListener(&#x27;click&#x27;, () =&gt; trade(a, b));
-    li.appendChild(go);
-    tips.appendChild(li);
-  }
-}
-function change(acc, card, d) {
-  data.accounts[acc][card] = Math.max(0, count(acc, card) + d);
-  save();
-  render();
-}
-$(&#x27;reset&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { data = emptyData(); save(); render(); });
-render();</code></pre></div></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 139 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/coc-card.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/coc-card.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">coc-card.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;zh-TW&quot;&gt;
-&lt;head&gt;
-&lt;meta charset=&quot;UTF-8&quot;&gt;
-&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
-&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
-&lt;title&gt;自己做卡牌交易站（教學範例）&lt;/title&gt;
-&lt;style&gt;
-  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
-  table { border-collapse: collapse; width: 100%; }
-  td, th { border: 1px solid #ddd; padding: 4px 6px; text-align: center; }
-  td.lack { background: #fee2e2; }          /* 0 張：缺 */
-  td.extra { outline: 2px solid #16a34a; outline-offset: -3px; }   /* 2 張以上：有多的 */
-  td button { width: 1.8em; }
-  #tips li { margin: 4px 0; }
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;h1&gt;卡牌交易站（小小版）&lt;/h1&gt;
-&lt;p&gt;兩個帳號、六張卡。紅底是缺的，綠框是多的。下面會建議怎麼互換。&lt;/p&gt;
-&lt;table id=&quot;grid&quot;&gt;&lt;/table&gt;
-&lt;h2&gt;交易建議&lt;/h2&gt;
-&lt;ol id=&quot;tips&quot;&gt;&lt;/ol&gt;
-&lt;button id=&quot;reset&quot;&gt;清除全部資料&lt;/button&gt;
-
-&lt;script&gt;
-<span class="cm">// #region data</span>
-<span class="cm">// 步驟 1：資料長什麼樣子。卡牌清單只有一份，帳號只記「每張卡有幾張」。</span>
-const CARDS = [&#x27;野蠻人&#x27;, &#x27;弓箭手&#x27;, &#x27;巨人&#x27;, &#x27;哥布林&#x27;, &#x27;炸彈人&#x27;, &#x27;氣球兵&#x27;];
-const KEY = &#x27;learn-card-trader&#x27;;               // localStorage 的名字
-const VERSION = 2;                              <span class="cm">// 資料格式的版本：格式改了就加一</span>
-
-function emptyData() {
-  return { version: VERSION, accounts: { A: {}, B: {} } };   <span class="cm">// accounts.A[&#x27;巨人&#x27;] = 2</span>
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region storage</span>
-<span class="cm">// 步驟 2：存檔、讀檔。localStorage 可能被瀏覽器擋（無痕模式），也可能存著壞掉的資料，</span>
-<span class="cm">// 所以一律用 try/catch 包起來：出錯就用空資料，網頁照樣能用，不會整個變白畫面。</span>
-function load() {
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY));
-    if (!data || typeof data !== &#x27;object&#x27; || !data.accounts) return emptyData();
-    if (data.version === 1) {                   <span class="cm">// 舊版格式：帳號名稱叫 main / alt，幫他換成 A / B</span>
-      data.accounts = { A: data.accounts.main || {}, B: data.accounts.alt || {} };
-      data.version = 2;
-    }
-    return data;
-  } catch (e) {
-    return emptyData();
-  }
-}
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
-  catch (e) { alert(&#x27;存不進去（可能是瀏覽器不讓網頁存資料）&#x27;); return false; }
-}
-let data = load();
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region rules</span>
-<span class="cm">// 步驟 3：規則只寫一次。「留 1 張自己用，多的才能換」。</span>
-const KEEP = 1;
-const count = (acc, card) =&gt; data.accounts[acc][card] || 0;
-const lacks = (acc, card) =&gt; count(acc, card) === 0;
-const hasExtra = (acc, card) =&gt; count(acc, card) &gt; KEEP;
-
-<span class="cm">// 交易建議：A 多、B 缺的卡，配上 B 多、A 缺的卡。</span>
-<span class="cm">// 用「剛好 0 張」當條件：換完之後對方有 1 張了，這條建議就自動消失，清單才會越換越短。</span>
-function suggestions() {
-  const aGive = CARDS.filter(c =&gt; hasExtra(&#x27;A&#x27;, c) &amp;&amp; lacks(&#x27;B&#x27;, c));
-  const bGive = CARDS.filter(c =&gt; hasExtra(&#x27;B&#x27;, c) &amp;&amp; lacks(&#x27;A&#x27;, c));
-  const pairs = [];
-  for (let i = 0; i &lt; Math.min(aGive.length, bGive.length); i++) pairs.push([aGive[i], bGive[i]]);
-  return pairs;
-}
-function trade(aCard, bCard) {
-  const before = JSON.stringify(data);
-  data.accounts.A[aCard]--; data.accounts.B[aCard] = count(&#x27;B&#x27;, aCard) + 1;
-  data.accounts.B[bCard]--; data.accounts.A[bCard] = count(&#x27;A&#x27;, bCard) + 1;
-  if (!save()) data = JSON.parse(before);       <span class="cm">// 存失敗就還原，畫面跟實際資料才不會不一樣</span>
-  render();
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region render</span>
-<span class="cm">// 步驟 4：畫面。資料一變就整個重畫（資料很小，重畫很快，也不會漏改某個地方）。</span>
-<span class="cm">// 文字一律用 textContent，不用 innerHTML：就算資料裡有奇怪的字，也只會被當成文字。</span>
-const $ = id =&gt; document.getElementById(id);
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-function render() {
-  const grid = $(&#x27;grid&#x27;);
-  grid.textContent = &#x27;&#x27;;
-  const head = el(&#x27;tr&#x27;);
-  [&#x27;卡牌&#x27;, &#x27;帳號 A&#x27;, &#x27;帳號 B&#x27;].forEach(t =&gt; head.appendChild(el(&#x27;th&#x27;, t)));
-  grid.appendChild(head);
-  for (const card of CARDS) {
-    const tr = el(&#x27;tr&#x27;);
-    tr.appendChild(el(&#x27;td&#x27;, card));
-    for (const acc of [&#x27;A&#x27;, &#x27;B&#x27;]) {
-      const n = count(acc, card);
-      const td = el(&#x27;td&#x27;, &#x27;&#x27;, n === 0 ? &#x27;lack&#x27; : n &gt; KEEP ? &#x27;extra&#x27; : &#x27;&#x27;);
-      const minus = el(&#x27;button&#x27;, &#x27;−&#x27;), plus = el(&#x27;button&#x27;, &#x27;＋&#x27;);
-      minus.addEventListener(&#x27;click&#x27;, () =&gt; change(acc, card, -1));
-      plus.addEventListener(&#x27;click&#x27;, () =&gt; change(acc, card, +1));
-      td.append(minus, &#x27; &#x27; + n + &#x27; &#x27;, plus);
-      tr.appendChild(td);
-    }
-    grid.appendChild(tr);
-  }
-  const tips = $(&#x27;tips&#x27;);
-  tips.textContent = &#x27;&#x27;;
-  const list = suggestions();
-  if (!list.length) tips.appendChild(el(&#x27;li&#x27;, &#x27;目前沒有可以互換的卡&#x27;));
-  for (const [a, b] of list) {
-    const li = el(&#x27;li&#x27;, &#x27;A 給 B「&#x27; + a + &#x27;」，B 給 A「&#x27; + b + &#x27;」 &#x27;);
-    const go = el(&#x27;button&#x27;, &#x27;換&#x27;);
-    go.addEventListener(&#x27;click&#x27;, () =&gt; trade(a, b));
-    li.appendChild(go);
-    tips.appendChild(li);
-  }
-}
-function change(acc, card, d) {
-  data.accounts[acc][card] = Math.max(0, count(acc, card) + d);
-  save();
-  render();
-}
-$(&#x27;reset&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { data = emptyData(); save(); render(); });
-render();
-<span class="cm">// #endregion</span>
-&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>加一個「匯出」按鈕：把 <span class="inline-code">JSON.stringify(data)</span> 做成檔案下載（提示：<span class="inline-code">new Blob([...])</span> 加 <span class="inline-code">URL.createObjectURL</span>）。</li><li>加一個「匯入」：用 <span class="inline-code">&lt;input type="file"&gt;</span> 讀檔，記得跟 load() 一樣檢查格式，壞檔案不要蓋掉現在的資料。</li><li>加第三個帳號 C，交易建議改成「選兩個帳號」再算。</li><li>挑戰：把「留 1 張」改成可以在畫面上設定的數字（也要存進 localStorage）。因為規則只寫在一個地方，你應該只需要改幾行。</li></ol></section></div><div class="tab-content" id="logic" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#match">I. 交易配對：為什麼是「剛好 0 張」</a></li><li><a href="#offset">II. 格位對齊補償：讓畫面上的位置和遊戲裡一樣</a></li><li><a href="#render">III. 畫面：每次都整個重畫</a></li></ol></div><section class="section-block" id="match"><h2>I. 交易配對：為什麼是「剛好 0 張」</h2>
+let data = load();</code></pre></div></div></section></div><div class="tab-content" id="logic" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#match">I. 交易配對：為什麼是「剛好 0 張」</a></li><li><a href="#offset">II. 格位對齊補償：讓畫面上的位置和遊戲裡一樣</a></li><li><a href="#render">III. 畫面：每次都整個重畫</a></li></ol></div><section class="section-block" id="match"><h2>I. 交易配對：為什麼是「剛好 0 張」</h2>
 <p>選好兩個帳號 A 和 B 之後，程式掃描每一張卡，分成兩組：「A 有多的、B 沒有」和「B 有多的、A 沒有」，再把兩組兩兩配對，就是建議清單。</p>
 <p>判斷「對方需要這張」用的是<strong>對方剛好 0 張</strong>，而不是直覺上的「少於 2 張」。這是刻意的：</p>
 <div class="callout good"><span class="callout-title">建議清單必須會越換越少</span><p>如果用「少於 2 張」當條件，換完之後 B 有了 1 張、A 從 2 張變成 1 張，這組配對仍然符合條件，會一直留在建議清單裡，變成永遠做不完的建議。用「剛好 0 張」，只要換過一次，條件就失效，清單才會越換越短，最後變成空的。</p><p>任何推薦或待辦系統都要處理同一件事：執行建議之後，那個建議的條件必須跟著失效。</p></div>
@@ -329,7 +100,28 @@ render();
 <li><strong>建議只顯示前 60 組，而且有系統性的偏差。</strong>清單是依分區順序填的，聖水（19 張，最多）容易吃掉名額，排在最後的超級部隊在配對多的時候可能完全被截掉。</li>
 </ul>
 <div class="table-wrap"><table class="kv"><thead><tr><th>分區</th><th>卡牌數</th><th>最多可能的建議組數</th></tr></thead><tbody><tr><td>聖水</td><td>19</td><td>90（9 × 10）</td></tr><tr><td>闇黑重油</td><td>13</td><td>42（6 × 7）</td></tr><tr><td>建築大師基地</td><td>11</td><td>30（5 × 6）</td></tr><tr><td>超級部隊</td><td>17</td><td>72（8 × 9）</td></tr><tr><td>合計</td><td>60</td><td>234</td></tr></tbody></table></div>
-<p>最壞情況下有 234 組建議，只顯示 60 組，最多有 74% 被截掉，而畫面上沒有任何「還有更多」的提示，使用者會以為那就是全部。更好的做法是把它當成配對問題：一邊是 A 多的卡、一邊是 B 多的卡，找出一組互不重複的交換，讓雙方一次補齊最多的空缺。輸出就會從「234 組雜亂的可能」變成「換這 7 組，雙方各補 7 張」。</p></section><section class="section-block" id="offset"><h2>II. 格位對齊補償：讓畫面上的位置和遊戲裡一樣</h2>
+<p>最壞情況下有 234 組建議，只顯示 60 組，最多有 74% 被截掉，而畫面上沒有任何「還有更多」的提示，使用者會以為那就是全部。更好的做法是把它當成配對問題：一邊是 A 多的卡、一邊是 B 多的卡，找出一組互不重複的交換，讓雙方一次補齊最多的空缺。輸出就會從「234 組雜亂的可能」變成「換這 7 組，雙方各補 7 張」。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">規則只寫一次；建議用「剛好 0 張」；存成功才更新畫面</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 規則只寫一次。「留 1 張自己用，多的才能換」。</span>
+const KEEP = 1;
+const count = (acc, card) =&gt; data.accounts[acc][card] || 0;
+const lacks = (acc, card) =&gt; count(acc, card) === 0;
+const hasExtra = (acc, card) =&gt; count(acc, card) &gt; KEEP;
+
+<span class="cm">// 交易建議：A 多、B 缺的卡，配上 B 多、A 缺的卡。</span>
+<span class="cm">// 用「剛好 0 張」當條件：換完之後對方有 1 張了，這條建議就自動消失，清單才會越換越短。</span>
+function suggestions() {
+  const aGive = CARDS.filter(c =&gt; hasExtra(&#x27;A&#x27;, c) &amp;&amp; lacks(&#x27;B&#x27;, c));
+  const bGive = CARDS.filter(c =&gt; hasExtra(&#x27;B&#x27;, c) &amp;&amp; lacks(&#x27;A&#x27;, c));
+  const pairs = [];
+  for (let i = 0; i &lt; Math.min(aGive.length, bGive.length); i++) pairs.push([aGive[i], bGive[i]]);
+  return pairs;
+}
+function trade(aCard, bCard) {
+  const before = JSON.stringify(data);
+  data.accounts.A[aCard]--; data.accounts.B[aCard] = count(&#x27;B&#x27;, aCard) + 1;
+  data.accounts.B[bCard]--; data.accounts.A[bCard] = count(&#x27;A&#x27;, bCard) + 1;
+  if (!save()) data = JSON.parse(before);       <span class="cm">// 存失敗就還原，畫面跟實際資料才不會不一樣</span>
+  render();
+}</code></pre></div></div></section><section class="section-block" id="offset"><h2>II. 格位對齊補償：讓畫面上的位置和遊戲裡一樣</h2>
 <p>這是整個專案裡我最喜歡的一段，因為它解決的是一個完全來自現實的需求。</p>
 <p>遊戲裡的卡牌是連續排在同一條、每列 6 格的隊伍裡，不分區塊。這個工具為了好讀，把四個分區分開顯示，於是每個分區都從新的一列開始，和遊戲裡的實際位置對不上，玩家沒辦法用畫面上的位置去對照「遊戲裡要點哪一張」。</p>
 <p>解法是在每個分區前面，補上「前一個分區最後一列剩下的格數」那麼多個隱形的佔位格。四個分區的卡數是 19、13、11、17，依序累加後除以 6 取餘數，得到的偏移是 0、1、2、1：</p>
@@ -338,7 +130,54 @@ render();
 <div class="callout bad"><span class="callout-title">這個機制在窄螢幕會失效</span><p>每列 6 格這個數字寫死在程式裡，但手機版的版面會把卡片格子改成每列 4、3、2 格。於是在手機上，程式依 6 格算出的偏移，套用在 3 格的版面上，對齊完全失效，反而多出沒有意義的空洞。這是「同一個數字在樣式和程式裡各寫一份」的典型後果，而且只在特定寬度下才看得到，用桌機開發完全不會發現。正確做法是讓程式讀取實際的欄數，並在視窗大小改變時重新計算。</p></div></section><section class="section-block" id="render"><h2>III. 畫面：每次都整個重畫</h2>
 <p>介面沒有用任何框架，而是用一個二十幾行的小函式來建立網頁元素。它處理了一個經典陷阱：HTML 的「停用」屬性只看「有沒有」，不看值，所以把它設成 false 反而會讓按鈕被停用。這個函式遇到 true/false 時，會改成「加上或移除」這個屬性。</p>
 <p>每次資料變動，就先存檔、再把整個畫面清空重畫。卡牌清單頁是 60 張卡，交易頁是兩個帳號共 120 張，加上最多 60 列建議。這個規模跑起來仍然很順，「資料小到可以每次全部重畫」是合理的取捨，但它也代表這個架構無法直接擴展到數百張卡、十幾個帳號。</p>
-<div class="callout warn"><span class="callout-title">同一個問題，用了兩種解法</span><p>整個重畫會讓正在輸入的欄位失去焦點、游標亂跑。程式對這件事有兩種處理：卡片數量的輸入框，等你離開欄位才更新，打字時不會被打斷；改卡牌名稱時，則刻意不重畫，避免設定頁的輸入框全部被重建。兩種都合理，但它們是同一個根本問題的不同權宜之計。副作用是：改完名字後，其他畫面不會馬上同步；而且把名字清空時會被直接忽略，輸入框顯示是空的，資料卻沒有變。</p></div></section></div><div class="tab-content" id="cases" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#c-overview">這一頁怎麼讀</a></li><li><a href="#c-brick">網站「變磚」</a></li><li><a href="#c-save">按了沒反應</a></li><li><a href="#c-small">三個小問題</a></li></ol></div><section class="section-block" id="c-overview"><h2>這一頁怎麼讀</h2>
+<div class="callout warn"><span class="callout-title">同一個問題，用了兩種解法</span><p>整個重畫會讓正在輸入的欄位失去焦點、游標亂跑。程式對這件事有兩種處理：卡片數量的輸入框，等你離開欄位才更新，打字時不會被打斷；改卡牌名稱時，則刻意不重畫，避免設定頁的輸入框全部被重建。兩種都合理，但它們是同一個根本問題的不同權宜之計。副作用是：改完名字後，其他畫面不會馬上同步；而且把名字清空時會被直接忽略，輸入框顯示是空的，資料卻沒有變。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">資料一變就整個重畫，文字一律用 textContent</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 畫面。資料一變就整個重畫（資料很小，重畫很快，也不會漏改某個地方）。</span>
+<span class="cm">// 文字一律用 textContent，不用 innerHTML：就算資料裡有奇怪的字，也只會被當成文字。</span>
+const $ = id =&gt; document.getElementById(id);
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function render() {
+  const grid = $(&#x27;grid&#x27;);
+  grid.textContent = &#x27;&#x27;;
+  const head = el(&#x27;tr&#x27;);
+  [&#x27;卡牌&#x27;, &#x27;帳號 A&#x27;, &#x27;帳號 B&#x27;].forEach(t =&gt; head.appendChild(el(&#x27;th&#x27;, t)));
+  grid.appendChild(head);
+  for (const card of CARDS) {
+    const tr = el(&#x27;tr&#x27;);
+    tr.appendChild(el(&#x27;td&#x27;, card));
+    for (const acc of [&#x27;A&#x27;, &#x27;B&#x27;]) {
+      const n = count(acc, card);
+      const td = el(&#x27;td&#x27;, &#x27;&#x27;, n === 0 ? &#x27;lack&#x27; : n &gt; KEEP ? &#x27;extra&#x27; : &#x27;&#x27;);
+      const minus = el(&#x27;button&#x27;, &#x27;−&#x27;), plus = el(&#x27;button&#x27;, &#x27;＋&#x27;);
+      minus.addEventListener(&#x27;click&#x27;, () =&gt; change(acc, card, -1));
+      plus.addEventListener(&#x27;click&#x27;, () =&gt; change(acc, card, +1));
+      td.append(minus, &#x27; &#x27; + n + &#x27; &#x27;, plus);
+      tr.appendChild(td);
+    }
+    grid.appendChild(tr);
+  }
+  const tips = $(&#x27;tips&#x27;);
+  tips.textContent = &#x27;&#x27;;
+  const list = suggestions();
+  if (!list.length) tips.appendChild(el(&#x27;li&#x27;, &#x27;目前沒有可以互換的卡&#x27;));
+  for (const [a, b] of list) {
+    const li = el(&#x27;li&#x27;, &#x27;A 給 B「&#x27; + a + &#x27;」，B 給 A「&#x27; + b + &#x27;」 &#x27;);
+    const go = el(&#x27;button&#x27;, &#x27;換&#x27;);
+    go.addEventListener(&#x27;click&#x27;, () =&gt; trade(a, b));
+    li.appendChild(go);
+    tips.appendChild(li);
+  }
+}
+function change(acc, card, d) {
+  data.accounts[acc][card] = Math.max(0, count(acc, card) + d);
+  save();
+  render();
+}
+$(&#x27;reset&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { data = emptyData(); save(); render(); });
+render();</code></pre></div></div></section></div><div class="tab-content" id="cases" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#c-overview">這一頁怎麼讀</a></li><li><a href="#c-brick">網站「變磚」</a></li><li><a href="#c-save">按了沒反應</a></li><li><a href="#c-small">三個小問題</a></li></ol></div><section class="section-block" id="c-overview"><h2>這一頁怎麼讀</h2>
 <p>以下每個問題都依「症狀 → 原因 → 修法 → 驗證」記錄。這些問題是在寫完一段時間後回頭審查程式碼、並用自動化測試餵入各種壞資料時找到的。</p></section><section class="section-block" id="c-brick"><h2>網站「變磚」</h2><div class="case"><div class="case-head"><span class="case-no">#1</span><h3>資料一壞，網站每次打開都是白畫面</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>某些情況下，打開網站只看到一片空白；重新整理還是一樣，而且永遠不會自己恢復。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>載入資料時，原本只檢查兩個欄位「存不存在」。只要資料的形狀不對，後面的程式就會出錯：</p><ul><li>卡牌清單變成一段文字，而不是清單 → 篩選時出錯。</li><li>某個帳號少了持有張數的紀錄 → 讀取張數時出錯。</li><li>出現程式不認得的分區 → 讀取分區顏色時出錯。</li><li>張數存成文字「3」→ 加一張變成「31」。</li></ul><p>壞資料已經存在瀏覽器裡了，每次載入都會再出錯一次，沒有任何自我修復的路徑。唯一的出路是手動清除瀏覽器資料，而一般使用者不會知道該怎麼做，只會覺得「這個網站壞了」。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>加上一個統一的「資料整理」入口，從瀏覽器載入和從檔案匯入都會經過它：能修的就地修好（補上缺少的紀錄、把文字數字轉成數字、空白名稱補回預設），修不好的（例如卡牌清單根本不是清單）就退回初始資料。使用者最壞的情況是回到初始狀態，而不是白畫面。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>在載入頁面之前，先把三組資料寫進瀏覽器：（1）含有未知分區、文字張數、缺紀錄的帳號；（2）卡牌清單是一段文字、帳號是一個數字；（3）正常資料。三組都確認頁面能正常顯示。</p><p>順帶驗證了另一件事：在某些測試環境裡，瀏覽器儲存功能完全不存在，頁面也因為有防護而能正常運作。</p></div></div><div class="case-row"><div class="case-label lesson">心得</div><div><p>壞資料可能來自匯入一份手改過的備份、瀏覽器擴充套件、舊版本留下的資料，或某次寫入被中斷。只要資料會離開程式再回來，就必須假設它是壞的。</p></div></div></div></div></section><section class="section-block" id="c-save"><h2>按了沒反應</h2><div class="case"><div class="case-head"><span class="case-no">#2</span><h3>按「＋」之後張數沒變，也沒有任何訊息</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>在 Safari 的私密瀏覽、或手機儲存空間不足時，按「＋」新增卡牌，畫面完全沒有反應。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>讀取資料時有防護，但寫入時沒有。所有操作都是「先存檔、再重畫」，存檔一出錯，後面的重畫就不會執行。按了沒反應，也沒有錯誤訊息，是最難回報、也最難除錯的一種故障。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>存檔加上防護：失敗時仍然繼續重畫，並跳出提示「無法儲存：瀏覽器空間不足或處於私密瀏覽模式，這次的變更重新整理後會消失」。</p></div></div><div class="case-row"><div class="case-label lesson">心得</div><div><p>失敗後有兩種選擇：撤銷這次的變更，或保留在記憶體並告知使用者。我選後者：對登記型的工具來說，「這一輪還能繼續用，只是離開就沒了」，遠比「完全無法操作」有用。關鍵是必須明確告知，不能默默吞掉錯誤。</p></div></div></div></div></section><section class="section-block" id="c-small"><h2>三個小問題</h2><div class="case"><div class="case-head"><span class="case-no">#3</span><h3>刪除帳號後，交易預覽還留著它的卡</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>刪掉一個帳號後，交易頁的預覽區還顯示著指向那個帳號的選擇。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>刪除帳號時只清掉了「選了哪兩個帳號」，沒有清掉「選了哪兩張卡」。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>刪除帳號時，連同已選的卡一起清掉。（實際執行交易時本來就會驗證，所以不會造成錯誤交易，只是狀態不乾淨。）</p></div></div></div></div><div class="case"><div class="case-head"><span class="case-no">#4</span><h3>早上匯出的備份，檔名是前一天的日期</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>早上 8 點以前匯出的備份檔，檔名標的是前一天。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>檔名用的是國際標準時間（UTC）的日期，台灣是 UTC+8，所以每天 0 點到 8 點之間，UTC 還停留在前一天。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>改用本地時間的年、月、日組合檔名。</p></div></div><div class="case-row"><div class="case-label lesson">心得</div><div><p>備份檔的日期標錯很討厭，因為使用者會靠它判斷哪一份是最新的。</p></div></div></div></div><div class="case"><div class="case-head"><span class="case-no">#5</span><h3>螢幕閱讀器聽不到操作結果</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>「交易完成」、「不能跟自己交易」這些回饋，視障使用者完全收不到。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>所有回饋都透過畫面上的小提示顯示，但這個提示沒有標記成「狀態訊息」，螢幕閱讀器不會念出來。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>提示加上狀態訊息的標記，內容一出現就會被念出來。</p></div></div></div></div></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
 <ul>
 <li><strong>沒有資料版本與升級流程。</strong>新增卡牌對既有使用者無效，這是目前最大的結構性債務（見「資料與規則」第 III 節）。</li>

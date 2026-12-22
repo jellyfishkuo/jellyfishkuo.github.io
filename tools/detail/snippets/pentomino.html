@@ -21,7 +21,7 @@
 
 <script>
 // #region pieces
-// 步驟 1：把骨牌寫成「格子座標」。每塊 5 格，[列, 欄]。
+// 把骨牌寫成「格子座標」。每塊 5 格，[列, 欄]。
 const PIECES = {
   F: [[0,1],[0,2],[1,0],[1,1],[2,1]],
   I: [[0,0],[1,0],[2,0],[3,0],[4,0]],
@@ -39,7 +39,7 @@ const PIECES = {
 // #endregion
 
 // #region variants
-// 步驟 2：算出每塊骨牌所有的方向（旋轉 4 次 × 翻面 2 種），去掉重複的。
+// 算出每塊骨牌所有的方向（旋轉 4 次 × 翻面 2 種），去掉重複的。
 function normalize(cells) {
   // 平移到左上角，再「由上到下、由左到右」排序 → 第一格就是「錨點」
   const minR = Math.min(...cells.map(c => c[0]));
@@ -67,7 +67,7 @@ console.log('擺法總數', SHAPES.reduce((s, p) => s + p.list.length, 0));
 // #endregion
 
 // #region islands
-// 步驟 4：孤島剪枝。把空格分成一塊一塊，只要有一塊不是 5 的倍數，就不可能填滿。
+// 孤島剪枝。把空格分成一塊一塊，只要有一塊不是 5 的倍數，就不可能填滿。
 function islandsOk(board, R, C) {
   const seen = new Uint8Array(R * C);
   for (let start = 0; start < R * C; start++) {
@@ -91,7 +91,7 @@ function islandsOk(board, R, C) {
 // #endregion
 
 // #region solve
-// 步驟 3：回溯法。永遠先填「最上面、最左邊的空格」，每塊骨牌每種方向都試試看。
+// 回溯法。永遠先填「最上面、最左邊的空格」，每塊骨牌每種方向都試試看。
 // function* 是可以「暫停」的函式：找到一個解就 yield 交出去，下次再從這裡繼續。
 function* solve(board, R, C, used = new Set()) {
   const first = board.indexOf(0);                    // 第一個空格
@@ -120,7 +120,7 @@ function* solve(board, R, C, used = new Set()) {
 // #endregion
 
 // #region ui
-// 步驟 5：畫出來。每塊骨牌一個顏色。
+// 畫出來。每塊骨牌一個顏色。
 const R = 6, C = 10;
 const COLORS = { F:'#fca5a5', I:'#fdba74', L:'#fde047', N:'#bef264', P:'#86efac', T:'#5eead4',
                  U:'#7dd3fc', V:'#a5b4fc', W:'#c4b5fd', X:'#f0abfc', Y:'#fda4af', Z:'#d6d3d1' };

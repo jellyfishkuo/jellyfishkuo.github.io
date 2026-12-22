@@ -36,7 +36,7 @@
     </header>
 
     <div class="tab-wrapper">
-        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="design">⚡ 設計</button><button class="tab-btn" aria-controls="learn">🛠️ 自己做做看</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="design">⚡ 設計</button><button class="tab-btn" aria-controls="cases">🔧 問題與修正</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
     </div>
 
     <main>
@@ -46,7 +46,7 @@
 <li><strong>這是做什麼的？</strong>每天看一下房間的電表，把 4 位數字打進去，網頁會幫你算每天、每個月用了幾度電，畫成長條圖。</li>
 <li><strong>怎麼算用電？</strong>這次的讀數減上一次的讀數。電表從 9999 跳回 0000 時要加回 10000。</li>
 <li><strong>隔兩天才記一次怎麼辦？</strong>依照經過的時間，把用電量平均分到每一天。</li>
-<li><strong>資料在哪？</strong>只存在你的手機瀏覽器裡，沒有伺服器。「🛠️ 自己做做看」大約 120 行，教你從輸入框寫到自己畫的長條圖。</li>
+<li><strong>資料在哪？</strong>只存在你的手機瀏覽器裡，沒有伺服器。各段落都附了關鍵程式碼（輸入、存檔、算度數、跨天分配、畫圖），照著寫就能做出一樣的工具。</li>
 </ul></div></section><section class="section-block" id="why"><h2>I. 為什麼要做這個</h2>
 <p>租屋處的電是用房間裡的獨立電表計費，每度一個單價。月底看到電費才知道用了多少，已經來不及調整習慣了。最簡單的方法是每天看一次電表、記下數字，相鄰兩次相減就是這段時間用的度數。</p>
 <p>用手機備忘錄記也行，但要自己相減、自己算每月總和，很快就懶得記了。所以需求很明確：</p>
@@ -63,11 +63,56 @@
 <li><strong>存好之後告訴你</strong>：畫面上方跳出「已記錄 0123，比前一筆多用了 5 度」，幾秒後自己消失，再捲到歷史紀錄裡那一筆並短暫亮一下。</li>
 </ol>
 <p>讀數一律用<strong>字串</strong>保存，而不是數字。電表上的 0123 如果存成數字就變成 123，顯示和匯出時前面的 0 都會不見；需要計算時再轉成數字即可。</p>
-<p>忘了抄的日子可以用「手動新增歷史紀錄」補上，自己選日期和時間；每一筆也都可以編輯或刪除。</p></section><section class="section-block" id="storage"><h2>III. 資料只存在瀏覽器</h2>
+<p>忘了抄的日子可以用「手動新增歷史紀錄」補上，自己選日期和時間；每一筆也都可以編輯或刪除。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">只收數字、打滿 4 位自動存、存好告訴你多用了幾度</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 輸入框。只收數字，打滿 4 位就自動存，存好告訴使用者「比上一筆多幾度」。</span>
+const $ = id =&gt; document.getElementById(id);
+function render() {
+  $(&#x27;list&#x27;).textContent = &#x27;&#x27;;
+  records.forEach((r, i) =&gt; {
+    const kwh = i ? usage(records[i - 1].value, r.value) : 0;
+    const li = document.createElement(&#x27;li&#x27;);
+    li.textContent = new Date(r.time).toLocaleString() + &#x27;  &#x27; + r.value +
+      (i ? (kwh === null ? &#x27;  讀數變少？&#x27; : &#x27;  +&#x27; + kwh + &#x27; 度&#x27;) : &#x27;&#x27;);
+    $(&#x27;list&#x27;).prepend(li);                            // 最新的放最上面
+  });
+  drawChart();
+}
+$(&#x27;reading&#x27;).addEventListener(&#x27;input&#x27;, e =&gt; {
+  const value = e.target.value.replace(/\D/g, &#x27;&#x27;).slice(0, 4);   // 打錯的字直接濾掉
+  e.target.value = value;
+  if (value.length &lt; 4) return;
+  const next = [...records, { value, time: Date.now() }];
+  if (!save(next)) { $(&#x27;msg&#x27;).textContent = &#x27;存不進去，請檢查瀏覽器設定&#x27;; return; }
+  records = next;                                     <span class="cm">// 存成功才更新畫面</span>
+  const prev = records[records.length - 2];
+  const kwh = prev ? usage(prev.value, value) : null;
+  $(&#x27;msg&#x27;).textContent = &#x27;已記錄 &#x27; + value + (kwh === null ? &#x27;&#x27; : &#x27;，比前一筆多用了 &#x27; + kwh + &#x27; 度&#x27;);
+  e.target.value = &#x27;&#x27;;
+  render();
+});
+$(&#x27;demo&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  const now = Date.now(), H = 3600e3;
+  records = [[&#x27;9940&#x27;, 150], [&#x27;9952&#x27;, 126], [&#x27;9971&#x27;, 100], [&#x27;9988&#x27;, 75], [&#x27;0004&#x27;, 52], [&#x27;0019&#x27;, 26], [&#x27;0030&#x27;, 0]]
+    .map(([value, h]) =&gt; ({ value, time: now - h * H }));
+  save(records);
+  render();
+});
+window.addEventListener(&#x27;resize&#x27;, drawChart);
+render();</code></pre></div></div></section><section class="section-block" id="storage"><h2>III. 資料只存在瀏覽器</h2>
 <p>所有紀錄都存在瀏覽器的 localStorage 裡，不會上傳到任何地方。好處是零成本、零設定、隱私最好；代價是資料只在這台裝置、這個瀏覽器裡。所以工具同時提供了備份與還原：</p>
 <div class="table-wrap"><table class="kv"><thead><tr><th>功能</th><th>做法</th></tr></thead><tbody><tr><td>匯出 JSON</td><td>完整保留每一筆資料，適合拿來還原。</td></tr><tr><td>匯出 CSV</td><td>可以用 Excel 開來自己分析。檔案開頭加上 UTF-8 標記，Excel 打開中文才不會變亂碼。</td></tr><tr><td>匯入</td><td>JSON 或 CSV 都可以。重複的紀錄會被略過，格式錯誤的會被忽略，最後告訴你各有幾筆。</td></tr></tbody></table></div>
 <p>讀取時也做了防護：localStorage 被瀏覽器封鎖（例如部分無痕模式）、內容不是合法的 JSON、或某一筆欄位缺漏，都只會略過壞掉的部分，不會讓整個網頁打不開。</p>
-<div class="callout "><span class="callout-title">紀錄是怎麼畫到畫面上的</span><p>歷史紀錄的每一列都是用程式一個節點一個節點建立、以純文字放進畫面，而不是把字串拼成網頁語法。匯入的檔案內容可能來自任何地方，這樣即使檔案裡藏了奇怪的內容，也只會被當成文字顯示。</p></div></section><section class="section-block" id="charts"><h2>IV. 自己畫的長條圖</h2>
+<div class="callout "><span class="callout-title">紀錄是怎麼畫到畫面上的</span><p>歷史紀錄的每一列都是用程式一個節點一個節點建立、以純文字放進畫面，而不是把字串拼成網頁語法。匯入的檔案內容可能來自任何地方，這樣即使檔案裡藏了奇怪的內容，也只會被當成文字顯示。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">讀數存成字串；localStorage 一律包 try/catch</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 資料存在瀏覽器（localStorage）。每一筆是 { value: &#x27;0123&#x27;, time: 毫秒時間 }。</span>
+<span class="cm">// 讀數存成「字串」：存成數字的話 0123 會變成 123，前面的 0 就不見了。</span>
+const KEY = &#x27;learn-meter&#x27;;
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch (e) { return []; }                       <span class="cm">// 壞掉或被擋：當作沒有資料</span>
+}
+function save(list) {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+  catch (e) { return false; }
+}
+let records = load();</code></pre></div></div></section><section class="section-block" id="charts"><h2>IV. 自己畫的長條圖</h2>
 <p>圖表沒有用任何圖表套件，而是直接在 Canvas 上畫。資料量很小（最多 12 根柱子），自己畫只需要幾十行，整個工具就能維持「三個檔案、零依賴」。</p>
 <ul>
 <li><strong>手機上要清楚</strong>：依螢幕的像素密度放大畫布，文字和柱子在高解析度手機上不會糊掉。</li>
@@ -75,59 +120,7 @@
 <li><strong>跟著深淺色主題</strong>：顏色直接讀頁面的 CSS 變數，切換深色模式時圖表也會跟著換色。</li>
 <li><strong>只顯示最近 12 天、12 個月</strong>：更早的資料仍然保存著，只是不畫出來。</li>
 </ul>
-<p>每一筆和上一筆的差值也會顯示在歷史紀錄裡，例如「+5 度」；如果讀數比上一筆還少，會改成黃色的「讀數變少？」，提醒你可能打錯了。</p></section></div><div class="tab-content" id="learn" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#learn-start">開始之前</a></li><li><a href="#learn-1">步驟 1：資料存在瀏覽器</a></li><li><a href="#learn-2">步驟 2：算用電：小心電表繞一圈</a></li><li><a href="#learn-3">步驟 3：跨好幾天的用電，平均分配</a></li><li><a href="#learn-4">步驟 4：用 canvas 畫長條圖</a></li><li><a href="#learn-5">步驟 5：輸入框：打滿 4 位自動存</a></li><li><a href="#learn-full">完整範例（整個檔案）</a></li><li><a href="#learn-more">動手改改看</a></li></ol></div><section class="section-block" id="learn-start"><h2>開始之前</h2><p>這一頁帶你寫一個簡化版的電費紀錄：打滿 4 位數自動存、算出每筆用了幾度、跨天平均分配，再用 canvas 自己畫長條圖。沒有用任何套件。</p><div class="callout "><span class="callout-title">開始之前：你只需要兩樣東西</span>
-<ol class="steps">
-<li><strong>一個文字編輯器</strong>：推薦免費的 <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>。沒有也沒關係，Windows 的「記事本」、Mac 的「文字編輯」（記得切成純文字）都能用。</li>
-<li><strong>一個瀏覽器</strong>：Chrome、Edge、Safari、Firefox 都可以。</li>
-</ol>
-<p>做法都一樣：把下面的「完整範例」整段複製，貼到編輯器，存成 <span class="inline-code">something.html</span>（檔名結尾一定要是 .html），然後用滑鼠點兩下打開，瀏覽器就會跑起來。改了程式就存檔、回瀏覽器按重新整理。</p>
-<p><strong>看不懂哪一行在做什麼？</strong>在瀏覽器按 <span class="inline-code">F12</span>（Mac 是 <span class="inline-code">⌥⌘I</span>）打開「開發者工具」，切到 Console（主控台）分頁。程式出錯時紅字會出現在這裡；你也可以直接在這裡打程式碼，例如輸入範例裡的函式名稱試試看。</p></div><p><a class="btn learn-open" href="learn/electricity.html" target="_blank" rel="noopener">▶ 先打開完整範例玩玩看</a></p></section><section class="section-block" id="learn-1"><h2>步驟 1：資料存在瀏覽器</h2>
-<p>每一筆紀錄是 <span class="inline-code">{ value: '0123', time: 時間 }</span>。讀數存成<strong>字串</strong>：如果存成數字，0123 會變成 123，前面的 0 就不見了，要算的時候再用 <span class="inline-code">Number()</span> 轉成數字。</p>
-<p>時間用 <span class="inline-code">Date.now()</span>，是「從 1970 年到現在過了幾毫秒」的一個大整數，方便相減。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 1：資料存在瀏覽器（localStorage）。每一筆是 { value: &#x27;0123&#x27;, time: 毫秒時間 }。</span>
-<span class="cm">// 讀數存成「字串」：存成數字的話 0123 會變成 123，前面的 0 就不見了。</span>
-const KEY = &#x27;learn-meter&#x27;;
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-  catch (e) { return []; }                       <span class="cm">// 壞掉或被擋：當作沒有資料</span>
-}
-function save(list) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
-  catch (e) { return false; }
-}
-let records = load();</code></pre></div></div></section><section class="section-block" id="learn-2"><h2>步驟 2：算用電：小心電表繞一圈</h2>
-<p>正常情況就是「這次減上次」。但 4 位數的電表到 9999 之後會變回 0000，這時相減是負的。判斷方式：上一筆在 9000 以上、這一筆在 1000 以下，就當成繞了一圈，加 10000。其他「變少」的情況多半是打錯了，回傳 <span class="inline-code">null</span> 讓畫面提醒使用者。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 2：兩次讀數差多少度。4 位數電表到 9999 之後會回到 0000，要當成「繞了一圈」。</span>
-function usage(prev, next) {
-  const a = Number(prev), b = Number(next);
-  if (b &gt;= a) return b - a;
-  if (a &gt;= 9000 &amp;&amp; b &lt; 1000) return b + 10000 - a;   <span class="cm">// 9990 → 0010 = 20 度</span>
-  return null;                                       <span class="cm">// 讀數變少：可能打錯了</span>
-}</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>在 Console 試 <span class="inline-code">usage('9990', '0010')</span>（應該是 20）和 <span class="inline-code">usage('0158', '0058')</span>（應該是 null：比較像把 1 打成 0）。</p></div></section><section class="section-block" id="learn-3"><h2>步驟 3：跨好幾天的用電，平均分配</h2>
-<p>如果週一晚上 10 點記一次、週三早上 8 點才記下一次，中間用的電如果全部算在週一，圖表上週一就會特別高、週二變成 0，看起來很奇怪。</p>
-<p>做法是從上一筆的時間開始，一天一天往後切到「下一個半夜 12 點」：每一段分到的度數 = 總度數 × 這段的時間 ÷ 總時間。最後每天加起來，總和還是原本的度數。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 3：跨好幾天才抄一次，用電量照「經過的時間」平均分到每一天。</span>
-<span class="cm">// 例如週一 22:00 到週三 08:00 共 34 小時：週一分到 2 小時份、週二 24 小時份、週三 8 小時份。</span>
-function dayKey(t) {
-  const d = new Date(t);
-  return d.getFullYear() + &#x27;-&#x27; + String(d.getMonth() + 1).padStart(2, &#x27;0&#x27;) + &#x27;-&#x27; + String(d.getDate()).padStart(2, &#x27;0&#x27;);
-}
-function dailyUsage(list) {
-  const days = {};                                   <span class="cm">// days[&#x27;2026-12-22&#x27;] = 度數</span>
-  for (let i = 1; i &lt; list.length; i++) {
-    const kwh = usage(list[i - 1].value, list[i].value);
-    if (kwh === null) continue;
-    const start = list[i - 1].time, end = list[i].time, total = end - start;
-    let t = start;
-    while (t &lt; end) {
-      const midnight = new Date(t); midnight.setHours(24, 0, 0, 0);   <span class="cm">// 下一個半夜 12 點</span>
-      const stop = Math.min(midnight.getTime(), end);
-      days[dayKey(t)] = (days[dayKey(t)] || 0) + kwh * (stop - t) / total;
-      t = stop;
-    }
-  }
-  return days;
-}</code></pre></div></div></section><section class="section-block" id="learn-4"><h2>步驟 4：用 canvas 畫長條圖</h2>
-<p><span class="inline-code">&lt;canvas&gt;</span> 是網頁上的一塊畫布，用 JavaScript 一筆一筆畫：<span class="inline-code">fillRect</span> 畫長方形、<span class="inline-code">fillText</span> 寫字。</p>
-<p>手機螢幕的像素很密（一個 CSS 像素可能是 2～3 個實際像素），如果畫布照 CSS 大小建立，畫出來會糊糊的。所以先乘上 <span class="inline-code">devicePixelRatio</span> 把畫布放大，再用 <span class="inline-code">ctx.scale()</span> 縮回來，之後照 CSS 的大小畫就好。</p>
-<p>每根柱子的高度 = 可用高度 × (這天的度數 ÷ 最大的那天)。最大的那天剛好頂到最上面。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 4：用 canvas 自己畫長條圖。依螢幕的像素密度放大畫布，手機上才不會糊。</span>
+<p>每一筆和上一筆的差值也會顯示在歷史紀錄裡，例如「+5 度」；如果讀數比上一筆還少，會改成黃色的「讀數變少？」，提醒你可能打錯了。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">用 canvas 畫長條圖：先依像素密度放大畫布</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 用 canvas 自己畫長條圖。依螢幕的像素密度放大畫布，手機上才不會糊。</span>
 function drawChart() {
   const canvas = document.getElementById(&#x27;chart&#x27;);
   const dpr = window.devicePixelRatio || 1;
@@ -149,94 +142,14 @@ function drawChart() {
     ctx.fillText(kwh.toFixed(1), i * barW + barW / 2, h - 24 - barH);
     ctx.fillText(day.slice(5), i * barW + barW / 2, h - 6);
   });
-}</code></pre></div></div></section><section class="section-block" id="learn-5"><h2>步驟 5：輸入框：打滿 4 位自動存</h2>
-<p>監聽 <span class="inline-code">input</span> 事件（每打一個字就會觸發）：先把不是數字的字元濾掉、最多留 4 位；滿 4 位就存檔、顯示「比前一筆多用了幾度」、清空輸入框。<span class="inline-code">inputmode="numeric"</span> 讓手機直接跳出數字鍵盤。</p>
-<p>一樣是「存成功才更新畫面」：先組出新的清單、存進去，成功了才換掉 <span class="inline-code">records</span>。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title"></span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 步驟 5：輸入框。只收數字，打滿 4 位就自動存，存好告訴使用者「比上一筆多幾度」。</span>
-const $ = id =&gt; document.getElementById(id);
-function render() {
-  $(&#x27;list&#x27;).textContent = &#x27;&#x27;;
-  records.forEach((r, i) =&gt; {
-    const kwh = i ? usage(records[i - 1].value, r.value) : 0;
-    const li = document.createElement(&#x27;li&#x27;);
-    li.textContent = new Date(r.time).toLocaleString() + &#x27;  &#x27; + r.value +
-      (i ? (kwh === null ? &#x27;  讀數變少？&#x27; : &#x27;  +&#x27; + kwh + &#x27; 度&#x27;) : &#x27;&#x27;);
-    $(&#x27;list&#x27;).prepend(li);                            // 最新的放最上面
-  });
-  drawChart();
-}
-$(&#x27;reading&#x27;).addEventListener(&#x27;input&#x27;, e =&gt; {
-  const value = e.target.value.replace(/\D/g, &#x27;&#x27;).slice(0, 4);   // 打錯的字直接濾掉
-  e.target.value = value;
-  if (value.length &lt; 4) return;
-  const next = [...records, { value, time: Date.now() }];
-  if (!save(next)) { $(&#x27;msg&#x27;).textContent = &#x27;存不進去，請檢查瀏覽器設定&#x27;; return; }
-  records = next;                                     <span class="cm">// 存成功才更新畫面</span>
-  const prev = records[records.length - 2];
-  const kwh = prev ? usage(prev.value, value) : null;
-  $(&#x27;msg&#x27;).textContent = &#x27;已記錄 &#x27; + value + (kwh === null ? &#x27;&#x27; : &#x27;，比前一筆多用了 &#x27; + kwh + &#x27; 度&#x27;);
-  e.target.value = &#x27;&#x27;;
-  render();
-});
-$(&#x27;demo&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
-  const now = Date.now(), H = 3600e3;
-  records = [[&#x27;9940&#x27;, 150], [&#x27;9952&#x27;, 126], [&#x27;9971&#x27;, 100], [&#x27;9988&#x27;, 75], [&#x27;0004&#x27;, 52], [&#x27;0019&#x27;, 26], [&#x27;0030&#x27;, 0]]
-    .map(([value, h]) =&gt; ({ value, time: now - h * H }));
-  save(records);
-  render();
-});
-window.addEventListener(&#x27;resize&#x27;, drawChart);
-render();</code></pre></div></div><div class="callout good"><span class="callout-title">試試看</span><p>按「放一些示範資料」，裡面有一筆是 9988 → 0004，看看清單上是不是正確顯示「+16 度」，圖表也沒有斷掉。</p></div></section><section class="section-block" id="learn-full"><h2>完整範例（整個檔案）</h2><p>上面每一步拼起來就是這個檔案，總共 142 行。整段複製、存成 .html、點兩下打開就能用；也可以<a href="learn/electricity.html" target="_blank" rel="noopener">直接打開</a>或<a href="learn/electricity.html" download>下載</a>。</p><details class="full-code"><summary>展開完整程式碼</summary><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">electricity.html</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code>&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;zh-TW&quot;&gt;
-&lt;head&gt;
-&lt;meta charset=&quot;UTF-8&quot;&gt;
-&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
-&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
-&lt;title&gt;自己做電費紀錄（教學範例）&lt;/title&gt;
-&lt;style&gt;
-  body { font-family: system-ui, sans-serif; max-width: 460px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
-  input { font-size: 2rem; width: 5em; letter-spacing: 0.3em; text-align: center; }
-  canvas { width: 100%; height: 180px; display: block; margin: 1rem 0; }
-  li { font-family: monospace; }
-  #msg { min-height: 1.6em; color: #15803d; }
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;h1&gt;電費紀錄&lt;/h1&gt;
-&lt;p&gt;輸入電表上的 4 位數字，打滿 4 位就自動存好。&lt;/p&gt;
-&lt;input id=&quot;reading&quot; inputmode=&quot;numeric&quot; maxlength=&quot;4&quot; autocomplete=&quot;off&quot; placeholder=&quot;0000&quot;&gt;
-&lt;p id=&quot;msg&quot;&gt;&lt;/p&gt;
-&lt;canvas id=&quot;chart&quot;&gt;&lt;/canvas&gt;
-&lt;ol id=&quot;list&quot; reversed&gt;&lt;/ol&gt;
-&lt;button id=&quot;demo&quot;&gt;放一些示範資料&lt;/button&gt;
-
-&lt;script&gt;
-<span class="cm">// #region storage</span>
-<span class="cm">// 步驟 1：資料存在瀏覽器（localStorage）。每一筆是 { value: &#x27;0123&#x27;, time: 毫秒時間 }。</span>
-<span class="cm">// 讀數存成「字串」：存成數字的話 0123 會變成 123，前面的 0 就不見了。</span>
-const KEY = &#x27;learn-meter&#x27;;
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-  catch (e) { return []; }                       <span class="cm">// 壞掉或被擋：當作沒有資料</span>
-}
-function save(list) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
-  catch (e) { return false; }
-}
-let records = load();
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region diff</span>
-<span class="cm">// 步驟 2：兩次讀數差多少度。4 位數電表到 9999 之後會回到 0000，要當成「繞了一圈」。</span>
+}</code></pre></div></div></section></div><div class="tab-content" id="cases" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#c-overview">這一頁怎麼讀</a></li><li><a href="#c-feedback">回饋：存了沒有感覺</a></li><li><a href="#c-storage">儲存：畫面和實際不一致</a></li><li><a href="#c-math">計算：電表與時間</a></li><li><a href="#c-import">匯入：被 Excel 改過的檔案</a></li></ol></div><section class="section-block" id="c-overview"><h2>這一頁怎麼讀</h2>
+<p>以下每個問題都是實際使用或測試時遇到的，依照「症狀 → 原因 → 修法 → 驗證」記錄。驗證都是用瀏覽器實際操作，或直接把設計好的測試資料放進 localStorage 再打開網頁確認。</p></section><section class="section-block" id="c-feedback"><h2>回饋：存了沒有感覺</h2><div class="case"><div class="case-head"><span class="case-no">#1</span><h3>打完四個數字，不確定到底有沒有存到</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>打滿 4 位數後輸入框清空了，但畫面沒有任何訊息。要往下捲到歷史紀錄，才能確認剛剛那筆有沒有進去、跟上一筆差多少。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>儲存成功後只重新畫了列表，沒有任何提示；新的那一筆在畫面外面，看不到。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>儲存後在畫面上方跳出提示，寫出這次的讀數和「比前一筆多用了幾度」，同時直接捲到歷史紀錄中那一筆並短暫亮一下（不用盯著輸入畫面等提示消失）；提示固定在畫面上方，捲過去之後還看得到，約三秒後自動消失。匯出、匯入、刪除等其他動作的訊息，也統一改成同一種提示。</p></div></div></div></div><div class="case"><div class="case-head"><span class="case-no">#2</span><h3>打錯一位數，系統照單全收</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>抄表時把 0158 打成 0058，紀錄照樣存進去，要等到月底看到負的用電量才發現。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>讀數只檢查「是不是 4 位數字」，沒有跟前一筆比較。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>儲存時就和前一筆比較：讀數變少時，提示改成黃色的「比前一筆還少，請確認讀數」，停留久一點；歷史紀錄中那一筆也會標示「讀數變少？」，點旁邊的編輯就能修正。</p></div></div></div></div></section><section class="section-block" id="c-storage"><h2>儲存：畫面和實際不一致</h2><div class="case"><div class="case-head"><span class="case-no">#3</span><h3>畫面上有，重新整理後卻不見了</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>在儲存空間不足（或瀏覽器禁止本機儲存）的情況下新增、編輯或匯入，畫面上看起來成功了，重新整理後那些變更卻消失。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>程式先改了記憶體裡的資料、重畫畫面，才去寫入 localStorage；寫入失敗時只跳出錯誤，記憶體裡的資料沒有還原。匯入時更是連寫入結果都沒有檢查。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>所有會改資料的動作（新增、編輯、刪除、清除、匯入）都改成：寫入成功才更新畫面；寫入失敗就把記憶體中的資料還原成修改前的樣子，畫面維持原狀並顯示錯誤。</p></div></div></div></div></section><section class="section-block" id="c-math"><h2>計算：電表與時間</h2><div class="case"><div class="case-head"><span class="case-no">#4</span><h3>電表從 9999 跳到 0000，被當成打錯</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>4 位數的電表轉到 9999 之後會回到 0000。這時新的讀數比上一筆小，工具就標成「讀數變少？」，那段時間的用電也從圖表上消失。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>用電量直接用「這一筆減上一筆」計算，沒有考慮電表會繞一圈。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>把「兩次讀數之間用了幾度」集中成一個計算：如果上一筆在 9000 以上、這一筆在 1000 以下，就當作電表繞了一圈，差值加上 10000。其他讀數變少的情況仍然視為可能打錯，照樣提醒。差值、提示、圖表都用同一個計算，不會出現各算各的。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>9990 → 0010 顯示為「+20 度」並計入圖表；0010 → 0005 仍然標示「讀數變少？」。</p></div></div><div class="case-row"><div class="case-label lesson">心得</div><div><p>門檻刻意設得保守：0158 打成 0058 這種打錯第一位數的情況，差距不到 9000，不會被誤認成繞圈。</p></div></div></div></div><div class="case"><div class="case-head"><span class="case-no">#5</span><h3>隔兩天才抄一次，用電全部算在第一天</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>週一晚上抄了一次，週三早上才抄下一次。「每日用電」圖上，週一有一根很高的柱子，週二完全沒有用電，看起來像週一特別耗電。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>每一段用電量都被算在「前一筆紀錄的日期」那一天，不管這段時間其實跨了幾天。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>把每一段用電量依照經過的時間，平均分到跨過的每一天：從週一 22:00 到週三 08:00 共 34 小時，週一分到 2 小時份、週二 24 小時份、週三 8 小時份。每月統計也用同樣的方式切，跨月的那一段會分到兩個月。因為是平均分配，圖上的數字可能帶一位小數，圖表說明也寫明了是估算。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>10/01 22:00 到 10/03 08:00 用了 20 度，圖表顯示 10/01 1.2 度、10/02 14.1 度、10/03 4.7 度，加起來仍是 20 度。</p></div></div></div></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">#4 的修法：電表繞一圈</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 兩次讀數差多少度。4 位數電表到 9999 之後會回到 0000，要當成「繞了一圈」。</span>
 function usage(prev, next) {
   const a = Number(prev), b = Number(next);
   if (b &gt;= a) return b - a;
   if (a &gt;= 9000 &amp;&amp; b &lt; 1000) return b + 10000 - a;   <span class="cm">// 9990 → 0010 = 20 度</span>
   return null;                                       <span class="cm">// 讀數變少：可能打錯了</span>
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region split</span>
-<span class="cm">// 步驟 3：跨好幾天才抄一次，用電量照「經過的時間」平均分到每一天。</span>
+}</code></pre></div></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">#5 的修法：照經過的時間把用電分到每一天</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 跨好幾天才抄一次，用電量照「經過的時間」平均分到每一天。</span>
 <span class="cm">// 例如週一 22:00 到週三 08:00 共 34 小時：週一分到 2 小時份、週二 24 小時份、週三 8 小時份。</span>
 function dayKey(t) {
   const d = new Date(t);
@@ -257,76 +170,7 @@ function dailyUsage(list) {
     }
   }
   return days;
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region chart</span>
-<span class="cm">// 步驟 4：用 canvas 自己畫長條圖。依螢幕的像素密度放大畫布，手機上才不會糊。</span>
-function drawChart() {
-  const canvas = document.getElementById(&#x27;chart&#x27;);
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = w * dpr; canvas.height = h * dpr;
-  const ctx = canvas.getContext(&#x27;2d&#x27;);
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
-  const entries = Object.entries(dailyUsage(records)).slice(-7);   <span class="cm">// 最近 7 天</span>
-  if (!entries.length) { ctx.fillText(&#x27;至少要兩筆紀錄才畫得出來&#x27;, 10, 20); return; }
-  const max = Math.max(...entries.map(e =&gt; e[1]), 1);
-  const barW = w / entries.length;
-  entries.forEach(([day, kwh], i) =&gt; {
-    const barH = (h - 40) * kwh / max;
-    ctx.fillStyle = &#x27;#60a5fa&#x27;;
-    ctx.fillRect(i * barW + 6, h - 20 - barH, barW - 12, barH);
-    ctx.fillStyle = &#x27;#333&#x27;;
-    ctx.textAlign = &#x27;center&#x27;;
-    ctx.fillText(kwh.toFixed(1), i * barW + barW / 2, h - 24 - barH);
-    ctx.fillText(day.slice(5), i * barW + barW / 2, h - 6);
-  });
-}
-<span class="cm">// #endregion</span>
-
-<span class="cm">// #region input</span>
-<span class="cm">// 步驟 5：輸入框。只收數字，打滿 4 位就自動存，存好告訴使用者「比上一筆多幾度」。</span>
-const $ = id =&gt; document.getElementById(id);
-function render() {
-  $(&#x27;list&#x27;).textContent = &#x27;&#x27;;
-  records.forEach((r, i) =&gt; {
-    const kwh = i ? usage(records[i - 1].value, r.value) : 0;
-    const li = document.createElement(&#x27;li&#x27;);
-    li.textContent = new Date(r.time).toLocaleString() + &#x27;  &#x27; + r.value +
-      (i ? (kwh === null ? &#x27;  讀數變少？&#x27; : &#x27;  +&#x27; + kwh + &#x27; 度&#x27;) : &#x27;&#x27;);
-    $(&#x27;list&#x27;).prepend(li);                            // 最新的放最上面
-  });
-  drawChart();
-}
-$(&#x27;reading&#x27;).addEventListener(&#x27;input&#x27;, e =&gt; {
-  const value = e.target.value.replace(/\D/g, &#x27;&#x27;).slice(0, 4);   // 打錯的字直接濾掉
-  e.target.value = value;
-  if (value.length &lt; 4) return;
-  const next = [...records, { value, time: Date.now() }];
-  if (!save(next)) { $(&#x27;msg&#x27;).textContent = &#x27;存不進去，請檢查瀏覽器設定&#x27;; return; }
-  records = next;                                     <span class="cm">// 存成功才更新畫面</span>
-  const prev = records[records.length - 2];
-  const kwh = prev ? usage(prev.value, value) : null;
-  $(&#x27;msg&#x27;).textContent = &#x27;已記錄 &#x27; + value + (kwh === null ? &#x27;&#x27; : &#x27;，比前一筆多用了 &#x27; + kwh + &#x27; 度&#x27;);
-  e.target.value = &#x27;&#x27;;
-  render();
-});
-$(&#x27;demo&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
-  const now = Date.now(), H = 3600e3;
-  records = [[&#x27;9940&#x27;, 150], [&#x27;9952&#x27;, 126], [&#x27;9971&#x27;, 100], [&#x27;9988&#x27;, 75], [&#x27;0004&#x27;, 52], [&#x27;0019&#x27;, 26], [&#x27;0030&#x27;, 0]]
-    .map(([value, h]) =&gt; ({ value, time: now - h * H }));
-  save(records);
-  render();
-});
-window.addEventListener(&#x27;resize&#x27;, drawChart);
-render();
-<span class="cm">// #endregion</span>
-&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre></div></div></details></section><section class="section-block" id="learn-more"><h2>動手改改看</h2><p>照著做完之後，試著自己加功能。由簡單到難：</p><ol class="steps"><li>在每一筆旁邊加一個「刪除」按鈕。刪掉之後，前後兩筆會重新相減，想想看圖表會怎麼變。</li><li>加一個「每度幾元」的輸入框，把度數換算成電費。</li><li>把「每天」的圖改成也能切換成「每個月」：把 dayKey() 改成只取年和月就好。</li><li>挑戰：匯出成 CSV 給 Excel 開。檔案開頭加上 <span class="inline-code">'\uFEFF'</span>（UTF-8 的 BOM），Excel 打開中文才不會變亂碼。</li></ol></section></div><div class="tab-content" id="cases" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#c-overview">這一頁怎麼讀</a></li><li><a href="#c-feedback">回饋：存了沒有感覺</a></li><li><a href="#c-storage">儲存：畫面和實際不一致</a></li><li><a href="#c-math">計算：電表與時間</a></li><li><a href="#c-import">匯入：被 Excel 改過的檔案</a></li></ol></div><section class="section-block" id="c-overview"><h2>這一頁怎麼讀</h2>
-<p>以下每個問題都是實際使用或測試時遇到的，依照「症狀 → 原因 → 修法 → 驗證」記錄。驗證都是用瀏覽器實際操作，或直接把設計好的測試資料放進 localStorage 再打開網頁確認。</p></section><section class="section-block" id="c-feedback"><h2>回饋：存了沒有感覺</h2><div class="case"><div class="case-head"><span class="case-no">#1</span><h3>打完四個數字，不確定到底有沒有存到</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>打滿 4 位數後輸入框清空了，但畫面沒有任何訊息。要往下捲到歷史紀錄，才能確認剛剛那筆有沒有進去、跟上一筆差多少。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>儲存成功後只重新畫了列表，沒有任何提示；新的那一筆在畫面外面，看不到。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>儲存後在畫面上方跳出提示，寫出這次的讀數和「比前一筆多用了幾度」，同時直接捲到歷史紀錄中那一筆並短暫亮一下（不用盯著輸入畫面等提示消失）；提示固定在畫面上方，捲過去之後還看得到，約三秒後自動消失。匯出、匯入、刪除等其他動作的訊息，也統一改成同一種提示。</p></div></div></div></div><div class="case"><div class="case-head"><span class="case-no">#2</span><h3>打錯一位數，系統照單全收</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>抄表時把 0158 打成 0058，紀錄照樣存進去，要等到月底看到負的用電量才發現。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>讀數只檢查「是不是 4 位數字」，沒有跟前一筆比較。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>儲存時就和前一筆比較：讀數變少時，提示改成黃色的「比前一筆還少，請確認讀數」，停留久一點；歷史紀錄中那一筆也會標示「讀數變少？」，點旁邊的編輯就能修正。</p></div></div></div></div></section><section class="section-block" id="c-storage"><h2>儲存：畫面和實際不一致</h2><div class="case"><div class="case-head"><span class="case-no">#3</span><h3>畫面上有，重新整理後卻不見了</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>在儲存空間不足（或瀏覽器禁止本機儲存）的情況下新增、編輯或匯入，畫面上看起來成功了，重新整理後那些變更卻消失。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>程式先改了記憶體裡的資料、重畫畫面，才去寫入 localStorage；寫入失敗時只跳出錯誤，記憶體裡的資料沒有還原。匯入時更是連寫入結果都沒有檢查。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>所有會改資料的動作（新增、編輯、刪除、清除、匯入）都改成：寫入成功才更新畫面；寫入失敗就把記憶體中的資料還原成修改前的樣子，畫面維持原狀並顯示錯誤。</p></div></div></div></div></section><section class="section-block" id="c-math"><h2>計算：電表與時間</h2><div class="case"><div class="case-head"><span class="case-no">#4</span><h3>電表從 9999 跳到 0000，被當成打錯</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>4 位數的電表轉到 9999 之後會回到 0000。這時新的讀數比上一筆小，工具就標成「讀數變少？」，那段時間的用電也從圖表上消失。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>用電量直接用「這一筆減上一筆」計算，沒有考慮電表會繞一圈。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>把「兩次讀數之間用了幾度」集中成一個計算：如果上一筆在 9000 以上、這一筆在 1000 以下，就當作電表繞了一圈，差值加上 10000。其他讀數變少的情況仍然視為可能打錯，照樣提醒。差值、提示、圖表都用同一個計算，不會出現各算各的。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>9990 → 0010 顯示為「+20 度」並計入圖表；0010 → 0005 仍然標示「讀數變少？」。</p></div></div><div class="case-row"><div class="case-label lesson">心得</div><div><p>門檻刻意設得保守：0158 打成 0058 這種打錯第一位數的情況，差距不到 9000，不會被誤認成繞圈。</p></div></div></div></div><div class="case"><div class="case-head"><span class="case-no">#5</span><h3>隔兩天才抄一次，用電全部算在第一天</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>週一晚上抄了一次，週三早上才抄下一次。「每日用電」圖上，週一有一根很高的柱子，週二完全沒有用電，看起來像週一特別耗電。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>每一段用電量都被算在「前一筆紀錄的日期」那一天，不管這段時間其實跨了幾天。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>把每一段用電量依照經過的時間，平均分到跨過的每一天：從週一 22:00 到週三 08:00 共 34 小時，週一分到 2 小時份、週二 24 小時份、週三 8 小時份。每月統計也用同樣的方式切，跨月的那一段會分到兩個月。因為是平均分配，圖上的數字可能帶一位小數，圖表說明也寫明了是估算。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>10/01 22:00 到 10/03 08:00 用了 20 度，圖表顯示 10/01 1.2 度、10/02 14.1 度、10/03 4.7 度，加起來仍是 20 度。</p></div></div></div></div></section><section class="section-block" id="c-import"><h2>匯入：被 Excel 改過的檔案</h2><div class="case"><div class="case-head"><span class="case-no">#6</span><h3>CSV 用 Excel 開過再匯入，紀錄順序全亂</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>匯出 CSV、用 Excel 打開看一看、存檔，再匯入回來。新匯入的紀錄排在錯誤的位置，差值和圖表也跟著算錯。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>Excel 會自作主張改格式：日期 2026-09-05 存回去變成 2026/9/5，時間 08:05 可能變成 8:05 或 08:05:00，讀數 0123 變成 123。讀數原本就會補回 4 位，但日期和時間是原封不動存進去的；排序時用的是文字比較，「2026/9/5」和「2026-09-06」根本無法正確比大小。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>匯入時把常見的日期寫法（用 -、/、. 分隔，月日可以是一位數）統一轉成 2026-09-05；時間統一轉成 08:05，秒數去掉。不存在的日期（例如 13 月）或時間（例如 25 點）會被當成格式錯誤略過。已經存在裝置裡的舊資料，讀取時也會用同樣的方式整理一次。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>匯入含「123, 2026/9/5, 8:05」「0130, 2026/9/6, 08:05:00」「2026/13/1」「25:00」四列的檔案：前兩筆變成 0123、2026-09-05 08:05 和 0130、2026-09-06 08:05，排序正確並算出 +7 度；後兩筆被列為格式錯誤。</p></div></div></div></div></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+}</code></pre></div></div></section><section class="section-block" id="c-import"><h2>匯入：被 Excel 改過的檔案</h2><div class="case"><div class="case-head"><span class="case-no">#6</span><h3>CSV 用 Excel 開過再匯入，紀錄順序全亂</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>匯出 CSV、用 Excel 打開看一看、存檔，再匯入回來。新匯入的紀錄排在錯誤的位置，差值和圖表也跟著算錯。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>Excel 會自作主張改格式：日期 2026-09-05 存回去變成 2026/9/5，時間 08:05 可能變成 8:05 或 08:05:00，讀數 0123 變成 123。讀數原本就會補回 4 位，但日期和時間是原封不動存進去的；排序時用的是文字比較，「2026/9/5」和「2026-09-06」根本無法正確比大小。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>匯入時把常見的日期寫法（用 -、/、. 分隔，月日可以是一位數）統一轉成 2026-09-05；時間統一轉成 08:05，秒數去掉。不存在的日期（例如 13 月）或時間（例如 25 點）會被當成格式錯誤略過。已經存在裝置裡的舊資料，讀取時也會用同樣的方式整理一次。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>匯入含「123, 2026/9/5, 8:05」「0130, 2026/9/6, 08:05:00」「2026/13/1」「25:00」四列的檔案：前兩筆變成 0123、2026-09-05 08:05 和 0130、2026-09-06 08:05，排序正確並算出 +7 度；後兩筆被列為格式錯誤。</p></div></div></div></div></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
 <ul>
 <li><strong>資料只在一台裝置上。</strong>換手機、清除瀏覽資料，紀錄就不見了；手機和電腦之間也不會同步。目前只能靠定期匯出備份。</li>
 <li><strong>只支援 4 位數的電表。</strong>如果電表有 5 位數或小數點，輸入框和繞圈的判斷都要改。</li>

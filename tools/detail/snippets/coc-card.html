@@ -25,7 +25,7 @@
 
 <script>
 // #region data
-// 步驟 1：資料長什麼樣子。卡牌清單只有一份，帳號只記「每張卡有幾張」。
+// 資料長什麼樣子。卡牌清單只有一份，帳號只記「每張卡有幾張」。
 const CARDS = ['野蠻人', '弓箭手', '巨人', '哥布林', '炸彈人', '氣球兵'];
 const KEY = 'learn-card-trader';               // localStorage 的名字
 const VERSION = 2;                              // 資料格式的版本：格式改了就加一
@@ -36,7 +36,7 @@ function emptyData() {
 // #endregion
 
 // #region storage
-// 步驟 2：存檔、讀檔。localStorage 可能被瀏覽器擋（無痕模式），也可能存著壞掉的資料，
+// 存檔、讀檔。localStorage 可能被瀏覽器擋（無痕模式），也可能存著壞掉的資料，
 // 所以一律用 try/catch 包起來：出錯就用空資料，網頁照樣能用，不會整個變白畫面。
 function load() {
   try {
@@ -59,7 +59,7 @@ let data = load();
 // #endregion
 
 // #region rules
-// 步驟 3：規則只寫一次。「留 1 張自己用，多的才能換」。
+// 規則只寫一次。「留 1 張自己用，多的才能換」。
 const KEEP = 1;
 const count = (acc, card) => data.accounts[acc][card] || 0;
 const lacks = (acc, card) => count(acc, card) === 0;
@@ -84,7 +84,7 @@ function trade(aCard, bCard) {
 // #endregion
 
 // #region render
-// 步驟 4：畫面。資料一變就整個重畫（資料很小，重畫很快，也不會漏改某個地方）。
+// 畫面。資料一變就整個重畫（資料很小，重畫很快，也不會漏改某個地方）。
 // 文字一律用 textContent，不用 innerHTML：就算資料裡有奇怪的字，也只會被當成文字。
 const $ = id => document.getElementById(id);
 function el(tag, text, cls) {

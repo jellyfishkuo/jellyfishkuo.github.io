@@ -26,7 +26,7 @@
 
 <script>
 // #region config
-// 步驟 3：填入你的 Supabase 網址和 publishable key（Project Settings → API Keys）。
+// 填入你的 Supabase 網址和 publishable key（Project Settings → API Keys）。
 // 這兩個值本來就會出現在網頁上，是公開的；保護資料靠的是資料庫裡的規則，不是藏鑰匙。
 // 留空的話，會改用「存在這台瀏覽器裡的假伺服器」，讓你先玩玩看。
 const SUPABASE_URL = '';        // 例如 'https://abcdefgh.supabase.co'
@@ -35,7 +35,7 @@ const GAME = 'tap5';
 // #endregion
 
 // #region device
-// 步驟 4：不用帳號，怎麼認得「同一個人」？第一次隨機產生一串很長的亂碼存在瀏覽器，之後一直用它。
+// 不用帳號，怎麼認得「同一個人」？第一次隨機產生一串很長的亂碼存在瀏覽器，之後一直用它。
 function deviceId() {
   let id = null;
   try { id = localStorage.getItem('learn-device'); } catch (e) {}
@@ -48,7 +48,7 @@ function deviceId() {
 // #endregion
 
 // #region rpc
-// 步驟 5：呼叫資料庫的函式（Supabase 叫它 RPC）：把參數用 JSON 送到 /rest/v1/rpc/函式名稱。
+// 呼叫資料庫的函式（Supabase 叫它 RPC）：把參數用 JSON 送到 /rest/v1/rpc/函式名稱。
 async function rpc(fn, args) {
   if (!SUPABASE_URL) return fakeServer(fn, args);   // 還沒設定：用假的
   const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
@@ -80,7 +80,7 @@ function fakeServer(fn, args) {
 }
 
 // #region game
-// 步驟 6：遊戲本身（5 秒狂點），以及上傳、顯示排行榜。
+// 遊戲本身（5 秒狂點），以及上傳、顯示排行榜。
 const $ = id => document.getElementById(id);
 let taps = 0, endAt = 0, score = 0;
 $('tap').addEventListener('click', () => {

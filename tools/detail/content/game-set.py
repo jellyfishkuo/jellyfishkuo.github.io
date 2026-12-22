@@ -429,36 +429,19 @@ PAGE = dict(
 )
 
 
-# ── 給初學者：一分鐘看懂＋自己做做看 ──
+# ── 給初學者：一分鐘看懂 ──
 PAGE['tabs'][0][2].insert(0, ('quick', '一分鐘看懂', callout('good', '一分鐘看懂', '''
 <ul>
 <li><strong>SET 怎麼玩？</strong>每張牌有 4 個特徵：數量、顏色、形狀、紋路。找 3 張牌，每個特徵都要「三張全一樣」或「三張全不一樣」。</li>
 <li><strong>電腦怎麼存一張牌？</strong>4 個數字就夠了，每個是 0、1、2。例如 [2, 0, 1, 0] 是「3 個、紅色、菱形、實心」。81 張牌就是 4 層迴圈跑出來的。</li>
 <li><strong>怎麼判斷是不是 SET？</strong>把三張牌同一個特徵的值放進一個會自動去重複的「集合」：剩 1 種或 3 種都可以，剩 2 種就不行。</li>
-<li><strong>多人連線怎麼做到的？</strong>「📡 連線入門」分頁用白話解釋了手機之間怎麼互相傳訊息。想自己寫一個單人版，看「🛠️ 自己做做看」。</li>
+<li><strong>多人連線怎麼做到的？</strong>「📡 連線入門」分頁用白話解釋了手機之間怎麼互相傳訊息。牌組、判斷 SET、畫牌的程式碼就附在下面各段。</li>
 </ul>''')))
 
-PAGE['tabs'].insert(1, learn_tab('game-set',
-    '這一頁帶你寫一個單人版的 SET：產生 81 張牌、判斷 SET、找出桌上所有的 SET，以及不用任何圖片、用 SVG 把牌畫出來。大約 130 行。',
-    [
-        ('81 張牌：四層迴圈', '''
-<p>每張牌用 4 個數字表示：<span class="inline-code">[數量, 顏色, 形狀, 紋路]</span>，每個都是 0、1 或 2。四層迴圈各跑 3 次，3 × 3 × 3 × 3 = 81 張，不多不少，也不用自己一張一張寫。</p>''', 'deck', ''),
-        ('判斷 SET，以及「第三張牌」', '''
-<p><span class="inline-code">new Set([a, b, c]).size</span> 會告訴你三個值裡有幾種不同的。1 種（全一樣）和 3 種（全不一樣）都合格，只要有任何一個特徵是 2 種（兩張一樣、一張不一樣）就不是 SET。</p>
-<p>還有一個數學小魔術：全一樣或全不一樣，剛好等於「三個數字加起來是 3 的倍數」（0+0+0、1+1+1、0+1+2 都是）。所以任意兩張牌，能湊成 SET 的第三張是唯一決定的，<span class="inline-code">thirdCard()</span> 就是在算它。</p>''', 'isset',
-         '<p>在 Console 輸入 <span class="inline-code">thirdCard([0,0,0,0], [1,1,1,1])</span>，應該得到 <span class="inline-code">[2,2,2,2]</span>；<span class="inline-code">thirdCard([0,1,2,0], [0,2,2,1])</span> 呢？自己先用紙算算看。</p>'),
-        ('找出桌上所有的 SET', '''
-<p>桌上 12 張牌，三張三張的組合有 220 種，電腦一瞬間就試完了。三層迴圈的 <span class="inline-code">j = i + 1</span>、<span class="inline-code">k = j + 1</span> 是為了不要重複：(1,2,3) 和 (3,2,1) 是同一組，只試一次。</p>''', 'findall', ''),
-        ('用 SVG 畫牌', '''
-<p>SVG 是用文字描述的圖形：<span class="inline-code">&lt;rect&gt;</span> 是長方形（圓角很大就變成膠囊）、<span class="inline-code">&lt;polygon&gt;</span> 是多邊形（菱形就是 4 個頂點）、<span class="inline-code">&lt;path&gt;</span> 是曲線。</p>
-<p>三種紋路：實心就是填滿顏色；空心是 <span class="inline-code">fill="none"</span> 只畫框；條紋用 <span class="inline-code">&lt;pattern&gt;</span> 做一個「一條細線」的小圖案，再拿它當填色，就會一直重複成條紋。<span class="inline-code">patternUnits="userSpaceOnUse"</span> 讓三種形狀的條紋粗細一樣。</p>''', 'draw', ''),
-        ('洗牌、發牌、點選', '''
-<p>點一張牌就把它的位置加進 <span class="inline-code">picked</span>，再點一次就拿掉。選滿 3 張就判斷：是 SET 就從牌堆補 3 張到原本的位置（其他牌不動，玩家不用重新找），不是就清空重選。「提示」按鈕用步驟 3 的函式數一數桌上有幾組，0 組的話就多發 3 張。</p>''', 'play',
-         '<p>打開完整範例，F12 在 Console 輸入 <span class="inline-code">findAll(table)</span>，它會列出每一組 SET 是第幾、第幾、第幾張牌（從 0 開始數），照著點點看。</p>'),
-    ],
-    [
-        '加上分數和計時：每找到一組加一分，牌堆用完時顯示總時間。',
-        '選錯時，告訴玩家是哪個特徵「兩張一樣、一張不一樣」。提示：在 isSet 裡把 size 是 2 的特徵記下來。',
-        '把「找全部 SET」改成用 thirdCard()：每兩張算出需要的第三張，再看它在不在桌上。三層迴圈變成兩層，想想看為什麼會比較快。',
-        '挑戰：做一個電腦對手，每隔幾秒（難度越高越短）就找一組 SET 拿走。',
-    ]))
+# 各段落後面附的程式碼（來源：tools/detail/snippets/game-set.html，單人簡化版、實際跑過）
+PAGE['code'] = {
+    'deck': [('deck', '81 張牌：四層迴圈'), ('isset', '判斷 SET（用 Set 數有幾種值），以及兩張決定第三張')],
+    'search': [('findall', '全解搜尋：三張三張全部試一遍')],
+    'render': [('draw', '用 SVG 畫一張牌：形狀、三種紋路（條紋用 pattern）')],
+    'compact': [('play', '發牌、點選、拿走三張後補回原位')],
+}

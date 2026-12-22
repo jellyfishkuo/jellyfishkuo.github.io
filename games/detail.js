@@ -80,7 +80,7 @@
     window.addEventListener('hashchange', () => goToHash(location.hash, false));
 })();
 
-// 教學分頁的「複製」按鈕：複製程式碼框裡的文字
+// 程式碼框的「複製」按鈕：複製程式碼框裡的文字
 (function () {
     document.addEventListener('click', e => {
         const btn = e.target.closest('.copy-btn');

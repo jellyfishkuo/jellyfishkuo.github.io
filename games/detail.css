@@ -1075,17 +1075,14 @@ kbd {
     color: var(--text);
 }
 
-/* ── 教學分頁「🛠️ 自己做做看」：程式碼框不折行、在框內左右捲動，右上角有「複製」 ── */
+/* ── 程式碼節錄：程式碼框不折行、在框內左右捲動，右上角有「複製」 ── */
 .code-window.learn { margin: 1.4rem 0; min-width: 0; }
 .code-window.learn .code-body { overflow-x: auto; padding: 1rem 1.1rem; font-size: 0.8rem; }
 .code-window.learn .code-body pre { white-space: pre; word-break: normal; overflow-wrap: normal; }
 .code-window.learn .code-title { margin-left: 0.4rem; flex: 1; min-width: 0; }
 .copy-btn { margin-left: auto; flex-shrink: 0; font: 700 0.72rem 'Space Mono', monospace; padding: 4px 10px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--muted); }
 .copy-btn:hover { color: var(--text); border-color: var(--accent2); }
-details.full-code > summary { cursor: pointer; font-weight: 700; color: var(--accent2); padding: 0.6rem 0; }
-.learn-open { display: inline-block; margin-top: 0.4rem; }
 /* 內文連結：跟著主題色（不然深色底上是看不清楚的預設藍） */
 .section-block a:not(.btn):not(.other-link) { color: var(--accent2); text-underline-offset: 3px; }
 /* 框框裡的字不要左右對齊：夾著程式碼時字距會被拉得很開 */
 .callout p, .callout li, .steps li { text-align: left; }
-#learn p { text-align: left; }
