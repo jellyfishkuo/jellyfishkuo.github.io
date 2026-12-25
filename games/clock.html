@@ -631,7 +631,7 @@
             else if (lv) { const { s, best } = makePuzzle(lv); G = { lv, start: s, best }; }
             else { const { s, text } = makeScramble(); G = { lv: 0, start: s, text }; if (isSolved(s)) return plNew(lv); }
         }
-        Object.assign(G, { log: [], undo: [], t0: 0, t: 0, over: false, hint: same ? G.hint : 0, hintAt: '' });
+        G = { ...G }; Object.assign(G, { show: false, log: [], undo: [], t0: 0, t: 0, over: false, hint: same ? G.hint : 0, hintAt: '' });
         if (!G.day) store.lv = G.lv; save();
         if (window.jfkResultHide) jfkResultHide();
         document.querySelectorAll('#pl-levels button').forEach(b => b.classList.toggle('on', G.day ? b.dataset.lv === 'day' : +b.dataset.lv === G.lv)); dayBtn();
@@ -639,9 +639,13 @@
         $('pl-scrw').hidden = !!G.lv; if (!G.lv) $('pl-scr').textContent = G.text;
         CP.marks = null; CP.set(G.start, 0); plMsg(G.day ? `今天這題，每個人拿到的都一樣。最少 ${G.lv} 步，先翻面看看哪些亂了。` : G.lv ? `最少 ${G.lv} 步就能讓 18 個全部回到 12 點。先翻面看看哪些亂了。` : '兩面都亂了。照教學的三關來解，一開始動就計時。'); plInfo();
     }
+    // 說明固定用最長的那句留高度，看提示時下面的按鈕不會動
+    new ResizeObserver(() => reserve($('pl-msg'), ['照這樣走，還剩 4 步。翻到正面，讓左上、右上、左下凸起，其他按下去。要轉幾格再按一次提示。', '四個角落：最後：全部轉到 12 點。翻到正面，讓左上、右上、左下凸起，其他按下去。要轉幾格再按一次提示。',
+        '第 1／4 步：正面左上、右上、左下凸起、逆時針轉 5 格', '今天這題，每個人拿到的都一樣。最少 4 步，先翻面看看哪些亂了。', '解開了，用了 12 步。其實 4 步就夠，按「看走法」看電腦走一次。', '已經繞得比較遠了，也可以按「重來」。翻到正面，讓左上、右上、左下凸起，其他按下去。要轉幾格再按一次提示。',
+        '18 個小鐘全部 12 點！1000.0 秒、100 步（有看提示，不列入最佳）。'])).observe($('pl-msg'));
     function plInfo() {
         $('pl-n').textContent = G.log.length; $('pl-t').textContent = secs(G.t0 && !G.over ? Date.now() - G.t0 : G.t);
-        $('pl-undo').disabled = !G.undo.length || G.over; $('pl-hint').disabled = G.over; $('pl-next').classList.toggle('primary', G.over);
+        $('pl-undo').disabled = !G.undo.length || G.over; $('pl-hint').disabled = G.over && !G.lv; $('pl-hint').textContent = G.over && G.lv ? '看走法' : '提示'; $('pl-next').classList.toggle('primary', G.over);
     }
     // 步數：針沒變、轉的又是同一組，就算同一步
     function plBefore(g) {
@@ -666,7 +670,7 @@
             if (store.solved % 5 === 0 && window.jfkReward) jfkReward('clock', 1, { key: 'clock-pz-' + store.solved });
             const first = G.day && !store.days.includes(G.day);
             if (first) { store.days = [...store.days, G.day].slice(-800); save(); dayBtn(); if (window.jfkReward) jfkReward('clock', 1, { key: 'clock-day-' + G.day }); }
-            plMsg(n > G.lv ? `解開了，用了 ${n} 步。最少 ${G.lv} 步可以這樣：${G.best.map(say).join('；')}。` : G.hint ? `解開了！${n} 步，有看提示。` : `解開了，而且是最少的 ${n} 步！🎉`, 'good');
+            plMsg(n > G.lv ? `解開了，用了 ${n} 步。其實 ${G.lv} 步就夠，按「看走法」看電腦走一次。` : G.hint ? `解開了！${n} 步，有看提示。` : `解開了，而且是最少的 ${n} 步！🎉`, 'good');
             if (window.jfkPetCheer) jfkPetCheer(first ? `今天的解開了！連續 ${dayStreak()} 天` : min ? '最少步數！你好厲害' : '解開了！');
         } else {
             const F = store.full, rec = !G.hint && (!F.best || G.t < F.best); F.n = (F.n || 0) + 1; if (!G.hint) { if (rec) F.best = G.t; F.steps = Math.min(F.steps || 99, n); } save();
@@ -682,8 +686,14 @@
         if (G.lv) { const b = minSolve(CP.s, 4); if (b && b.length) return { st: b.find(m => m.side === CP.side) || b[0], why: `照這樣走，還剩 ${b.length} 步。` }; }
         const st = planClock(CP.s).find(x => x.k); return { st, why: G.lv ? '已經繞得比較遠了，也可以按「重來」。' : `${PARTS[st.part]}：${stepTitle(st)}。`, to: st.to };
     }
+    // 解完後「看走法」：從題目開始，把最少步走一次給你看
+    async function plShow() {
+        const g = G, best = G.best; if (CP.busy() || G.show) return; g.show = true; CP.setMarks(null); CP.set(g.start, 0);
+        for (let i = 0; i < best.length; i++) { await new Promise(r => setTimeout(r, 500)); if (G !== g || !g.over) return; plMsg(`第 ${i + 1}／${best.length} 步：${say(best[i])}`); await CP.perform(best[i]); }
+        if (G === g && g.over) { g.show = false; plMsg(`走完了，一共 ${best.length} 步。想自己走一次就按「重來」。`, 'good'); }
+    }
     function plHint() {
-        if (G.over || CP.busy()) return; const { st, why, to } = hintStep(), id = [st.side, st.up, st.k, CP.s.f, CP.s.b].join('|'), again = G.hintAt === id;
+        if (G.over) { if (G.lv) plShow(); return; } if (CP.busy()) return; const { st, why, to } = hintStep(), id = [st.side, st.up, st.k, CP.s.f, CP.s.b].join('|'), again = G.hintAt === id;
         G.hint++; G.hintAt = id; G.hs = { st, to };
         plMsg(`${why}${CP.side !== st.side ? `翻到${SIDE[st.side]}，` : ''}讓${st.up === 15 ? '四根針都' : pinList(st.up)}凸起${again ? `，${turnTxt(st.k)}` : '，其他按下去。要轉幾格再按一次提示'}。`); plMarks();
     }

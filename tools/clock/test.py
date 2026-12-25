@@ -98,8 +98,10 @@ async def one(b, w, h, theme):
     # 繞遠路也算解開，會列出最少步
     await pg.click('#pl-next'); p0 = await pos(P)
     await pg.evaluate("(async () => { const x = { side: 0, up: 9 }; await CP.perform(x, 1); for (const m of G.best) await CP.perform(m); await CP.perform(x, -1); })()")
-    if not await pg.evaluate('G.over') or '最少 4 步可以這樣' not in await pg.text_content('#pl-msg'): bad('繞遠路解開沒有列出最少步 ' + await pg.text_content('#pl-msg'))
-    if (await pos(P))[:4] != p0[:4]: bad('解完的說明把魔錶推走了')
+    if not await pg.evaluate('G.over') or '其實 4 步就夠' not in await pg.text_content('#pl-msg'): bad('繞遠路解開沒有列出最少步 ' + await pg.text_content('#pl-msg'))
+    if await pos(P) != p0: bad('解完的說明讓版面移動')
+    await pg.click('#pl-hint'); await pg.wait_for_function("document.getElementById('pl-msg').textContent.startsWith('走完了')")
+    if not await pg.evaluate('isSolved(CP.s) && G.over') or await pos(P) != p0: bad('看走法沒有走完，或版面移動')
     # 完整打亂：照記號重做一次要跟題目一樣，解完有結算卡、果汁、禮物
     await pg.click('[data-lv="0"]')
     same = await pg.evaluate("""(() => { const s = newClock(); let sd = 0; for (const t of $('pl-scr').textContent.split(' ')) { if (t === 'y2') { sd = 1; continue; } const m = t.match(/^([A-Z]+)(\\d+)([+-])$/); applyStep(s, { side: sd, up: WCA.find(w => w[0] === m[1])[1] }, m[2] * (m[3] === '-' ? -1 : 1)); } return sameDials(s, G.start); })()""")
