@@ -74,7 +74,6 @@
         .intro { font-size: 0.9rem; margin-bottom: 0.7rem; padding: 0.8rem 0.9rem; }
         .intro p:last-child { margin-bottom: 0; }
         [hidden] { display: none !important; }
-        .cx-scr { min-height: 6.4em; font-family: 'Space Mono', monospace; font-size: 0.85rem; }
         .steps-list { padding-left: 1.2rem; font-size: 0.92rem; }
         .steps-list li { margin-bottom: 0.3rem; }
         .seg.kind-sexy .toks { border-color: var(--lt-a78bfa, #a78bfa); }
@@ -241,10 +240,24 @@
         .pt-msg { min-height: 5em; font-size: 0.92rem; font-weight: 700; margin-top: 0.7rem; }
         .pt-msg.bad { color: var(--bad); }
 
+        /* ── 打亂公式＋打亂完長怎樣 ── */
+        .scv { margin-bottom: 0.7rem; }
+        .scv .toks { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.2rem; }
+        .scv .toks button { font: 700 1rem 'Space Mono', monospace; color: var(--text); background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.15rem 0; min-height: 30px; min-width: 0; cursor: pointer; }
+        .scv .toks button:hover { border-color: var(--border); }
+        .scv .toks button.after { color: var(--muted); opacity: 0.55; }
+        .scv .toks button.at { background: var(--accent); color: var(--lt-ffffff, #fff); }
+        .scv .cap { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; min-height: 2.2rem; font-size: 0.85rem; color: var(--muted); }
+        .scv .cap .btn { margin: 0; white-space: nowrap; }
+        .scv .look { display: grid; grid-template-columns: 2fr 3fr; gap: 0.5rem; align-items: center; }
+        .scv .look.one { grid-template-columns: 1fr; max-width: 340px; }
+        .scv canvas { width: 100%; display: block; min-width: 0; }
+        .scv .c3 { aspect-ratio: 1; touch-action: pan-y; cursor: grab; }
+        .scv .net { aspect-ratio: 4 / 3; }
+
         /* ── 計時 ── */
-        .tm-scr { font: 700 1.05rem 'Space Mono', monospace; min-height: 5.2em; margin-bottom: 0.4rem; }
         .tm-pad {
-            display: grid; place-content: center; text-align: center; min-height: 230px; border: 2px dashed var(--border); border-radius: 14px; background: var(--panel-2);
+            display: grid; place-content: center; text-align: center; min-height: 200px; border: 2px dashed var(--border); border-radius: 14px; background: var(--panel-2);
             cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; margin-bottom: 0.6rem;
         }
         .tm-pad .t { font: 700 clamp(2.6rem, 15vw, 4.2rem) 'Space Mono', monospace; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -287,10 +300,11 @@
         @media (max-width: 420px) {
             .tab { font-size: 0.8rem; padding: 0.5rem 0.1rem; }
             .grid { grid-template-columns: repeat(3, 1fr); }
+            .sv-title { min-height: 3.4rem; }      /* 標題長的時候會排兩行 */
         }
         @media (max-width: 350px) {
             .tab { font-size: 0.74rem; }
-            .sv-title { min-height: 3.4rem; } #rc-result { min-height: 3.3em; }
+            #rc-result { min-height: 3.3em; }
             .ctrl { gap: 0.25rem; } .ctrl button.btn { font-size: 0.82rem; padding-left: 0.35rem; padding-right: 0.35rem; }
         }
         [data-theme="light"] .stage .now { color: #fff; }
@@ -417,7 +431,7 @@
                     <button class="btn" id="cx-undo">退一步</button>
                     <button class="btn" id="cx-reset">回到題目</button>
                 </div>
-                <p class="muted cx-scr" id="cx-scr">&nbsp;</p>
+                <div id="cx-scr" style="margin-top:0.6rem" data-keep-color></div>
                 <div class="hintbox" id="cx-hint">&nbsp;</div>
                 <p class="muted">方塊上只有 4 個白色邊塊和中心有顏色。先從 2、3 步的題目開始，看一眼就知道怎麼轉了再往上加；任何打亂最多 8 步都拼得完。</p>
                 <h3 style="margin-top:0.8rem">方法一：小花（最簡單）</h3>
@@ -512,12 +526,13 @@
             </div>
             <div class="card">
                 <div id="sv-scr-box">
-                    <textarea class="sv-scr" id="sv-in" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="打亂公式"></textarea>
-                    <div class="row">
+                    <div class="row" style="margin-bottom:0.5rem">
                         <button class="btn primary" id="sv-new">隨機打亂</button>
-                        <button class="btn" id="sv-use">用上面這串</button>
+                        <button class="btn" id="sv-use">用下面這串</button>
                     </div>
+                    <textarea class="sv-scr" id="sv-in" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="打亂公式"></textarea>
                     <p class="muted" id="sv-msg" style="margin-top:0.4rem;min-height:3.2em"></p>
+                    <div id="sv-look" data-keep-color></div>
                     <label class="muted" style="display:flex;gap:0.4rem;align-items:center;margin-bottom:0.7rem"><input type="checkbox" id="sv-two" checked> OLL、PLL 用兩段式（只要會 16 條公式）</label>
                     <div class="sv-stages" id="sv-stages"></div>
                 </div>
@@ -538,7 +553,7 @@
         <!-- ───────── 計時 ───────── -->
         <section class="pane cards2" id="pane-timer" hidden>
             <div class="card">
-                <p class="tm-scr" id="tm-scr"></p>
+                <div id="tm-scr" data-keep-color></div>
                 <div class="tm-pad" id="tm-pad"><div class="t" id="tm-t">0.00</div><div class="h" id="tm-h"></div></div>
                 <div class="row">
                     <button class="btn" id="tm-new">換一組打亂</button>
@@ -1461,6 +1476,47 @@
     }
     // #endregion
 
+    // #region scramble-view —— 打亂公式＋「轉到這裡長怎樣」：3D（綠前黃上）和六面攤開圖，點公式的任何一轉就看那時候的樣子
+    function drawNet(cv, cs) {
+        const S = 40, g = cv.getContext('2d'); cv.width = S * 12; cv.height = S * 9; g.clearRect(0, 0, cv.width, cv.height);
+        const at = { U: [3, 0], L: [0, 3], F: [3, 3], R: [6, 3], B: [9, 3], D: [3, 6] }, col = {};
+        for (const c of cs) for (const f of 'RLUDFB') if (dot(c.h, DVEC[f]) === 1) col[c.p + '|' + mv(c.m, DVEC[f])] = COLORS[f];
+        for (const f in at) {
+            const [r, u] = FACE_RU[f], n = DVEC[f], [x0, y0] = at[f];
+            g.fillStyle = BODY; g.beginPath(); g.roundRect(x0 * S + 1, y0 * S + 1, S * 3 - 2, S * 3 - 2, 8); g.fill();
+            for (let i = 0; i < 9; i++) {
+                const x = i % 3, y = i / 3 | 0, p = [0, 1, 2].map(k => n[k] + r[k] * (x - 1) + u[k] * (1 - y));
+                g.fillStyle = col[p + '|' + n]; g.beginPath(); g.roundRect((x0 + x) * S + 4, (y0 + y) * S + 4, S - 8, S - 8, 5); g.fill();
+            }
+            g.fillStyle = f === 'U' || f === 'D' ? '#15151b' : '#fff'; g.font = '700 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText({ U: '上', D: '底', F: '前', B: '後', R: '右', L: '左' }[f], (x0 + 1.5) * S, (y0 + 1.5) * S + 1);
+        }
+    }
+    function makeScrambleView(root, opt = {}) {
+        root.className = 'scv';
+        root.innerHTML = `${opt.netOnly ? '' : '<div class="toks"></div>'}<div class="cap">${opt.netOnly ? '<span></span>' : '<button class="btn mini" type="button" aria-label="退一轉">◀</button><span></span><button class="btn mini" type="button" aria-label="下一轉">▶</button>'}</div>
+            <div class="look${opt.netOnly ? ' one' : ''}">${opt.netOnly ? '' : '<canvas class="c3" data-keep-color aria-label="打亂後的方塊"></canvas>'}<canvas class="net" data-keep-color role="img" aria-label="六面攤開圖"></canvas></div>`;
+        const $ = q => root.querySelector(q), v3 = opt.netOnly ? null : new CubeView($('.c3'));
+        const V = { toks: [], at: 0 };
+        V.show = k => {
+            V.at = k; const cs = newCube(); if (k) applyAlg(cs, V.toks.slice(0, k).join(' '));
+            [...$('.toks').children].forEach((b, i) => { b.classList.toggle('at', i === k - 1); b.classList.toggle('after', i >= k); });
+            const end = k === V.toks.length, [pv, nx] = root.querySelectorAll('.cap .btn');
+            $('.cap span').textContent = end ? '打亂完長這樣（綠前黃上）' : k ? `第 ${k} / ${V.toks.length} 轉 ${V.toks[k - 1]} 之後` : '開始打亂前（綠前黃上）';
+            pv.disabled = !k; nx.disabled = end;
+            v3.set(cs); drawNet($('.net'), cs);
+        };
+        V.load = alg => {
+            V.toks = alg.split(' '); const box = $('.toks'); box.textContent = '';
+            V.toks.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = `看轉到第 ${i + 1} 轉的樣子`; b.addEventListener('click', () => V.show(i + 1)); box.appendChild(b); });
+            V.show(V.toks.length);
+        };
+        V.cube = (cs, text) => { $('.cap span').textContent = text; drawNet($('.net'), cs); };      // 只有攤開圖的版本
+        if (!opt.netOnly) root.querySelectorAll('.cap .btn').forEach((b, i) => b.addEventListener('click', () => V.show(Math.min(V.toks.length, Math.max(0, V.at + (i ? 1 : -1))))));
+        return V;
+    }
+    // #endregion
+
     // #region learn —— 入門
     const L = makePlayer(document.getElementById('v-learn'));
     const solvedF2L = newCube();
@@ -1788,6 +1844,7 @@
     cxSel.value = store.cxlv;
     cxSel.addEventListener('change', () => { store.cxlv = +cxSel.value; save(); crossNew(); });
     let CQ = null;
+    const CXV = makeScrambleView(document.getElementById('cx-scr'));
     function crossNew() {
         const cube = newCube(), lv = store.cxlv, moves = randScramble(lv ? 14 : 20).split(' ');
         applyAlg(cube, moves.join(' '));
@@ -1798,7 +1855,7 @@
         CQ = { cube, sol, moves: [], done: false, shown: false };
         CX.label = ''; CX.load(cube, '');
         document.getElementById('cx-hint').classList.remove('show');
-        document.getElementById('cx-scr').textContent = '打亂：' + moves.join(' ') + '（用真的方塊：從拼好、綠前黃上開始打亂）';
+        CXV.load(moves.join(' '));
         crossMsg(`這題最少 ${algLen(sol)} 步可以拼好，先看好再動手。`);
     }
     function crossMsg(t, good) { const r = document.getElementById('cx-result'); r.textContent = t; r.classList.toggle('good', !!good); }
@@ -2050,6 +2107,7 @@
         sayOf: P => {
             const st = P.stage;
             const end = P.pos === P.toks.length;
+            if (st.kind === 'scramble' && (end || !P.pos)) return end ? ['打亂完長這樣，跟手上的比比看。', '按「看後面」可以轉過去對。想跟著箭頭一轉一轉打亂，按 ⏮ 回到開頭；一樣了就按「下一關」。'] : [`第 1 / ${P.toks.length} 轉：${explainTok(P.toks[0])}`, '從拼好的方塊開始，綠色朝前、黃色朝上，跟著箭頭轉。'];
             const head = end ? '' : `第 ${P.pos + 1} / ${P.toks.length} 轉：${explainTok(P.toks[P.pos])}`;      // 講「接下來」要轉的，跟箭頭同一轉
             if (!P.pos) return [head, st.desc];
             const last = SVP && st === SVP.stages[SVP.stages.length - 1];
@@ -2065,16 +2123,24 @@
     function svOpen(i, atEnd) {
         svAt = i; const st = SVP.stages[i];
         SV.loadStage(st, atEnd ? st.segs.flat().length : 0);
-        const nm = document.getElementById('sv-name'), sm = document.createElement('small'); nm.textContent = st.title; sm.textContent = `${i + 1} / ${SVP.stages.length} 關`; nm.append(sm);
+        const nm = document.getElementById('sv-name'), sm = document.createElement('small'); nm.textContent = st.title; sm.textContent = `${i + 1}/${SVP.stages.length} 關`; nm.append(sm);
         document.getElementById('sv-go').style.visibility = st.ref ? 'visible' : 'hidden';
         [...document.getElementById('sv-stages').children].forEach((b, j) => { b.classList.toggle('cur', j === i); b.firstChild.textContent = j < i ? '✅' : j === i ? '👉' : '○'; });
     }
-    function svLoad(cube) {      // 傳進來的方塊要是「黃上綠前」
-        svStart = cloneCube(cube);
+    const SVV = makeScrambleView(document.getElementById('sv-look'), { netOnly: true });
+    let svScr = '';
+    function svLoad(cube, scr) {      // 傳進來的方塊要是「黃上綠前」；有打亂公式的話，第一關就是跟著打亂
+        svStart = cloneCube(cube); svScr = scr || '';
+        SVV.cube(cube, scr ? '打亂完長這樣，跟手上的比比看' : '你塗的方塊');
         SVP = solvePlan(cube, document.getElementById('sv-two').checked); svAt = 0;
         const box = document.getElementById('sv-stages'); box.textContent = '';
+        const count = SVP.stages.length;
         const total = SVP.stages.reduce((n, st) => n + st.segs.flat().filter(t => t[0] !== 'y').length, 0);
-        svMsg(SVP.stages.length ? `共 ${SVP.stages.length} 關、${total} 轉。拿好方塊：綠色朝前、黃色朝上，照左邊一步一步轉。`.replace('左邊', innerWidth < 900 ? '上面' : '左邊') : '這顆已經拼好了！');
+        svMsg(count ? `共 ${count} 關、${total} 轉拼完。拿好方塊：綠色朝前、黃色朝上，照${innerWidth < 900 ? '上面' : '左邊'}一步一步轉。` : '這顆已經拼好了！');
+        if (scr && count) {
+            const t = scr.split(' '), segs = []; for (let i = 0; i < t.length; i += 4) segs.push(t.slice(i, i + 4));
+            SVP.stages.unshift({ kind: 'scramble', ref: null, title: '先打亂', desc: '', gray: () => false, base: newCube(), segs, kinds: segs.map(() => 'plain') });
+        }
         SVP.stages.forEach((st, i) => {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'sv-stage';
             const ic = document.createElement('span'), nm = document.createElement('span'), al = document.createElement('span');
@@ -2085,23 +2151,23 @@
             box.appendChild(b);
         });
         if (!SVP.stages.length) { SV.stage = null; SV.load(cube, ''); document.getElementById('sv-name').textContent = '已經拼好了'; document.getElementById('sv-go').style.visibility = 'hidden'; return; }
-        SV.stage = null; svReserve(); svOpen(0);
+        SV.stage = null; svReserve(); svOpen(0, !!scr);        // 打亂那關直接停在「打亂完」，想跟著轉再回開頭
     }
     function svReserve() { if (SVP && SVP.stages.length && SV.root.clientWidth) SV.reserveStages(SVP.stages); }
     let svW = 0;
     new ResizeObserver(() => { const w = SV.root.clientWidth; if (!w || w === svW) return; svW = w; if (!ptOn) svReserve(); }).observe(SV.root);
     function svMsg(t) { document.getElementById('sv-msg').textContent = t; }
-    function svFrom(scr) { const c = newCube(); if (scr) applyAlg(c, scr); document.getElementById('sv-in').value = scr; svLoad(c); }
+    function svFrom(scr) { const c = newCube(); if (scr) applyAlg(c, scr); document.getElementById('sv-in').value = scr; svLoad(c, scr); }
     function svRandom() { svFrom(randScramble(20)); }
     document.getElementById('sv-new').addEventListener('click', svRandom);
     document.getElementById('sv-use').addEventListener('click', () => {
         const raw = document.getElementById('sv-in').value.replace(/[’‘′`]/g, "'").replace(/([RLUDFB])/g, ' $1').trim().split(/\s+/).filter(Boolean).map(t => t.replace("2'", '2'));
         const bad = raw.find(t => !/^[RLUDFB]('|2)?$/.test(t));
         if (bad) { svMsg(`看不懂「${bad.slice(0, 12)}」。只能用 R L U D F B，後面加 ' 或 2。`); return; }
-        if (raw.length > 200) { svMsg('太長了，200 轉以內就好。'); return; }
+        if (raw.length > 40) { svMsg('太長了，40 轉以內就好。'); return; }
         svFrom(raw.join(' '));
     });
-    document.getElementById('sv-two').addEventListener('change', () => svStart && svLoad(svStart));
+    document.getElementById('sv-two').addEventListener('change', () => svStart && svLoad(svStart, svScr));
     document.getElementById('sv-go').addEventListener('click', () => { const st = SVP && SVP.stages[svAt]; if (st && st.ref) openCase(st.ref); });
     // 塗色：54 張貼紙，key 跟 CubeView 的 hits 一樣是「位置|面」
     let ptOn = false, ptCol = 'U', ptMap = {};
@@ -2196,6 +2262,7 @@
     if (!Array.isArray(store.times)) store.times = [];
     store.times = store.times.filter(x => x && typeof x.t === 'number');
     const TM = { scr: '', st: 'idle', t0: 0, held: 0, raf: 0, stopAt: 0 };
+    const TMV = makeScrambleView(document.getElementById('tm-scr'));
     const tmEl = id => document.getElementById('tm-' + id);
     const tmOf = x => x.p === -1 ? Infinity : x.t + (x.p === 2 ? 2000 : 0);
     const tmFmt = ms => { if (ms === null || ms === undefined) return '-'; if (ms === Infinity) return 'DNF'; const c = Math.floor(ms / 10), m = Math.floor(c / 6000), r = c % 6000; return (m ? m + ':' + String(Math.floor(r / 100)).padStart(2, '0') : Math.floor(r / 100)) + '.' + String(r % 100).padStart(2, '0'); };
@@ -2203,7 +2270,7 @@
         const v = list.map(tmOf).sort((a, b) => a - b).slice(1, -1);
         return v.some(x => x === Infinity) ? Infinity : v.reduce((a, b) => a + b, 0) / v.length;
     }
-    function tmScramble() { TM.scr = randScramble(20); tmEl('scr').textContent = '打亂：' + TM.scr; }
+    function tmScramble() { TM.scr = randScramble(20); TMV.load(TM.scr); }
     const TM_HINT = '按住不放，變綠色再放開就開始（電腦用空白鍵）';
     function tmState(st) { TM.st = st; tmEl('pad').className = 'tm-pad ' + st; tmEl('h').textContent = st === 'run' ? '拼完點一下（或按任意鍵）停止' : st === 'ready' ? '放開就開始！' : st === 'hold' ? '再按久一點…' : TM_HINT; }
     function tmDown() {

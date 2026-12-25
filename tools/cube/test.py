@@ -69,7 +69,9 @@ async def extra(pg, name, fails):
     pos = "[...document.querySelectorAll('#pane-solve .say, #pane-solve .ctrl, #sv-stages')].map(e => Math.round(e.getBoundingClientRect().top + scrollY))"
     await pg.click('[data-pane="solve"]'); await pg.wait_for_timeout(300); await pg.evaluate('SV.view.speed = 30')
     p0 = None
-    for i in range(140):
+    if '先打亂' not in await pg.text_content('#sv-name') or '打亂完長這樣' not in await pg.text_content('#v-solve .say'): fails.append(name + ' 沒有從打亂完的樣子開始')
+    await pg.click('#v-solve [data-a="first"]')
+    for i in range(160):
         p1 = await pg.evaluate(pos); p0 = p0 or p1
         if p1 != p0: fails.append(f'{name} 帶我拼第 {i} 下區塊移動 {p0} -> {p1}'); break
         if '再打亂' in await pg.text_content('#v-solve [data-a="nextstep"]'): break
@@ -99,8 +101,19 @@ async def extra(pg, name, fails):
             if a1 != a0: fails.append(f'{name} 認情況區塊移動 {a0} -> {a1}'); break
             await pg.click('#rc-next')
     await pg.click('[data-pm="turn"]')
-    # 計時：空白鍵、手指各一次
-    await pg.click('[data-pane="timer"]'); await pg.evaluate('document.activeElement.blur()')
+    # 計時：打亂完的圖要跟公式一致、點中間那一轉看得到當時的樣子、下面不動；空白鍵、手指各一次
+    await pg.click('[data-pane="timer"]'); await pg.wait_for_timeout(200)
+    r = await pg.evaluate('''() => {
+        const y = () => Math.round(document.getElementById('tm-pad').getBoundingClientRect().top + scrollY), hex = d => '#' + [...d].slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+        const want = k => { const c = newCube(); applyAlg(c, TM.scr.split(' ').slice(0, k).join(' ')); return c; };
+        const okNet = k => { const g = document.querySelector('#tm-scr .net').getContext('2d'), c = want(k); let n = 0;
+            for (const [f, x0, y0] of [['U', 3, 0], ['L', 0, 3], ['F', 3, 3], ['R', 6, 3], ['B', 9, 3], ['D', 3, 6]]) for (let i = 0; i < 9; i++) {
+                const q = c.find(x => x.p + '' === ptCell(f, i) + ''), h = 'RLUDFB'.split('').find(s => dot(q.h, DVEC[s]) === 1 && mv(q.m, DVEC[s]) + '' === DVEC[f] + '');
+                if (hex(g.getImageData((x0 + i % 3) * 40 + 8, (y0 + (i / 3 | 0)) * 40 + 8, 1, 1).data) === COLORS[h]) n++; }
+            return n; };
+        const a = [okNet(20), y()]; document.querySelectorAll('#tm-scr .toks button')[6].click(); a.push(okNet(7), y()); document.querySelectorAll('#tm-scr .cap .btn')[1].click(); a.push(okNet(8), y()); return a; }''')
+    if [r[0], r[2], r[4]] != [54, 54, 54] or len({r[1], r[3], r[5]}) != 1: fails.append(f'{name} 打亂圖不對或版面移動 {r}')
+    await pg.evaluate('document.activeElement.blur()')
     await pg.keyboard.down('Space'); await pg.wait_for_timeout(100); await pg.keyboard.up('Space')
     if await pg.evaluate('TM.st') != 'idle': fails.append(name + ' 按太短不該開始')
     await pg.keyboard.down('Space'); await pg.wait_for_timeout(450); await pg.keyboard.up('Space'); await pg.wait_for_timeout(600); await pg.keyboard.press('a')
