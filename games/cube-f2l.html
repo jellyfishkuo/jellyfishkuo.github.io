@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/cube-f2l.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/cube-f2l-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/cube-f2l-180.png">
+    <title>魔術方塊 F2L 教室</title>
+    <meta name="description" content="一步一步學會魔術方塊 F2L（前兩層）：3D 方塊逐步播放、箭頭標出每一轉，41 種情況都拆成「配對 → 放進去」，還有抽考練習。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="魔術方塊 F2L 教室">
+    <meta property="og:description" content="一步一步學會魔術方塊 F2L（前兩層）：3D 方塊逐步播放、箭頭標出每一轉，41 種情況都拆成「配對 → 放進去」，還有抽考練習。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/cube-f2l.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-cube-f2l.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁 -->
+    <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: var(--lt-05050a, #05050a);
+            --panel: var(--lt-0f0f1a, #0f0f1a);
+            --panel-2: var(--lt-151527, #151527);
+            --border: var(--lt-262640, #262640);
+            --text: var(--lt-e6e6f0, #e6e6f0);
+            --muted: var(--lt-8a8aa3, #8a8aa3);
+            --accent: var(--lt-7c3aed, #7c3aed);
+            --accent2: var(--lt-06b6d4, #06b6d4);
+            --good: var(--lt-22c55e, #22c55e);
+            --warn: var(--lt-f59e0b, #f59e0b);
+            --bad: var(--lt-ef4444, #ef4444);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .wrap { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+        .back { display: inline-block; color: var(--muted); font: 0.8rem 'Space Mono', monospace; text-decoration: none; margin-bottom: 1rem; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.6rem, 6vw, 2.5rem); line-height: 1.15; }
+        h1 small { display: block; font-size: 0.45em; color: var(--muted); font-weight: 400; margin-top: 0.35rem; font-family: inherit; }
+        h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+        h3 { font-size: 1rem; margin: 0.2rem 0 0.4rem; }
+        p { margin-bottom: 0.6rem; }
+        b { color: var(--lt-ffffff, #fff); }
+        kbd, .mv {
+            font: 700 0.92em 'Space Mono', monospace;
+            background: var(--lt-1c1c33, #1c1c33); border: 1px solid var(--lt-34345a, #34345a); border-radius: 5px; padding: 0 0.3em; white-space: nowrap;
+        }
+
+        .tabs { display: flex; gap: 0.4rem; margin: 1.1rem 0 1rem; }
+        .tab {
+            flex: 1; max-width: 220px; padding: 0.6rem 0.4rem; border: 1px solid var(--border); background: var(--panel);
+            color: var(--muted); border-radius: 10px; font-size: 0.95rem; cursor: pointer; white-space: nowrap;
+        }
+        .tab.active { border-color: var(--accent); color: var(--text); background: var(--lt-7c3aed-15, rgba(124, 58, 237, 0.15)); }
+        .pane[hidden] { display: none; }
+
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 1rem; }
+        .card + .card { margin-top: 1rem; }
+        .muted { color: var(--muted); font-size: 0.9rem; }
+
+        button.btn {
+            background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+            padding: 0.45rem 0.75rem; font-size: 0.92rem; cursor: pointer; min-height: 38px;
+        }
+        button.btn:hover:not(:disabled) { border-color: var(--accent2); }
+        button.btn:disabled { opacity: 0.4; cursor: default; }
+        button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--lt-ffffff, #fff); }
+        button.btn.good { border-color: var(--good); color: var(--good); }
+        button.btn.on { border-color: var(--accent2); background: var(--lt-06b6d4-14, rgba(6, 182, 212, 0.14)); }
+        select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.5rem; font-size: 0.92rem; min-height: 38px; max-width: 100%; }
+        .row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+
+        /* ── 方塊與播放器 ── */
+        .viewer { display: grid; gap: 0.7rem; }
+        .stage { position: relative; width: 100%; max-width: 380px; margin: 0 auto; aspect-ratio: 1; }
+        .stage canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+        .stage .now {
+            position: absolute; left: 0; top: 0; font: 700 1.6rem 'Space Mono', monospace; color: var(--lt-ffffff, #fff);
+            background: var(--lt-7c3aed-85, rgba(124, 58, 237, 0.85)); border-radius: 10px; padding: 0 0.5rem; min-width: 2.6rem; text-align: center;
+        }
+        .stage .now:empty { visibility: hidden; }
+        .stage .turn { position: absolute; right: 0; top: 0; }
+        .stage .turn button { min-height: 34px; padding: 0.2rem 0.55rem; font-size: 0.85rem; }
+        .stage .hold { position: absolute; left: 0; bottom: 0; font-size: 0.75rem; color: var(--muted); }
+
+        .alg { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; align-items: flex-start; min-height: 4.4rem; }
+        .seg { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+        .seg .toks { display: flex; gap: 0.2rem; border-bottom: 3px solid var(--border); padding-bottom: 0.15rem; }
+        .seg .lab { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+        .seg.kind-pair .toks { border-color: var(--lt-f59e0b, #f59e0b); }
+        .seg.kind-pair .lab { color: var(--lt-f59e0b, #f59e0b); }
+        .seg.kind-in .toks { border-color: var(--lt-22c55e, #22c55e); }
+        .seg.kind-in .lab { color: var(--lt-22c55e, #22c55e); }
+        .seg.kind-out .toks { border-color: var(--lt-ef4444, #ef4444); }
+        .seg.kind-out .lab { color: var(--lt-ef4444, #ef4444); }
+        .seg.kind-u .toks { border-color: var(--lt-06b6d4, #06b6d4); }
+        .seg.kind-u .lab { color: var(--lt-06b6d4, #06b6d4); }
+        .tok {
+            font: 700 1.05rem 'Space Mono', monospace; padding: 0.05rem 0.3rem; border-radius: 6px; color: var(--muted);
+            cursor: pointer; border: 1px solid transparent; background: none;
+        }
+        .tok.done { color: var(--text); }
+        .tok.cur { background: var(--accent); color: var(--lt-ffffff, #fff); }
+        .say {
+            background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.75rem;
+            min-height: 6.6em; font-size: 0.93rem;
+        }
+        .say .what { color: var(--accent2); font-weight: 700; }
+        .say .res { display: block; margin-top: 0.25rem; }
+        .ctrl { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 0.4rem; }
+        .ctrl button { font-size: 0.95rem; white-space: nowrap; padding-left: 0.6rem; padding-right: 0.6rem; }
+        .opts { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; align-items: center; font-size: 0.88rem; color: var(--muted); }
+        .opts label { display: inline-flex; gap: 0.3rem; align-items: center; cursor: pointer; }
+        .speed button { min-height: 32px; padding: 0.15rem 0.55rem; font-size: 0.85rem; }
+
+        /* ── 先看懂 ── */
+        .learn { display: grid; gap: 1rem; }
+        .learn > * { min-width: 0; }
+        .lessons { display: grid; gap: 0.6rem; }
+        .lesson { border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; background: var(--panel); }
+        .lesson.cur { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2) inset; }
+        .lesson h3 { display: flex; gap: 0.5rem; align-items: baseline; }
+        .lesson h3 .n { font: 700 0.8rem 'Space Mono', monospace; color: var(--accent2); }
+        .lesson ul { padding-left: 1.2rem; margin-bottom: 0.5rem; }
+        .lesson li { margin-bottom: 0.2rem; }
+        .moves-demo { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.3rem 0 0.4rem; }
+        .moves-demo button { font: 700 0.95rem 'Space Mono', monospace; min-width: 3rem; }
+        .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; font-size: 0.82rem; margin: 0.3rem 0 0.5rem; }
+        .legend span::before { content: ''; display: inline-block; width: 0.8em; height: 0.25em; margin-right: 0.3em; vertical-align: middle; background: currentColor; border-radius: 2px; }
+
+        /* ── 41 種情況 ── */
+        .cases-layout { display: grid; gap: 1rem; }
+        .cases-layout > * { min-width: 0; }
+        .filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+        .filter button { min-height: 34px; font-size: 0.85rem; padding: 0.2rem 0.6rem; }
+        .group { margin-bottom: 1rem; }
+        .group h3 { font-size: 0.95rem; }
+        .group .gnote { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.4rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.45rem; }
+        .case {
+            position: relative; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2);
+            padding: 0.2rem 0.2rem 0.3rem; cursor: pointer; text-align: center; color: var(--text); font: inherit;
+        }
+        .case img { width: 100%; aspect-ratio: 1; display: block; }
+        .case .no { position: absolute; left: 0.35rem; top: 0.2rem; font: 700 0.75rem 'Space Mono', monospace; color: var(--muted); }
+        .case .ok { position: absolute; right: 0.35rem; top: 0.15rem; font-size: 0.8rem; visibility: hidden; }
+        .case.learned .ok { visibility: visible; }
+        .case .a { font: 0.68rem 'Space Mono', monospace; color: var(--muted); line-height: 1.3; min-height: 2.6em; display: block; }
+        .case.cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+        .case.hide { display: none; }
+        .case-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
+        .case-head h2 { margin: 0; }
+        .case-desc { font-size: 0.9rem; color: var(--muted); min-height: 3em; margin-bottom: 0.4rem; }
+        .alts { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+        .alts button { font: 0.8rem 'Space Mono', monospace; min-height: 30px; padding: 0.1rem 0.45rem; margin: 0.15rem 0.2rem 0 0; }
+
+        /* ── 練習 ── */
+        .pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
+        .pad button { font: 700 0.95rem 'Space Mono', monospace; padding: 0.4rem 0; }
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+        .stats b { font-size: 1.1rem; }
+        .result { min-height: 1.6em; font-weight: 700; }
+        .result.good { color: var(--good); }
+        .hintbox { visibility: hidden; font: 700 1rem 'Space Mono', monospace; min-height: 1.6em; }
+        .hintbox.show { visibility: visible; }
+
+        @media (min-width: 900px) {
+            .learn { grid-template-columns: 400px 1fr; align-items: start; }
+            .learn .viewer-card { position: sticky; top: 0.8rem; }
+            .cases-layout { grid-template-columns: 420px 1fr; align-items: start; }
+            .cases-layout .viewer-card { position: sticky; top: 0.8rem; }
+            .practice { display: grid; grid-template-columns: 420px 1fr; gap: 1rem; align-items: start; }
+            .practice > .card + .card { margin-top: 0; }
+        }
+        @media (max-width: 899px) { .practice > .card + .card { margin-top: 1rem; } }
+        @media (max-width: 420px) {
+            .tab { font-size: 0.88rem; }
+            .grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+    </style>
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="wrap">
+        <a class="back" href="../index.html#projects">回果汁龍首頁</a>
+        <h1>魔術方塊 F2L 教室<small>F2L＝前兩層。把「角塊＋邊塊」配成一對，再整對放進去</small></h1>
+
+        <div class="tabs" role="tablist">
+            <button class="tab active" data-pane="learn" role="tab">📖 先看懂</button>
+            <button class="tab" data-pane="cases" role="tab">🧩 41 種情況</button>
+            <button class="tab" data-pane="practice" role="tab">🎯 練習</button>
+        </div>
+
+        <!-- ───────── 先看懂 ───────── -->
+        <section class="pane learn" id="pane-learn">
+            <div class="card viewer-card" data-keep-color>
+                <div class="viewer" id="v-learn"></div>
+            </div>
+            <div class="lessons" id="lessons">
+                <div class="lesson" data-lesson="0">
+                    <h3><span class="n">01</span>方塊怎麼拿</h3>
+                    <p><b>白色十字朝下</b>（十字已經拼好），<b>黃色朝上</b>，綠色面對自己、橘色在右手邊。</p>
+                    <p>F2L 要做的事：底下有 4 個「槽」（四個角落），每個槽要放回<b>一個角塊＋一個邊塊</b>。這一頁永遠是在填<b>右前方</b>那個槽；左邊方塊上亮著顏色的兩塊就是這一對，灰色的是暫時不用管的上層。</p>
+                    <p class="muted">要填別的槽？把整顆方塊轉一下（白色仍然朝下），讓那個槽轉到右前方就好。</p>
+                    <button class="btn" data-show="hold">看看右前方的槽</button>
+                </div>
+                <div class="lesson" data-lesson="1">
+                    <h3><span class="n">02</span>轉法記號</h3>
+                    <p>每個字母代表轉哪一面：<b>R</b> 右、<b>U</b> 上、<b>F</b> 前（L 左、D 下、B 後）。</p>
+                    <ul>
+                        <li>只有字母＝<b>順時針</b>轉 90 度（假裝你正對著那一面看）。</li>
+                        <li>加一撇 <span class="mv">R'</span>（唸 R prime）＝<b>逆時針</b>。</li>
+                        <li>加 2 <span class="mv">U2</span>＝轉 180 度（轉兩下）。</li>
+                    </ul>
+                    <p>點下面的按鈕，方塊上的白色箭頭會告訴你往哪轉：</p>
+                    <div class="moves-demo" id="move-demo"></div>
+                    <p class="muted">記法：<span class="mv">R</span> 是右手把右邊那排「往上推」，<span class="mv">U</span> 是右手食指把上層「往左撥」。</p>
+                </div>
+                <div class="lesson" data-lesson="2">
+                    <h3><span class="n">03</span>最重要的一招：抬起來、轉上層、放回去</h3>
+                    <p>F2L 的公式看起來很多，其實幾乎都是這種三步組成的積木：</p>
+                    <ul>
+                        <li><span class="mv">R</span>：把右前方的槽<b>抬到上面</b>。</li>
+                        <li><span class="mv">U</span>：<b>只轉上層</b>，讓東西換位置（底下完全不會動）。</li>
+                        <li><span class="mv">R'</span>：把槽<b>放回原位</b>。</li>
+                    </ul>
+                    <p>因為抬起來的又放回去了，<b>底下拼好的部分會回到原樣</b>，只有上層和右前方的槽被換掉。這就是 F2L 不會弄亂十字的原因。</p>
+                    <button class="btn" data-show="rur">播放 R U R'（注意底下）</button>
+                    <button class="btn" data-show="fuf">也可以從前面：F' U' F</button>
+                </div>
+                <div class="lesson" data-lesson="3">
+                    <h3><span class="n">04</span>F2L 的思路：先配對，再放進去</h3>
+                    <p>每一種情況都在做同一件事：</p>
+                    <ul>
+                        <li><b>① 配對</b>：把角塊和邊塊在上層「黏」成一對（顏色要接得起來）。</li>
+                        <li><b>② 放進去</b>：用一個三步積木把整對塞進槽裡。</li>
+                    </ul>
+                    <p>如果有一塊卡在槽裡，先用一個積木把它<b>拿出來</b>，就變回一般情況。公式下方的彩色底線就是在標這幾段：</p>
+                    <div class="legend"><span style="color:#ef4444">拿出來</span><span style="color:#06b6d4">轉上層調位置</span><span style="color:#f59e0b">配對</span><span style="color:#22c55e">放進去</span><span style="color:#8a8aa3">準備</span></div>
+                    <button class="btn" data-show="pair">看一個完整例子</button>
+                </div>
+                <div class="lesson" data-lesson="4">
+                    <h3><span class="n">05</span>怎麼練才學得會</h3>
+                    <ul>
+                        <li><b>不要背 41 條</b>。先把第 1～4 號（3 步就放進去的）練到不用想。</li>
+                        <li>接著看「白色朝側面」那組：大部分是「轉上層 → 配對 → 放進去」，看懂每段在幹嘛比背字母重要。</li>
+                        <li>每天到 <b>🎯 練習</b> 抽 5～10 題：先自己想、用真的方塊轉，卡住再看提示。</li>
+                        <li>在「41 種情況」把會的標成 ✓，練習時可以只抽還不會的。</li>
+                    </ul>
+                    <button class="btn primary" id="go-cases">去看 41 種情況 →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ───────── 41 種情況 ───────── -->
+        <section class="pane cases-layout" id="pane-cases" hidden>
+            <div class="card viewer-card" data-keep-color>
+                <div class="case-head">
+                    <h2 id="c-title">第 1 種</h2>
+                    <button class="btn" id="c-learned">標成學會 ✓</button>
+                </div>
+                <div class="case-desc" id="c-desc"></div>
+                <div class="viewer" id="v-cases"></div>
+                <div class="alts" id="c-alts"></div>
+            </div>
+            <div>
+                <div class="filter" id="filter">
+                    <button class="btn on" data-f="all">全部</button>
+                    <button class="btn" data-f="todo">還不會</button>
+                    <button class="btn" data-f="done">學會了</button>
+                </div>
+                <div id="groups"></div>
+            </div>
+        </section>
+
+        <!-- ───────── 練習 ───────── -->
+        <section class="pane practice" id="pane-practice" hidden>
+            <div class="card" data-keep-color>
+                <div class="viewer" id="v-practice"></div>
+                <div class="pad" id="pad" style="margin-top:0.6rem"></div>
+                <p class="muted" style="margin-top:0.4rem">電腦可以用鍵盤：R U F L D B，按住 Shift 是逆時針。</p>
+            </div>
+            <div class="card">
+                <h2>抽一題來練</h2>
+                <div class="row" style="margin-bottom:0.6rem">
+                    <label class="muted" for="pool">題目從</label>
+                    <select id="pool"></select>
+                </div>
+                <p class="result" id="p-result">看著方塊，想想右前方的角塊和邊塊要怎麼配對。</p>
+                <div class="row" style="margin:0.4rem 0">
+                    <button class="btn" id="p-hint">提示：第一段</button>
+                    <button class="btn" id="p-show">看答案</button>
+                    <button class="btn" id="p-undo">退一步</button>
+                    <button class="btn" id="p-reset">回到題目</button>
+                </div>
+                <div class="hintbox" id="p-hintbox">&nbsp;</div>
+                <div class="row" style="margin:0.6rem 0">
+                    <button class="btn good" id="p-ok">我會了，下一題</button>
+                    <button class="btn" id="p-next">還不熟，下一題</button>
+                </div>
+                <div class="stats">
+                    <span>今天練了 <b id="s-today">0</b> 題</span>
+                    <span>自己轉好 <b id="s-solved">0</b> 次</span>
+                    <span>學會 <b id="s-learned">0</b> / 41</span>
+                </div>
+                <p class="muted" style="margin-top:0.6rem">題目是第 <span id="p-no">?</span> 種，上層的顏色是亂的（跟真的轉到一半一樣）。可以直接拿真的方塊照著擺，也可以用左邊的按鈕在畫面上轉；轉好會自動告訴你。每練完 5 題送果汁龍 1 瓶蘋果汁。</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+    // #region core —— 魔術方塊的模型（tools/f2l/core.js 同一份，測試用那份）
+    // 座標：x 往右(R)、y 往上(U)、z 往前(F)。每顆小方塊記「原本的位置 h」「現在的位置 p」「轉了多少 m（3×3 整數矩陣）」
+    const FACES = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] };
+    function rotMat(axis, q) {
+        const c = [1, 0, -1, 0][((q % 4) + 4) % 4], s = [0, 1, 0, -1][((q % 4) + 4) % 4];
+        if (axis === 0) return [[1, 0, 0], [0, c, -s], [0, s, c]];
+        if (axis === 1) return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+        return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+    }
+    function mul(a, b) { const r = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) r[i][j] += a[i][k] * b[k][j]; return r; }
+    function mv(a, v) { return [0, 1, 2].map(i => a[i][0] * v[0] + a[i][1] * v[1] + a[i][2] * v[2]); }
+    function newCube() {
+        const cs = [];
+        for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+            if (!x && !y && !z) continue;
+            cs.push({ h: [x, y, z], p: [x, y, z], m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+        }
+        return cs;
+    }
+    function cloneCube(cs) { return cs.map(c => ({ h: c.h, p: c.p.slice(), m: c.m.map(r => r.slice()) })); }
+    function parseMove(tok) {
+        const mm = /^([RLUDFBrludfbMESxyz])(2|'|2'|)$/.exec(tok);
+        if (!mm) return null;
+        const f = mm[1], suf = mm[2];
+        let axis, layers, dir;
+        const up = f.toUpperCase();
+        if (FACES[up] && f === up) { [axis, dir] = FACES[up]; layers = [dir]; dir = -dir; }
+        else if (FACES[up]) { [axis, dir] = FACES[up]; layers = [dir, 0]; dir = -dir; }
+        else if (f === 'M') { axis = 0; layers = [0]; dir = 1; }
+        else if (f === 'E') { axis = 1; layers = [0]; dir = 1; }
+        else if (f === 'S') { axis = 2; layers = [0]; dir = -1; }
+        else { axis = { x: 0, y: 1, z: 2 }[f]; layers = [-1, 0, 1]; dir = -1; }
+        const n = suf === '2' || suf === "2'" ? 2 : 1;
+        const q = suf === "'" ? -dir : dir * n;
+        return { tok, axis, layers, q };
+    }
+    function parseAlg(s) { return s.trim().split(/\s+/).filter(Boolean).map(t => { const m = parseMove(t.replace('’', "'")); if (!m) throw new Error('看不懂的轉法：' + t); return m; }); }
+    function applyMove(cs, m) {
+        const R = rotMat(m.axis, m.q);
+        for (const c of cs) if (m.layers.includes(c.p[m.axis])) { c.p = mv(R, c.p); c.m = mul(R, c.m); }
+        return cs;
+    }
+    function applyAlg(cs, s) { for (const m of parseAlg(s)) applyMove(cs, m); return cs; }
+    function invTok(t) { return t.endsWith("'") ? t.slice(0, -1) : t.endsWith('2') ? t : t + "'"; }
+    function invertAlg(s) { return s.trim().split(/\s+/).filter(Boolean).reverse().map(invTok).join(' '); }
+    function find(cs, h) { return cs.find(c => c.h[0] === h[0] && c.h[1] === h[1] && c.h[2] === h[2]); }
+    function isHome(c) { return c.p.every((v, i) => v === c.h[i]) && c.m.every((r, i) => r.every((v, j) => v === (i === j ? 1 : 0))); }
+    function f2lDone(cs) { return cs.every(c => c.h[1] === 1 || (c.h.filter(v => v).length === 1) || isHome(c)); }
+    // #endregion
+
+    // #region cases —— 41 種情況。公式由 tools/f2l/triggers.js 搜尋「轉上層＋三步積木」組合、選最短的；setup＝公式倒著做
+    const CASE_ALGS = [["R U' R'","R U2 R'","U R U' R'"],["F' U' F","U F' U' F","U' F' U' F"],["F' U F","F' U2 F","U F' U F"],["R U R'","U R U R'","U' R U R'"],["F' U F U' F' U' F","U F' U F U' F' U' F","U' F' U F U' F' U' F"],["F' U F U2 R U R'","U F' U F U2 R U R'","U' F' U F U2 R U R'"],["R U R' U' R U2 R'","R U R' U2 R U' R'","U R U R' U' R U2 R'"],["R U2 R' U' R U2 R'","R U2 R' U2 R U' R'","U R U2 R' U' R U2 R'"],["R U R' U2 F' U' F","R U' R' U F' U' F","F' U F U F' U' F"],["R U2 R' U F' U' F","U R U2 R' U F' U' F","U' R U2 R' U F' U' F"],["R U' R' U R U R'","U R U' R' U R U R'","U' R U' R' U R U R'"],["F' U2 F U' R U R'","U F' U2 F U' R U R'","U' F' U2 F U' R U R'"],["R U R' U R U R'","R U' R' U' R U R'","F' U F U' R U R'"],["F' U2 F U F' U2 F","F' U2 F U2 F' U F","U F' U2 F U F' U2 F"],["F' U' F U F' U2 F","F' U' F U2 F' U F","U F' U' F U F' U2 F"],["R U' R' U2 F' U' F","U R U' R' U2 F' U' F","U' R U' R' U2 F' U' F"],["F' U' F R U R'","R U R' U R U' R'","R U R' U2 R U2 R'"],["R U R' F' U' F","U R U R' F' U' F","U' R U R' F' U' F"],["F' U2 F U' F' U F","F' U2 F U2 F' U2 F","U F' U2 F U' F' U F"],["R U2 R' U' R U R'","U R U2 R' U' R U R'","U' R U2 R' U' R U R'"],["R U2 R' U R U' R'","R U2 R' U2 R U2 R'","U R U2 R' U R U' R'"],["F' U2 F U F' U' F","U F' U2 F U F' U' F","U' F' U2 F U F' U' F"],["F R' F' R U R U R'","R U R' F' U F R U R'","F' U' F R U2 R' F' U' F"],["R' F R F' U' F' U' F","R U R' F' U2 F R U R'","F' U' F R U' R' F' U' F"],["R U' R' U' R U2 R'","R U' R' U2 R U' R'","F' U' F U2 F' U' F"],["R U R' U F' U' F","R U R' U' F' U F","R U R' U2 F' U2 F"],["R U R' U2 R U R'","R U2 R' U R U R'","F' U F U F' U2 F"],["F' U F U R U R'","F' U' F U R U' R'","F' U' F U' R U R'"],["R U' R' F' U2 F","R U2 R' F' U' F","F' U F R U2 R'"],["F R' F' R U' R U R'","R' F R F' U F' U' F","U F R' F' R U' R U R'"],["F' U F U R U' R'","F' U F U2 R U2 R'","F' U' F U R U R'"],["R U R' U' F' U' F","R U' R' U' F' U F","R U' R' U2 F' U2 F"],["F' U2 F R U2 R'","R U' R' U R U' R'","R U' R' U2 R U2 R'"],["R U' R' F' U' F","U R U' R' F' U' F","U' R U' R' F' U' F"],["F' U F R U R'","R U R' U' R U R'","R U2 R' U2 R U R'"],["R U2 R' F' U2 F","R U R' U F' U2 F","R U R' U2 F' U F"],["R U R' U2 R U2 R' U F' U' F","R U2 R' U R U2 R' U F' U' F","F' U F U' R U2 R' U' R U2 R'"],["F' U F R U' R' U2 R U R'","F' U F U2 F' U' F R U R'","R U' R' U R U R' U2 F' U' F"],["R U' R' U2 R U R' F' U' F","R U' R' F' U F U2 F' U' F","R U R' U' R U' R' U2 F' U' F"],["R U R' U' R U2 R' U' R U R'","R U' R' U' R U R' U' R U2 R'","R U' R' U' R U R' U2 R U' R'"],["R U R' U2 R U' R' U R U R'","R U' R' U R U2 R' U R U' R'","R U' R' U R U2 R' U2 R U2 R'"]];
+    const GROUPS = [
+        { key: 'A-side', title: '角、邊都在上層・角塊白色朝側面', note: '最常遇到。通常是「轉上層 → 配對 → 放進去」；第 1～4 號三步就放進去，先學這四個。' },
+        { key: 'A-up', title: '角、邊都在上層・角塊白色朝上', note: '白色朝上的角塊不能直接配對，要先用一個積木把它「轉個方向」再配。' },
+        { key: 'B', title: '角塊在上層、邊塊卡在槽裡', note: '邊塊已經在槽裡（可能方向反了），通常先把角塊放到對的位置，一起帶進去。' },
+        { key: 'C', title: '角塊卡在槽裡、邊塊在上層', note: '角塊在底下，先用一個積木把它拿上來或直接跟邊塊配好。' },
+        { key: 'D', title: '角、邊都在槽裡，但放錯了', note: '最少見。先用一個積木把它們拿出來，變回上面的情況再做。' }
+    ];
+    // #endregion
+
+    // #region describe —— 看方塊的狀態，產生說明文字
+    const CO = [1, -1, 1], ED = [1, 0, 1];
+    const DIRN = v => v[1] === 1 ? '朝上' : v[1] === -1 ? '朝下' : v[2] === 1 ? '朝前' : v[2] === -1 ? '朝後' : v[0] === 1 ? '朝右' : '朝左';
+    const CPOS = p => (p[2] === 1 ? (p[0] === 1 ? '右前' : '左前') : (p[0] === 1 ? '右後' : '左後'));
+    const EPOS = p => p[2] === 1 ? '前' : p[2] === -1 ? '後' : p[0] === 1 ? '右' : '左';
+    function info(cs) {
+        const a = find(cs, CO), b = find(cs, ED);
+        const white = mv(a.m, [0, -1, 0]);
+        const cUp = a.p[1] === 1, eUp = b.p[1] === 1;
+        const solved = isHome(a) && isHome(b);
+        const same = JSON.stringify(a.m) === JSON.stringify(b.m);
+        const rel = JSON.stringify(b.p.map((v, i) => v - a.p[i])) === JSON.stringify(mv(a.m, [0, 1, 0]));
+        const paired = !solved && same && rel;
+        const eFlip = !eUp && !isHome(b);
+        const grp = cUp && eUp ? (white[1] === 1 ? 'A-up' : 'A-side') : cUp ? 'B' : eUp ? 'C' : 'D';
+        return { a, b, white, cUp, eUp, solved, paired, eFlip, grp };
+    }
+    function stateText(cs) {
+        const s = info(cs);
+        if (s.solved) return '完成！角塊和邊塊都回到右前方的槽了 🎉';
+        if (s.paired) return '角塊和邊塊黏成一對了（配對完成），接下來把整對放進槽裡。';
+        const c = s.cUp ? `角塊在上層${CPOS(s.a.p)}，白色${DIRN(s.white)}` : `角塊在槽裡，白色${DIRN(s.white)}`;
+        const e = s.eUp ? `邊塊在上層${EPOS(s.b.p)}邊` : s.eFlip ? '邊塊在槽裡但翻反了' : '邊塊在槽裡（方向對）';
+        return c + '；' + e + '。';
+    }
+    // 把公式切成「積木」：三步積木、大錘、單獨的 U
+    const BLOCKS = ["R' F R F'", "F R' F' R"];
+    function segment(alg) {
+        const t = alg.split(' '), out = [];
+        for (let i = 0; i < t.length;) {
+            const four = t.slice(i, i + 4).join(' ');
+            if (BLOCKS.includes(four)) { out.push(t.slice(i, i + 4)); i += 4; }
+            else if (/^[RF]/.test(t[i]) && i + 2 < t.length) { out.push(t.slice(i, i + 3)); i += 3; }
+            else { out.push([t[i]]); i += 1; }
+        }
+        return out;
+    }
+    function blockMeaning(seg) {
+        const s = seg.join(' ');
+        if (seg.length === 1 && seg[0][0] === 'U') return '只轉上層，把塊移到要的位置（底下不會動）';
+        if (seg.length === 1) return '';
+        if (s === "R' F R F'") return '「大錘」：把角塊翻個面，順便換邊塊的方向';
+        if (s === "F R' F' R") return '「反大錘」：把角塊翻個面，順便換邊塊的方向';
+        if (seg[0] === 'R') return `${seg[0]} 把右前方的槽從右邊抬起來，${seg[1]} 轉上層，${seg[2]} 放回去`;
+        return `${seg[0]} 把右前方的槽從前面抬起來，${seg[1]} 轉上層，${seg[2]} 放回去`;
+    }
+    // 每一段的種類：out 拿出來、u 調整、pair 配對、in 放進去、prep 準備
+    function segKinds(setupCube, segs) {
+        const cs = cloneCube(setupCube);
+        return segs.map(seg => {
+            const before = info(cs);
+            applyAlg(cs, seg.join(' '));
+            const after = info(cs);
+            if (after.solved) return 'in';
+            if (after.paired && !before.paired) return 'pair';
+            if (seg.length === 1) return 'u';
+            if ((!before.cUp || !before.eUp) && after.cUp && after.eUp) return 'out';
+            return 'prep';
+        });
+    }
+    const KIND_LABEL = { out: '拿出來', u: '調位置', pair: '配對', in: '放進去', prep: '準備', demo: '' };
+    // #endregion
+
+    // #region view —— 用 canvas 畫 3D 方塊（每顆小方塊 6 個面，遠的先畫）
+    const COLORS = { U: '#ffd500', D: '#ffffff', F: '#13a538', B: '#1e5bd8', R: '#ff7a00', L: '#e3242b' };
+    const GRAY = '#5b5b66', BODY = '#15151b';
+    const DIRS = [[1, 0, 0, 'R'], [-1, 0, 0, 'L'], [0, 1, 0, 'U'], [0, -1, 0, 'D'], [0, 0, 1, 'F'], [0, 0, -1, 'B']];
+    function rotAngle(axis, ang) {
+        const c = Math.cos(ang), s = Math.sin(ang);
+        if (axis === 0) return [[1, 0, 0], [0, c, -s], [0, s, c]];
+        if (axis === 1) return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+        return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+    }
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    class CubeView {
+        constructor(canvas, opt = {}) {
+            this.cv = canvas; this.ctx = canvas.getContext('2d');
+            this.cs = newCube(); this.yaw = -0.62; this.pitch = 0.5; this.yaw0 = this.yaw;
+            this.gray = opt.gray || (() => false);
+            this.anim = null; this.queue = []; this.speed = opt.speed || 380; this.arrow = null; this.onDone = null;
+            this.size = 0;
+            if (!opt.static) {
+                const ro = new ResizeObserver(() => this.resize()); ro.observe(canvas);
+                this.bindDrag();
+            }
+        }
+        resize() {
+            const r = this.cv.getBoundingClientRect(), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+            const w = Math.max(50, Math.round(r.width * dpr));
+            if (w !== this.size) { this.size = w; this.cv.width = w; this.cv.height = w; }
+            this.draw();
+        }
+        bindDrag() {      // 左右拖曳可以轉著看（上下留給捲動頁面）
+            let sx = null, y0 = 0;
+            this.cv.addEventListener('pointerdown', e => { sx = e.clientX; y0 = this.yaw; });
+            this.cv.addEventListener('pointermove', e => { if (sx === null) return; this.yaw = y0 + (e.clientX - sx) / 110; this.draw(); });
+            const end = () => { sx = null; };
+            this.cv.addEventListener('pointerup', end); this.cv.addEventListener('pointercancel', end); this.cv.addEventListener('pointerleave', end);
+        }
+        set(cs) { this.cs = cloneCube(cs); this.queue = []; this.anim = null; this.draw(); }
+        view(p) {      // 世界座標 → 相機座標
+            const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+            const x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy;
+            const y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp;
+            return [x1, y2, z2];
+        }
+        proj(v) { const D = 11, k = D / (D - v[2]), S = this.size / 5.5; return [this.size / 2 + v[0] * k * S, this.size / 2 - v[1] * k * S - this.size * 0.01]; }
+        draw() {
+            const g = this.ctx, W = this.size; if (!W) return;
+            g.clearRect(0, 0, W, W);
+            const A = this.anim;
+            const items = this.cs.map(c => {
+                let R = c.m, P = c.p;
+                if (A && A.move.layers.includes(c.p[A.move.axis])) { const M = rotAngle(A.move.axis, A.ang); R = mul(M, c.m); P = mv(M, c.p); }
+                return { c, R, P, z: this.view(P)[2] };
+            }).sort((a, b) => a.z - b.z);
+            const cam = [0, 0, 11];
+            for (const it of items) {
+                const gray = this.gray(it.c);
+                for (const d of DIRS) {
+                    const n = mv(it.R, d), ctr = [0, 1, 2].map(i => it.P[i] + n[i] * 0.5);
+                    const vc = this.view(ctr), vn = this.view(n);
+                    if (dot(vn, [cam[0] - vc[0], cam[1] - vc[1], cam[2] - vc[2]]) <= 0) continue;
+                    // 面上的兩個方向
+                    const u = mv(it.R, d[0] ? [0, 1, 0] : [1, 0, 0]), w = cross(n, u);
+                    const quad = (s) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => this.proj(this.view([0, 1, 2].map(i => ctr[i] + u[i] * a * s + w[i] * b * s))));
+                    const hv = it.c.h[0] * d[0] + it.c.h[1] * d[1] + it.c.h[2] * d[2];
+                    poly(g, quad(0.5), BODY);
+                    if (hv === 1) poly(g, quad(0.42), gray ? GRAY : COLORS[d[3]], true);
+                }
+            }
+            if (this.arrow) this.drawArrow(this.arrow);
+        }
+        drawArrow(m) {
+            // 在看得到、跟轉軸垂直的那一面畫一條箭頭，方向＝那一層移動的方向
+            const ax = [0, 0, 0]; ax[m.axis] = 1;
+            let best = null;
+            for (const d of DIRS) {
+                if (d[m.axis]) continue;
+                const n = [d[0], d[1], d[2]], z = this.view(n)[2];
+                if (!best || z > best.z) best = { n, z };
+            }
+            const n = best.n, w = cross(ax, n);
+            const lc = m.layers.length === 3 ? 0 : m.layers.reduce((a, b) => a + b, 0) / m.layers.length;
+            const om = ax.map(v => v * Math.sign(m.q));
+            const vel = cross(om, n.map(v => v * 1.5));
+            const sgn = dot(vel, w) >= 0 ? 1 : -1;
+            const pts = [];
+            for (let t = -1.15; t <= 1.151; t += 0.115) pts.push(this.proj(this.view([0, 1, 2].map(i => n[i] * 1.56 + ax[i] * lc + w[i] * t * sgn))));
+            const g = this.ctx, W = this.size;
+            g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+            for (const [col, lw] of [['rgba(0,0,0,0.55)', W * 0.045], ['#ffffff', W * 0.022]]) {
+                g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw;
+                g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+                const heads = Math.abs(m.q) === 2 ? [pts.length - 1, Math.round(pts.length * 0.55)] : [pts.length - 1];
+                for (const hi of heads) {
+                    const p = pts[hi], q = pts[hi - 1], ang = Math.atan2(p[1] - q[1], p[0] - q[0]), L = W * 0.06 + (lw > W * 0.03 ? W * 0.012 : 0);
+                    g.beginPath(); g.moveTo(p[0] + Math.cos(ang) * L * 0.35, p[1] + Math.sin(ang) * L * 0.35);
+                    g.lineTo(p[0] + Math.cos(ang + 2.5) * L, p[1] + Math.sin(ang + 2.5) * L);
+                    g.lineTo(p[0] + Math.cos(ang - 2.5) * L, p[1] + Math.sin(ang - 2.5) * L); g.closePath(); g.fill();
+                }
+            }
+            g.restore();
+        }
+        // 播一步動畫；排隊
+        play(tok, done) { this.queue.push({ move: parseMove(tok), done }); if (!this.anim) this.next(); }
+        next() {
+            const it = this.queue.shift();
+            if (!it) { this.anim = null; this.draw(); return; }
+            const fast = this.queue.length > 2;
+            const dur = (fast ? 0.45 : 1) * this.speed * (Math.abs(it.move.q) === 2 ? 1.5 : 1);
+            const target = it.move.q * Math.PI / 2, t0 = performance.now();
+            this.anim = { move: it.move, ang: 0 };
+            this.arrow = this.showArrow ? it.move : null;
+            const step = now => {
+                const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+                this.anim.ang = target * e;
+                if (k < 1) { this.draw(); requestAnimationFrame(step); return; }
+                applyMove(this.cs, it.move); this.anim = null; this.arrow = null;
+                if (it.done) it.done();
+                this.next();
+            };
+            requestAnimationFrame(step);
+        }
+        busy() { return !!this.anim || this.queue.length > 0; }
+    }
+    function poly(g, pts, fill, round) {
+        g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+        g.fillStyle = fill; g.fill();
+        if (round) { g.lineJoin = 'round'; g.lineWidth = 1.2; g.strokeStyle = fill; g.stroke(); }
+    }
+    // #endregion
+
+    // #region store —— 紀錄（localStorage jfk-f2l-v1）
+    const KEY = 'jfk-f2l-v1';
+    function load() {
+        let d = {};
+        try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { d = {}; }
+        if (!d.learned || typeof d.learned !== 'object') d.learned = {};
+        if (typeof d.solved !== 'number') d.solved = 0;
+        if (typeof d.practiced !== 'number') d.practiced = 0;
+        if (!d.days || typeof d.days !== 'object') d.days = {};
+        if (typeof d.juice !== 'number') d.juice = 0;
+        return d;
+    }
+    let store = load();
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* 存不了也能用 */ } }
+    const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+    // #endregion
+
+    // #region cases-data
+    // 先轉上層（U）讓要找的兩塊盡量出現在看得到的前面、右邊、上面，公式前面就多一個 U 調整
+    function withU(u, alg) {
+        if (!u) return alg;
+        const t = alg.split(' ');
+        if (t[0][0] === 'U') {
+            const n = ((({ U: 1, "U'": 3, U2: 2 })[u] + ({ U: 1, "U'": 3, U2: 2 })[t[0]]) % 4);
+            t.shift(); if (n) t.unshift(['', 'U', 'U2', "U'"][n]);
+            return t.join(' ');
+        }
+        return u + ' ' + alg;
+    }
+    function visible(cs) {     // 目標兩塊的貼紙有幾張朝上、朝前、朝右
+        let n = 0;
+        for (const h of [CO, ED]) {
+            const c = find(cs, h);
+            for (const d of DIRS) if (h[0] * d[0] + h[1] * d[1] + h[2] * d[2] === 1) { const v = mv(c.m, d); if (v[1] === 1 || v[2] === 1 || v[0] === 1) n += (h === CO && d[1] === -1) ? 1.5 : 1; }
+        }
+        return n;
+    }
+    const CASES = CASE_ALGS.map((algs, i) => {
+        let best = null;
+        for (const u of ['', 'U', "U'", 'U2']) {
+            const alg = withU(u, algs[0]), cs = newCube(); applyAlg(cs, invertAlg(alg));
+            const sc = visible(cs) - alg.split(' ').length * 0.01;
+            if (!best || sc > best.sc + 1e-9) best = { sc, u, alg, cs };
+        }
+        const setup = best.cs;
+        // 其他做法解的是「同一種、但上層轉了幾格」：前面補一個 U 讓它剛好解這個擺法
+        const alts = algs.slice(1).map(a => {
+            for (const u of ['', 'U', "U'", 'U2']) { const t = cloneCube(setup), aa = withU(u, a); applyAlg(t, aa); if (f2lDone(t)) return aa; }
+            return null;
+        }).filter(Boolean);
+        return { no: i + 1, alg: best.alg, alts, setup, grp: info(setup).grp };
+    });
+    // 灰色規則：上層的其他塊灰掉；目標的角塊、邊塊和其他層都上色
+    const isTarget = c => (c.h + '' === CO + '') || (c.h + '' === ED + '');
+    const grayLL = c => c.h[1] === 1 && c.h.filter(v => v).length > 1 && !isTarget(c);
+    // #endregion
+
+    // #region player —— 一個方塊＋公式＋上一步／下一步＋說明（三個分頁各一個）
+    function makePlayer(root, opt = {}) {
+        root.innerHTML = `
+            <div class="stage"><canvas data-keep-color></canvas><div class="now"></div>
+                <div class="turn"><button class="btn" data-a="flip" title="轉到後面看">↻ 看後面</button></div>
+                <div class="hold">← 左右拖曳可以轉著看</div></div>
+            ${opt.noAlg ? '' : '<div class="alg"></div>'}
+            ${opt.noSay ? '' : '<div class="say"></div>'}
+            ${opt.noCtrl ? '' : `<div class="ctrl">
+                <button class="btn" data-a="first" title="回到開頭">⏮</button>
+                <button class="btn" data-a="prev" title="上一步">◀ 上一步</button>
+                <button class="btn primary" data-a="nextstep" title="下一步">下一步 ▶</button>
+                <button class="btn" data-a="play" title="自動播放">▶ 播放</button></div>`}
+            <div class="opts">
+                <span class="speed">速度 <button class="btn" data-s="700">慢</button><button class="btn on" data-s="380">中</button><button class="btn" data-s="180">快</button></span>
+                <label><input type="checkbox" data-o="ll"> 上層也上色</label>
+            </div>`;
+        const P = {
+            root, view: null, segs: [], toks: [], pos: 0, base: null, playing: false, kinds: [], showLL: !!opt.showLL,
+            label: opt.label || null
+        };
+        const cv = root.querySelector('canvas');
+        P.view = new CubeView(cv, { gray: c => !P.showLL && grayLL(c) });
+        P.view.showArrow = true;
+        const $ = s => root.querySelector(s);
+        const ll = $('[data-o="ll"]'); ll.checked = P.showLL;
+        ll.addEventListener('change', () => { P.showLL = ll.checked; P.view.draw(); });
+        root.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => {
+            root.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b));
+            P.view.speed = +b.dataset.s;
+        }));
+        $('[data-a="flip"]').addEventListener('click', () => {
+            const from = P.view.yaw, to = Math.abs(P.view.yaw - P.view.yaw0) > 1 ? P.view.yaw0 : P.view.yaw0 + Math.PI, t0 = performance.now();
+            const st = now => { const k = Math.min(1, (now - t0) / 450); P.view.yaw = from + (to - from) * (1 - Math.pow(1 - k, 3)); P.view.draw(); if (k < 1) requestAnimationFrame(st); };
+            requestAnimationFrame(st);
+        });
+        P.load = (baseCube, alg, kinds) => {
+            P.stop();
+            P.base = cloneCube(baseCube);
+            P.segs = alg ? segment(alg) : []; P.toks = P.segs.flat(); P.pos = 0;
+            P.kinds = kinds || segKinds(P.base, P.segs);
+            P.view.set(P.base);
+            P.render();
+        };
+        // 公式框、說明框用「所有情況裡最高的那次」固定高度，播放時不會推動下面的東西
+        P.reserve = list => {
+            const algEl = $('.alg'), say = $('.say'); if (!algEl && !say) return;
+            const keep = { base: P.base, segs: P.segs, toks: P.toks, pos: P.pos, kinds: P.kinds, label: P.label, cs: P.view.cs };
+            const draw = P.view.draw; P.view.draw = () => {};
+            if (algEl) algEl.style.minHeight = ''; if (say) say.style.minHeight = '';
+            let ha = 0, hs = 0;
+            for (const [base, alg, label] of list) {
+                P.label = label || ''; P.base = base; P.segs = alg ? segment(alg) : []; P.toks = P.segs.flat(); P.kinds = label !== undefined && alg ? P.segs.map(() => 'demo') : segKinds(base, P.segs); P.view.cs = base;
+                for (let k = 0; k <= P.toks.length; k++) {
+                    P.pos = k; P.render();
+                    if (algEl) ha = Math.max(ha, algEl.offsetHeight);
+                    if (say) hs = Math.max(hs, say.offsetHeight);
+                }
+            }
+            Object.assign(P, keep); P.view.cs = keep.cs; P.view.draw = draw;
+            if (algEl) algEl.style.minHeight = ha + 'px'; if (say) say.style.minHeight = hs + 'px';
+            P.render();
+        };
+        P.cubeAt = k => { const c = cloneCube(P.base); applyAlg(c, P.toks.slice(0, k).join(' ')); return c; };
+        P.render = () => {
+            const algEl = $('.alg');
+            if (algEl) {
+                algEl.textContent = '';
+                let k = 0;
+                P.segs.forEach((seg, si) => {
+                    const box = document.createElement('div'); box.className = 'seg kind-' + P.kinds[si];
+                    const toks = document.createElement('div'); toks.className = 'toks';
+                    seg.forEach(t => {
+                        const idx = k++;
+                        const b = document.createElement('button'); b.className = 'tok'; b.textContent = t; b.type = 'button';
+                        if (idx < P.pos) b.classList.add('done');
+                        if (idx === P.pos) b.classList.add('cur');
+                        b.addEventListener('click', () => P.jump(idx + 1));
+                        toks.appendChild(b);
+                    });
+                    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = KIND_LABEL[P.kinds[si]];
+                    box.append(toks, lab); algEl.appendChild(box);
+                });
+            }
+            const now = $('.now'); now.textContent = P.pos < P.toks.length ? P.toks[P.pos] : '';
+            P.view.arrow = P.pos < P.toks.length && !P.view.busy() ? parseMove(P.toks[P.pos]) : null;
+            P.view.draw();
+            const say = $('.say');
+            if (say) {
+                say.textContent = '';
+                const what = document.createElement('span'); what.className = 'what';
+                const res = document.createElement('span'); res.className = 'res';
+                if (!P.toks.length) { what.textContent = P.label || ''; res.textContent = stateText(P.view.cs); }
+                else if (P.pos === 0) { what.textContent = P.label ? P.label + ' ' : '一開始：'; res.textContent = stateText(P.base) + ' 按「下一步」一轉一轉看。'; }
+                else {
+                    // 現在剛做完哪一段
+                    let k = 0, si = 0; for (; si < P.segs.length; si++) { if (P.pos <= k + P.segs[si].length) break; k += P.segs[si].length; }
+                    const seg = P.segs[si], inSeg = P.pos - k;
+                    what.textContent = P.label ? P.label + ' ' : `第 ${si + 1} 段【${KIND_LABEL[P.kinds[si]]}】${seg.join(' ')}：`;
+                    const m = document.createElement('span'); m.textContent = blockMeaning(seg);
+                    res.textContent = inSeg === seg.length ? '→ ' + stateText(P.cubeAt(P.pos)) : `（這段做到第 ${inSeg} / ${seg.length} 轉）`;
+                    say.append(what, m, res);
+                    if (P.onStep) P.onStep();
+                    return;
+                }
+                say.append(what, res);
+            }
+            if (P.onStep) P.onStep();
+        };
+        P.step = (d, cb) => {
+            if (d > 0 && P.pos < P.toks.length) { const t = P.toks[P.pos]; P.pos++; P.view.play(t, () => { P.render(); cb && cb(); }); P.render(); }
+            else if (d < 0 && P.pos > 0) { P.pos--; const t = invTok(P.toks[P.pos]); P.view.play(t, () => { P.render(); cb && cb(); }); P.render(); }
+            else if (cb) cb();
+        };
+        P.jump = k => { P.stop(); P.pos = k; P.view.set(P.cubeAt(k)); P.render(); };
+        P.stop = () => { P.playing = false; const b = $('[data-a="play"]'); if (b) b.textContent = '▶ 播放'; };
+        P.play = () => {
+            if (P.playing) { P.stop(); return; }
+            if (P.pos >= P.toks.length) P.jump(0);
+            P.playing = true; $('[data-a="play"]').textContent = '⏸ 暫停';
+            const go = () => { if (!P.playing) return; if (P.pos >= P.toks.length) { P.stop(); return; } setTimeout(() => P.playing && P.step(1, go), 220); };
+            go();
+        };
+        root.querySelectorAll('[data-a]').forEach(b => {
+            const a = b.dataset.a;
+            if (a === 'first') b.addEventListener('click', () => P.jump(0));
+            if (a === 'prev') b.addEventListener('click', () => { P.stop(); if (!P.view.busy()) P.step(-1); });
+            if (a === 'nextstep') b.addEventListener('click', () => { P.stop(); if (!P.view.busy()) P.step(1); });
+            if (a === 'play') b.addEventListener('click', () => P.play());
+        });
+        return P;
+    }
+    // #endregion
+
+    // #region learn —— 先看懂
+    const L = makePlayer(document.getElementById('v-learn'));
+    const solvedF2L = newCube();
+    function lessonFocus(i) { document.querySelectorAll('.lesson').forEach(x => x.classList.toggle('cur', +x.dataset.lesson === i)); }
+    const HOLD_LABEL = '右前方的槽：亮著顏色的角塊（白綠橘）和邊塊（綠橘）就是要放進去的一對。';
+    const DEMO_LABEL = '抬起來 → 轉上層 → 放回去，看底下有沒有回到原樣：';
+    const DEMOS = {
+        hold: () => { L.label = HOLD_LABEL; L.load(CASES[3].setup, ''); lessonFocus(0); },
+        rur: () => { L.label = DEMO_LABEL; L.showLL = true; L.root.querySelector('[data-o="ll"]').checked = true; L.load(solvedF2L, "R U R'", ['demo']); lessonFocus(2); setTimeout(() => L.play(), 300); },
+        fuf: () => { L.label = DEMO_LABEL; L.showLL = true; L.root.querySelector('[data-o="ll"]').checked = true; L.load(solvedF2L, "F' U' F", ['demo']); lessonFocus(2); setTimeout(() => L.play(), 300); },
+        pair: () => { L.label = ''; L.showLL = false; L.root.querySelector('[data-o="ll"]').checked = false; L.load(CASES[10].setup, CASES[10].alg); lessonFocus(3); }
+    };
+    document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => {
+        DEMOS[b.dataset.show]();
+        if (innerWidth < 900) document.getElementById('v-learn').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    const md = document.getElementById('move-demo');
+    ["R", "R'", "U", "U'", "F", "F'", "R2", "U2"].forEach(t => {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = t;
+        b.addEventListener('click', () => {
+            lessonFocus(1); L.label = MOVE_LABEL(t);
+            L.showLL = true; L.root.querySelector('[data-o="ll"]').checked = true;
+            L.load(newCube(), t, ['demo']); setTimeout(() => L.step(1), 250);
+        });
+        md.appendChild(b);
+    });
+    const MOVE_LABEL = t => `${t}：${t[0] === 'R' ? '右' : t[0] === 'U' ? '上' : '前'}面${t.endsWith("'") ? '逆時針' : t.endsWith('2') ? '轉 180 度' : '順時針'}（正對那一面看）`;
+    let learnW = 0;
+    new ResizeObserver(() => {
+        const w = document.getElementById('v-learn').clientWidth; if (!w || w === learnW) return; learnW = w;
+        L.reserve([[CASES[3].setup, '', HOLD_LABEL], [solvedF2L, "R U R'", DEMO_LABEL], [solvedF2L, "F' U' F", DEMO_LABEL], [CASES[10].setup, CASES[10].alg],
+            ...["R", "R'", "U", "U'", "F", "F'", "R2", "U2"].map(t => [newCube(), t, MOVE_LABEL(t)])]);
+    }).observe(document.getElementById('v-learn'));
+    DEMOS.hold();
+    document.getElementById('go-cases').addEventListener('click', () => showPane('cases'));
+    // #endregion
+
+    // #region cases-ui —— 41 種情況
+    const V = makePlayer(document.getElementById('v-cases'));
+    let curCase = 0, filterMode = 'all';
+    function thumbs() {       // 每種情況畫一張小圖（只畫一次）
+        const cv = document.createElement('canvas'); cv.width = cv.height = 200; cv.style.width = '100px';
+        const tv = new CubeView(cv, { static: true, gray: grayLL }); tv.size = 200;
+        return CASES.map(c => { tv.cs = cloneCube(c.setup); tv.draw(); return cv.toDataURL(); });
+    }
+    const groupsEl = document.getElementById('groups');
+    const caseBtns = [];
+    (function buildGrid() {
+        const imgs = thumbs();
+        for (const g of GROUPS) {
+            const sec = document.createElement('div'); sec.className = 'group';
+            const h = document.createElement('h3'), list = CASES.filter(c => c.grp === g.key);
+            h.textContent = `${g.title}（${list.length}）`;
+            const n = document.createElement('div'); n.className = 'gnote'; n.textContent = g.note;
+            const grid = document.createElement('div'); grid.className = 'grid';
+            for (const c of list) {
+                const b = document.createElement('button'); b.className = 'case'; b.type = 'button';
+                b.innerHTML = '<span class="no"></span><span class="ok">✅</span><img alt=""><span class="a"></span>';
+                b.querySelector('.no').textContent = c.no; b.querySelector('img').src = imgs[c.no - 1];
+                b.querySelector('img').alt = `第 ${c.no} 種`;
+                b.querySelector('.a').textContent = c.alg;
+                b.addEventListener('click', () => { openCase(c.no - 1); if (innerWidth < 900) document.getElementById('pane-cases').scrollIntoView({ behavior: 'smooth' }); });
+                caseBtns[c.no - 1] = b; grid.appendChild(b);
+            }
+            sec.append(h, n, grid); groupsEl.appendChild(sec);
+        }
+    })();
+    function openCase(i, alg) {
+        curCase = i; const c = CASES[i];
+        document.getElementById('c-title').textContent = `第 ${c.no} 種・${c.alg.split(' ').length} 轉`;
+        const g = GROUPS.find(x => x.key === c.grp);
+        document.getElementById('c-desc').textContent = g.title + '。' + stateText(c.setup);
+        V.load(c.setup, alg || c.alg);
+        const alts = document.getElementById('c-alts'); alts.textContent = '';
+        const lab = document.createElement('span'); lab.textContent = '其他做法：'; alts.appendChild(lab);
+        [c.alg, ...c.alts].forEach(a => {
+            const b = document.createElement('button'); b.className = 'btn' + (a === (alg || c.alg) ? ' on' : ''); b.textContent = a;
+            b.addEventListener('click', () => openCase(i, a)); alts.appendChild(b);
+        });
+        caseBtns.forEach((b, j) => b.classList.toggle('cur', j === i));
+        refreshLearned();
+    }
+    function refreshLearned() {
+        caseBtns.forEach((b, j) => {
+            const on = !!store.learned[j + 1];
+            b.classList.toggle('learned', on);
+            b.classList.toggle('hide', filterMode === 'todo' ? on : filterMode === 'done' ? !on : false);
+        });
+        const on = !!store.learned[curCase + 1];
+        const lb = document.getElementById('c-learned'); lb.textContent = on ? '已學會 ✅（再按取消）' : '標成學會 ✓'; lb.classList.toggle('good', on);
+        const cnt = Object.keys(store.learned).length;
+        document.querySelector('[data-f="todo"]').textContent = `還不會（${41 - cnt}）`;
+        document.querySelector('[data-f="done"]').textContent = `學會了（${cnt}）`;
+        document.getElementById('s-learned').textContent = cnt;
+    }
+    document.getElementById('c-learned').addEventListener('click', () => {
+        const k = curCase + 1; if (store.learned[k]) delete store.learned[k]; else store.learned[k] = today();
+        save(); refreshLearned();
+    });
+    document.querySelectorAll('#filter [data-f]').forEach(b => b.addEventListener('click', () => {
+        filterMode = b.dataset.f; document.querySelectorAll('#filter [data-f]').forEach(x => x.classList.toggle('on', x === b)); refreshLearned();
+    }));
+    openCase(0);
+    const allCaseAlgs = () => CASES.flatMap(c => [[c.setup, c.alg], ...c.alts.map(a => [c.setup, a])]);
+    let reservedW = 0;
+    function reserveAll() {
+        const w = document.getElementById('v-cases').clientWidth;
+        if (!w || w === reservedW) return; reservedW = w;
+        V.reserve(allCaseAlgs());
+    }
+    new ResizeObserver(reserveAll).observe(document.getElementById('v-cases'));
+    // #endregion
+
+    // #region practice —— 抽考
+    const PR = makePlayer(document.getElementById('v-practice'), { noAlg: true, noCtrl: true, showLL: true, label: '' });
+    const LL_SCRAMBLES = ["R U R' U R U2 R'", "F R U R' U' F'", "R U R' U' R' F R2 U' R' U' R U R' F'", "R U2 R' U' R U' R'", "F U R U' R' F'", "R U R' F' R U R' U' R' F R2 U' R'", ''];
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    let Q = null;     // { i, cube, sol, moves:[], hinted, done }
+    const poolSel = document.getElementById('pool');
+    [['todo', '還不會的'], ['all', '全部 41 種'], ...GROUPS.map(g => [g.key, g.title])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; poolSel.appendChild(o); });
+    function poolList() {
+        const v = poolSel.value;
+        let l = CASES.filter(c => v === 'all' || v === 'todo' || c.grp === v);
+        if (v === 'todo') { const t = l.filter(c => !store.learned[c.no]); if (t.length) l = t; }
+        return l;
+    }
+    function newQuestion() {
+        const list = poolList(); let c = pick(list);
+        if (Q && list.length > 1) while (c.no - 1 === Q.i) c = pick(list);
+        const cube = newCube(); applyAlg(cube, pick(LL_SCRAMBLES));
+        applyAlg(cube, invertAlg(c.alg));
+        const u = pick(['', 'U', "U'", 'U2']); if (u) applyAlg(cube, u);
+        Q = { i: c.no - 1, cube, sol: ((u ? invTok(u) + ' ' : '') + c.alg).trim(), moves: [], hinted: false, done: false };
+        PR.load(cube, '');
+        document.getElementById('p-no').textContent = '?';
+        document.getElementById('p-hintbox').classList.remove('show');
+        setResult('看著方塊，想想右前方的角塊（白綠橘）和邊塊（綠橘）要怎麼配對。');
+    }
+    function setResult(t, good) { const r = document.getElementById('p-result'); r.textContent = t; r.classList.toggle('good', !!good); }
+    function userMove(t) {
+        if (!Q || PR.view.busy()) return;
+        Q.moves.push(t);
+        PR.view.play(t, () => {
+            if (!Q.done && f2lDone(PR.view.cs)) {
+                Q.done = true; store.solved++; save(); stats();
+                document.getElementById('p-no').textContent = Q.i + 1;
+                setResult(`轉好了！${Q.moves.length} 轉（參考解法 ${Q.sol.split(' ').length} 轉）。這是第 ${Q.i + 1} 種。`, true);
+                if (window.jfkPetCheer) jfkPetCheer('F2L 放好一組了！');
+            }
+            PR.render();
+        });
+    }
+    const pad = document.getElementById('pad');
+    ["R", "U", "F", "L", "D", "B", "R'", "U'", "F'", "L'", "D'", "B'"].forEach(t => {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.addEventListener('click', () => userMove(t)); pad.appendChild(b);
+    });
+    document.addEventListener('keydown', e => {
+        if (document.getElementById('pane-practice').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+        const k = e.key.toUpperCase(); if (!'RUFLDB'.includes(k) || k.length !== 1) return;
+        e.preventDefault(); userMove(k + (e.shiftKey ? "'" : ''));
+    });
+    document.getElementById('p-hint').addEventListener('click', () => {
+        if (!Q) return; Q.hinted = true;
+        const seg = segment(Q.sol)[0];
+        const hb = document.getElementById('p-hintbox'); hb.textContent = '先做：' + seg.join(' ') + '（' + blockMeaning(seg) + '）'; hb.classList.add('show');
+        hb.style.fontFamily = 'inherit';
+    });
+    document.getElementById('p-show').addEventListener('click', () => {
+        if (!Q) return; Q.hinted = true;
+        document.getElementById('p-no').textContent = Q.i + 1;
+        const hb = document.getElementById('p-hintbox'); hb.textContent = '答案：' + Q.sol; hb.style.fontFamily = "'Space Mono', monospace"; hb.classList.add('show');
+        PR.view.set(Q.cube); Q.moves = [];
+        Q.sol.split(' ').forEach(t => PR.view.play(t));
+        setResult(`這是第 ${Q.i + 1} 種。到「41 種情況」可以一段一段看為什麼這樣轉。`);
+    });
+    document.getElementById('p-undo').addEventListener('click', () => { if (!Q || !Q.moves.length || PR.view.busy()) return; PR.view.play(invTok(Q.moves.pop())); });
+    document.getElementById('p-reset').addEventListener('click', () => { if (!Q) return; Q.moves = []; PR.view.set(Q.cube); PR.render(); });
+    function finish(ok) {
+        if (!Q) return;
+        const d = today(); store.days[d] = (store.days[d] || 0) + 1; store.practiced++;
+        if (ok && !Q.hinted) store.learned[Q.i + 1] = store.learned[Q.i + 1] || d;
+        if (store.practiced % 5 === 0) {
+            store.juice++;
+            if (window.jfkReward) jfkReward('cube-f2l', 1, { key: 'f2l-' + store.practiced });
+            if (window.jfkPetCheer) jfkPetCheer('練了 5 題！送你 1 瓶蘋果汁');
+        }
+        save(); stats(); refreshLearned(); newQuestion();
+    }
+    document.getElementById('p-ok').addEventListener('click', () => finish(true));
+    document.getElementById('p-next').addEventListener('click', () => finish(false));
+    poolSel.addEventListener('change', newQuestion);
+    function stats() {
+        // 只留最近 60 天
+        const ks = Object.keys(store.days); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(k => delete store.days[k]);
+        document.getElementById('s-today').textContent = store.days[today()] || 0;
+        document.getElementById('s-solved').textContent = store.solved;
+        document.getElementById('s-learned').textContent = Object.keys(store.learned).length;
+    }
+    stats();
+    // #endregion
+
+    // #region tabs
+    function showPane(name) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.pane === name));
+        document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + name; });
+        if (name === 'practice' && !Q) newQuestion();
+        [L, V, PR].forEach(p => p.view.resize());
+        try { history.replaceState(null, '', '#' + name); } catch (e) { /* 不影響 */ }
+    }
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showPane(t.dataset.pane)));
+    const h0 = location.hash.slice(1);
+    if (/^case-\d+$/.test(h0)) { showPane('cases'); openCase(Math.min(40, Math.max(0, +h0.slice(5) - 1))); }
+    else if (['learn', 'cases', 'practice'].includes(h0)) showPane(h0);
+    // #endregion
+    </script>
+</body>
+
+</html>

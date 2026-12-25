@@ -211,8 +211,10 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-121228-96: rgba(255, 255, 255, 1);
     --lt-122046: #e3e8f8;
     --lt-123424: #ebf2e5;
+    --lt-13a538: #158431;
     --lt-14142a: #edf4e8;
     --lt-150f22: #f1f6ed;
+    --lt-15151b: #f1f6ed;
     --lt-151527: #eef4e9;
     --lt-15152a: #edf4e8;
     --lt-152a38: #e9f1e2;
@@ -237,6 +239,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-1d4ed8: #1c49ca;
     --lt-1e1e33: #e7f1e1;
     --lt-1e1e36: #e7f0e0;
+    --lt-1e5bd8: #1c55ca;
     --lt-211c52: #dfebd6;
     --lt-22c55e: #15843e;
     --lt-22c55e-10: rgba(34, 197, 94, 0.135);
@@ -321,6 +324,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-50508a: #2121b9;
     --lt-55556e: #97a68d;
     --lt-5a5a78: #8e9d83;
+    --lt-5b5b66: #99a78f;
     --lt-5bbfe8: #0e6a90;
     --lt-5c5c7c: #8a9a7f;
     --lt-5cc98f: #158449;
@@ -370,6 +374,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-7c3aed-7: rgba(100, 21, 234, 0.095);
     --lt-7c3aed-8: rgba(100, 21, 234, 0.108);
     --lt-7c3aed-80: rgba(100, 21, 234, 1);
+    --lt-7c3aed-85: rgba(100, 21, 234, 1);
     --lt-7c3aed-90: rgba(100, 21, 234, 1);
     --lt-7d8db8: #1c4bca;
     --lt-7dd3fc: #0e6690;
@@ -445,6 +450,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-e0f2fe: #1c84ca;
     --lt-e2ded4: #283121;
     --lt-e2e8f0: #1e2518;
+    --lt-e3242b: #ba1c22;
     --lt-e3e6ec: #1e2518;
     --lt-e5e2d8: #242d1e;
     --lt-e6e6f0: #1d2b12;
@@ -545,10 +551,12 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-fef3c7: #a08208;
     --lt-ff5c5c: #ba1c1c;
     --lt-ff5f56: #ba241c;
+    --lt-ff7a00: #b35b09;
     --lt-ff7b72: #ba261c;
     --lt-ffb02e: #b37309;
     --lt-ffbd2e: #a07008;
     --lt-ffcb6b: #9a5b00;
+    --lt-ffd500: #a08708;
     --lt-ffffff: #1d2b12;
     --lt-ffffff-0: rgba(29, 43, 18, 0.0);
     --lt-ffffff-10: rgba(29, 43, 18, 0.14);

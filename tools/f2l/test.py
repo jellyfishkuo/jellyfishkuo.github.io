@@ -1,0 +1,68 @@
+"""魔術方塊 F2L 教室的測試：先開 python3 -m http.server 8770（repo 根目錄）。
+1. 41 種情況：公式套在 setup 上會把 F2L 做完、其他三個槽和十字在 setup 裡是好的、41 種彼此不同（模 U）。
+2. 練習模式：照答案按按鈕會判定轉好。
+3. 手機 375／320、電腦 1366，深淺色截圖到 /tmp/f2l/，檢查沒有 JS 錯誤、沒有橫向捲動、播放時區塊不會動。"""
+import asyncio, sys
+from playwright.async_api import async_playwright
+URL = 'http://localhost:8770/games/cube-f2l.html'
+CHECK = r"""() => {
+  const bad = [], sigs = new Set();
+  for (const c of CASES) {
+    const cs = cloneCube(c.setup);
+    const ok = cs.every(p => p.h[1] === 1 || p.h.filter(v => v).length === 1 || p.h + '' === CO + '' || p.h + '' === ED + '' || isHome(p));
+    if (!ok) bad.push(c.no + ' setup 弄亂了別的槽');
+    if (f2lDone(cs)) bad.push(c.no + ' 一開始就好了');
+    applyAlg(cs, c.alg); if (!f2lDone(cs)) bad.push(c.no + ' 主公式沒有解開');
+    for (const a of c.alts) { const t = cloneCube(c.setup); applyAlg(t, a); if (!f2lDone(t)) bad.push(c.no + ' 其他做法沒解開 ' + a); }
+    const k = []; for (let u = 0; u < 4; u++) { const t = cloneCube(c.setup); for (let i = 0; i < u; i++) applyAlg(t, 'U'); const a = find(t, CO), b = find(t, ED); k.push(JSON.stringify([a.p, a.m, b.p, b.m])); }
+    sigs.add(k.sort()[0]);
+  }
+  return { bad, n: CASES.length, distinct: sigs.size };
+}"""
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/opt/pw-browsers/chromium')
+        fails = []
+        for w, h, name, theme in [(375, 800, 'm', 'dark'), (320, 700, 's', 'light'), (1366, 860, 'd', 'light')]:
+            pg = await b.new_page(viewport={'width': w, 'height': h})
+            errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+            await pg.add_init_script(f"localStorage.setItem('jfk-theme', '{theme}')")
+            await pg.goto(URL); await pg.wait_for_timeout(600)
+            if name == 'm':
+                r = await pg.evaluate(CHECK); print('cases', r)
+                if r['bad'] or r['distinct'] != 41 or r['n'] != 41: fails.append(r)
+            await pg.screenshot(path=f'/tmp/f2l/{name}-learn.png')
+            # 播放時區塊不動
+            await pg.click('[data-pane="cases"]'); await pg.click('.case >> nth=36'); await pg.wait_for_timeout(300)
+            pos0 = await pg.evaluate("[...document.querySelectorAll('#pane-cases .say, #pane-cases .ctrl, #pane-cases .alts, #groups')].map(e => e.getBoundingClientRect().top + scrollY)")
+            n = await pg.evaluate('V.toks.length')
+            for i in range(n):
+                await pg.click('#v-cases [data-a="nextstep"]'); await pg.wait_for_timeout(120)
+                await pg.wait_for_function('!V.view.busy()')
+                pos = await pg.evaluate("[...document.querySelectorAll('#pane-cases .say, #pane-cases .ctrl, #pane-cases .alts, #groups')].map(e => e.getBoundingClientRect().top + scrollY)")
+                if any(abs(a - b2) > 0.5 for a, b2 in zip(pos, pos0)): fails.append(f'{name} 第 {i+1} 步區塊移動 {pos0} -> {pos}'); break
+            done = await pg.evaluate('f2lDone(V.view.cs)')
+            if not done: fails.append(name + ' 播完沒解開')
+            await pg.screenshot(path=f'/tmp/f2l/{name}-cases.png', full_page=(name != 'd'))
+            # 練習：照答案按
+            await pg.click('[data-pane="practice"]'); await pg.wait_for_timeout(300)
+            sol = await pg.evaluate('Q.sol')
+            for t in sol.split(' '):
+                if t.endswith('2'): ts = [t[0], t[0]]
+                else: ts = [t]
+                for x in ts:
+                    await pg.click(f'#pad button:text-is("{x}")'); await pg.wait_for_function('!PR.view.busy()')
+            res = await pg.text_content('#p-result')
+            if '轉好了' not in res: fails.append(name + ' 練習沒判定轉好：' + res)
+            await pg.screenshot(path=f'/tmp/f2l/{name}-prac.png', full_page=(name != 'd'))
+            for i in range(5): await pg.click('#p-next')
+            sw = await pg.evaluate('document.documentElement.scrollWidth')
+            if sw != w: fails.append(f'{name} 橫向捲動 {sw}')
+            if errs: fails.append(f'{name} JS 錯誤 {errs}')
+            await pg.close()
+        await b.close()
+        print('FAIL' if fails else 'OK', *fails, sep='\n')
+        sys.exit(1 if fails else 0)
+asyncio.run(main())

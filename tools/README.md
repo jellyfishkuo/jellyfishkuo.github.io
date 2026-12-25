@@ -89,3 +89,11 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `schema.sql`：在 Supabase 的 SQL Editor 整份貼上、按 Run（重複執行沒關係）。建立 `scores` 資料表（一台裝置一款遊戲一筆）和 `submit_score`、`top_scores` 兩個函式；資料表開了 RLS 而且沒有任何 policy，網頁只能呼叫這兩個函式。
 - 本機測試（不用連 Supabase）：容器裡的 Postgres 跑一次 `schema.sql`（先建 `anon`、`authenticated` 角色），再起一個把 `POST /rest/v1/rpc/<函式>` 轉成 `select <函式>(…)` 的小伺服器，頁面用 localStorage `jfk-board-test` = `{"url":"http://127.0.0.1:8771","key":"test"}` 指過去（只在 localhost 有效）。
 
+
+## f2l/：魔術方塊 F2L 教室
+
+- `core.js`：方塊模型（跟 `games/cube-f2l.html` 的 `#region core` 同一份），`node t1.js` 做基本檢查（`R U R' U'` 6 次回原樣等）。
+- `classify.js`：一個公式解的是哪一種情況（右前方角塊、邊塊的位置與方向，轉 0～3 次 U 取最小當指紋）。
+- `triggers.js`：把「轉上層（不轉／U／U'／U2）＋積木（R U R' 等 6 種、兩種大錘）」最多四組的約 108 萬種組合全部試一次，每種情況留最短的幾條，寫到 `trig_out.json`（約 1 分鐘）；`pick.js` 挑主公式與其他做法，輸出 `final.json`，內容貼進頁面的 `CASE_ALGS`。`search.js`／`run_search.js` 是 IDA* 最短解（只拿來比較）。
+- `test.py`：先開 `python3 -m http.server 8770`。檢查 41 種情況（公式解得開、題目沒弄亂其他槽、41 種彼此不同）、播放時區塊不動、練習模式照答案按會判定轉好、手機寬度與 JS 錯誤；截圖在 `/tmp/f2l/`。
+- `icon.py`：從 `assets/icons/cube-f2l.svg` 產生 32／180 px 的 PNG。

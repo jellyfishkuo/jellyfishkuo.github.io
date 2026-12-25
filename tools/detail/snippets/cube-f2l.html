@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做魔術方塊（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  canvas { width: 300px; height: 300px; display: block; margin: 0 auto; }
+  button { font: 700 15px monospace; min-width: 44px; padding: 6px; margin: 2px; }
+  #msg { min-height: 1.6em; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>魔術方塊 F2L 小練習</h1>
+<p>畫面上是一個 F2L 情況（白色在下、綠色在前）。用按鈕把右前方的角塊和邊塊放回去；按「答案」看電腦怎麼轉。</p>
+<canvas id="cv" width="600" height="600"></canvas>
+<p id="msg"></p>
+<div id="pad"></div>
+<button id="sol">答案</button> <button id="new">換一題</button>
+
+<script>
+// #region model
+// 方塊 = 26 顆小方塊。每顆記「原本的位置 h」「現在的位置 p」「轉了多少 m（3×3 整數矩陣）」。
+// 座標：x 往右(R)、y 往上(U)、z 往前(F)，每個值都是 -1、0、1。
+function rot(axis, q) {                         // 繞 axis 轉 q 個 90 度（右手定則：q=1 是逆時針）
+  const c = [1, 0, -1, 0][(q % 4 + 4) % 4], s = [0, 1, 0, -1][(q % 4 + 4) % 4];
+  if (axis === 0) return [[1, 0, 0], [0, c, -s], [0, s, c]];
+  if (axis === 1) return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+  return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+}
+const mul = (a, b) => a.map((r, i) => [0, 1, 2].map(j => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]));
+const mv = (a, v) => a.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+function newCube() {
+  const cs = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++)
+    if (x || y || z) cs.push({ h: [x, y, z], p: [x, y, z], m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+  return cs;
+}
+// 每一面：轉軸、哪一層。「順時針」是正對那一面看，等於右手定則的負方向
+const FACE = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] };
+function turn(cs, tok) {                        // tok 例如 R、U'、F2
+  const [axis, layer] = FACE[tok[0]];
+  const q = (tok[1] === "'" ? 1 : tok[1] === '2' ? 2 : -1) * layer;
+  const M = rot(axis, q);
+  for (const c of cs) if (c.p[axis] === layer) { c.p = mv(M, c.p); c.m = mul(M, c.m); }
+}
+const doAlg = (cs, alg) => alg.split(' ').filter(Boolean).forEach(t => turn(cs, t));
+// 公式倒過來做：順序反過來、每一步方向反過來（R → R'，R' → R，R2 不變）
+const invert = alg => alg.split(' ').reverse().map(t => t.endsWith("'") ? t[0] : t.endsWith('2') ? t : t + "'").join(' ');
+// #endregion
+
+// #region setup
+// 題目怎麼來：從拼好的方塊把「解法」倒著做一次，就得到這個解法剛好能解的情況。
+// 所以題目一定解得開，也不用自己手擺。
+const CASES = ["U R U' R'", "R U R'", "U' F' U F", "F' U' F", "R U' R' U R U R'", "R U2 R' U' R U R'", "R U R' U' R U R'"];
+// 第一、二層都回家了嗎？（上層和中心不管）
+const home = c => c.p.every((v, i) => v === c.h[i]) && c.m.every((r, i) => r.every((v, j) => v === (i === j ? 1 : 0)));
+const f2lDone = cs => cs.every(c => c.h[1] === 1 || c.h.filter(v => v).length === 1 || home(c));
+let cube, answer;
+function newCase() {
+  answer = CASES[Math.floor(Math.random() * CASES.length)];
+  cube = newCube(); doAlg(cube, invert(answer));
+  msg.textContent = ''; draw();
+}
+// #endregion
+
+// #region view
+// 畫法：把每顆小方塊看得到的面投影到畫面上，離眼睛遠的先畫（近的會蓋住遠的）。
+const COLOR = { R: '#ff7a00', L: '#e3242b', U: '#ffd500', D: '#ffffff', F: '#13a538', B: '#1e5bd8' };
+const DIRS = [[1, 0, 0, 'R'], [-1, 0, 0, 'L'], [0, 1, 0, 'U'], [0, -1, 0, 'D'], [0, 0, 1, 'F'], [0, 0, -1, 'B']];
+const yaw = -0.62, pitch = 0.5;
+function view([x, y, z]) {                      // 先繞 y 轉、再往下看
+  const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+  return [x1, y * Math.cos(pitch) - z1 * Math.sin(pitch), y * Math.sin(pitch) + z1 * Math.cos(pitch)];
+}
+function draw() {
+  const g = cv.getContext('2d'), S = 105, W = 600;
+  g.clearRect(0, 0, W, W);
+  const pt = v => { const a = view(v); return [W / 2 + a[0] * S, W / 2 - a[1] * S]; };
+  [...cube].sort((a, b) => view(a.p)[2] - view(b.p)[2]).forEach(c => {
+    for (const d of DIRS) {
+      const n = mv(c.m, d);                       // 這個面現在朝哪
+      if (view(n)[2] <= 0) continue;              // 背對我們的面不畫
+      const u = mv(c.m, d[0] ? [0, 1, 0] : [1, 0, 0]);
+      const w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+      const quad = s => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => pt([0, 1, 2].map(i => c.p[i] + n[i] / 2 + (u[i] * a + w[i] * b) * s)));
+      const isSticker = c.h[0] * d[0] + c.h[1] * d[1] + c.h[2] * d[2] === 1;   // 原本朝外的面才有貼紙
+      const top = c.h[1] === 1 && c.h.filter(v => v).length > 1 && String(c.h) !== '1,0,1' && String(c.h) !== '1,-1,1';
+      for (const [s, col] of [[0.5, '#15151b'], [0.42, isSticker ? (top ? '#5b5b66' : COLOR[d[3]]) : null]]) {
+        if (!col) continue;
+        g.beginPath(); quad(s).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fillStyle = col; g.fill();
+      }
+    }
+  });
+}
+// #endregion
+
+for (const t of ["R", "R'", "U", "U'", "F", "F'"]) {
+  const b = document.createElement('button'); b.textContent = t;
+  b.onclick = () => { turn(cube, t); draw(); msg.textContent = f2lDone(cube) ? '放好了！🎉' : ''; };
+  pad.appendChild(b);
+}
+document.getElementById('sol').onclick = () => { msg.textContent = '答案：' + answer; };
+document.getElementById('new').onclick = newCase;
+newCase();
+</script>
+</body>
+</html>
