@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做踩地雷（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #field { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; }
+  #field button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; background: #a9d873; font: 700 16px monospace; }
+  #field button.open { background: #f3efdf; }
+  #field button.see { outline: 3px solid #0891b2; }
+  #msg { min-height: 3.2em; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>踩地雷小練習</h1>
+<p>點一下翻開，按右鍵（手機長按）插旗。每一盤都不用猜。</p>
+<div id="field"></div>
+<p id="msg"></p>
+<button id="hint">幫我推一步</button> <button id="new">換一盤</button>
+
+<script>
+// #region board
+// 9×9、10 顆雷。num[i] 是第 i 格旁邊有幾顆雷，自己是雷就記 -1
+const W = 9, H = 9, M = 10, N = W * H;
+const NB = Array.from({ length: N }, (_, i) => {          // 每一格旁邊有哪幾格，先算好
+  const x = i % W, y = (i - x) / W, out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const a = x + dx, b = y + dy;
+    if ((dx || dy) && a >= 0 && b >= 0 && a < W && b < H) out.push(b * W + a);
+  }
+  return out;
+});
+function randomBoard() {
+  const start = Math.floor(Math.random() * N), mine = Array(N).fill(false);
+  for (let n = 0; n < M;) {                               // 起點和旁邊不放雷，所以起點一定是空白
+    const i = Math.floor(Math.random() * N);
+    if (!mine[i] && i !== start && !NB[start].includes(i)) { mine[i] = true; n++; }
+  }
+  return { start, num: mine.map((m, i) => m ? -1 : NB[i].filter(j => mine[j]).length) };
+}
+// 翻開一格；是空白（0）就把旁邊也翻開，一直擴散出去
+function open(know, num, i) {
+  const todo = [i];
+  while (todo.length) {
+    const c = todo.pop();
+    if (know[c] === 'open') continue;
+    know[c] = 'open';
+    if (num[c] === 0) todo.push(...NB[c]);
+  }
+}
+// #endregion
+
+// #region rules
+// know[i]：'' 不知道、'open' 翻開了、'mine' 推出來是雷。只看翻開的數字，不偷看答案
+function deduce(know, num) {
+  const clues = [];
+  for (let i = 0; i < N; i++) if (know[i] === 'open' && num[i] > 0) {
+    const cells = NB[i].filter(j => know[j] === '');                             // 還不知道的格子
+    if (cells.length) clues.push({ i, cells, need: num[i] - NB[i].filter(j => know[j] === 'mine').length });
+  }
+  // 推法 1：只看一個數字
+  for (const c of clues) {
+    if (c.need === 0) return { see: [c.i], safe: c.cells, mine: [], why: '雷都找到了，其他安全' };
+    if (c.need === c.cells.length) return { see: [c.i], safe: [], mine: c.cells, why: '剩下的格數剛好等於雷數，全部是雷' };
+  }
+  // 推法 2：兩個數字相減。a 多出來的雷，剛好等於只有 a 摸得到的格數
+  for (const a of clues) for (const b of clues) {
+    const onlyA = a.cells.filter(c => !b.cells.includes(c)), onlyB = b.cells.filter(c => !a.cells.includes(c));
+    if (a === b || onlyA.length === a.cells.length || a.need - b.need !== onlyA.length) continue;
+    if (onlyA.length || onlyB.length) return { see: [a.i, b.i], safe: onlyB, mine: onlyA, why: '兩個數字比一比，多出來的只能在那裡' };
+  }
+  return null;                                                                   // 推不出來了
+}
+// #endregion
+
+// #region make
+// 出題：亂放一盤，叫電腦從起點開始推。推得完才收，卡住（要用猜的）就丟掉重來
+function solvable(b) {
+  const know = Array(N).fill('');
+  open(know, b.num, b.start);
+  for (let d; (d = deduce(know, b.num));) {
+    d.mine.forEach(i => { know[i] = 'mine'; });
+    d.safe.forEach(i => open(know, b.num, i));
+  }
+  return b.num.every((v, i) => v < 0 || know[i] === 'open');
+}
+function makeBoard() {
+  for (let tries = 1; ; tries++) {
+    const b = randomBoard();
+    if (solvable(b)) return { ...b, tries };
+  }
+}
+// #endregion
+
+let B, know, see = [], over;
+const el = id => document.getElementById(id), msg = t => { el('msg').textContent = t; };
+function draw() {
+  el('field').replaceChildren(...know.map((k, i) => {
+    const b = document.createElement('button');
+    b.className = (k === 'open' ? 'open' : '') + (see.includes(i) ? ' see' : '');
+    b.textContent = k === 'open' ? B.num[i] || '' : k === 'mine' ? '🚩' : '';
+    b.onclick = () => dig(i);
+    b.oncontextmenu = e => { e.preventDefault(); if (!over && k !== 'open') { know[i] = k ? '' : 'mine'; draw(); } };
+    return b;
+  }));
+}
+function dig(i) {
+  if (over || know[i]) return;
+  see = [];
+  if (B.num[i] < 0) { over = true; know[i] = 'mine'; msg('踩到雷了！換一盤再試試。'); return draw(); }
+  open(know, B.num, i);
+  if (B.num.every((v, j) => v < 0 || know[j] === 'open')) { over = true; msg('全部翻開了！🎉'); }
+  draw();
+}
+function newGame() {
+  B = makeBoard(); know = Array(N).fill(''); open(know, B.num, B.start); see = []; over = false;
+  msg(`亂放了 ${B.tries} 盤，挑到這盤不用猜的。`); draw();
+}
+el('new').onclick = newGame;
+el('hint').onclick = () => {
+  if (over) return;
+  if (know.some((k, i) => k === 'mine' && B.num[i] >= 0)) return msg('有一支旗插錯了，先檢查一下。');
+  const d = deduce(know, B.num);
+  see = d.see; d.mine.forEach(i => { know[i] = 'mine'; }); msg(d.why); draw();
+  if (d.safe.length) { const keep = d.see; d.safe.forEach(dig); see = keep; draw(); }
+};
+newGame();
+</script>
+</body>
+</html>

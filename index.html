@@ -598,7 +598,7 @@
                 <div class="news" aria-label="最近更新">
                     <div class="news-h">🆕 最近更新</div>
                     <ul>
-                        <li><time datetime="2026-12-25">12/25</time><div><a href="games/clock.html">🕛 新作品：魔錶（Rubik's Clock），沒玩過也能一步一步學會</a></div></li>
+                        <li><time datetime="2026-12-25">12/25</time><div><a href="games/minesweeper.html">🚩 新作品：踩地雷，每一盤都不用猜，踩到會告訴你怎麼推</a></div></li>
                         <li><time datetime="2026-12-25">12/25</time><div><a href="games/cube.html#mosaic">🖼️ 魔術方塊教室新增「拼圖」：把圖案、文字、照片變成一整片方塊</a></div></li>
                         <li><time datetime="2026-12-22">12/22</time><div><a href="games/schulte.html">🌏 數字方格、跑酷有全球排行榜了，來挑戰！</a><span class="news-live" id="newsLive">玩完一局就能上傳，看看你是全球第幾名</span></div></li>
                     </ul>
@@ -670,6 +670,13 @@
                         <h3><a href="games/clock.html">魔錶</a></h3>
                         <p>正背兩面 18 個小鐘全部轉到 12 點，沒玩過也能從教學開始</p>
                         <div class="links"><a class="go" href="games/clock.html">開始學習 →</a><a href="games/clock-detail.html">技術介紹 →</a></div>
+                    </article>
+                    <article class="tile">
+                        <img class="only-dark" src="assets/icons/minesweeper.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/minesweeper-light.svg" alt="" width="38" height="38">
+                        <span class="tag">推理</span>
+                        <h3><a href="games/minesweeper.html">踩地雷</a></h3>
+                        <p>每一盤都不用猜；卡住有提示，踩到雷會說那格怎麼推</p>
+                        <div class="links"><a class="go" href="games/minesweeper.html">直接玩 →</a><a href="games/minesweeper-detail.html">技術介紹 →</a></div>
                     </article>
                     <article class="tile">
                         <img class="only-dark" src="assets/icons/hanoi.svg" alt="" width="38" height="38"><img class="only-light" src="assets/icons/hanoi-light.svg" alt="" width="38" height="38">
@@ -841,7 +848,7 @@
                         <p>真實世界的資料庫一直在變，資料會新增、刪除，利潤也會浮動。我關心的是怎麼設計樹、清單或位元模式這類資料結構，加上剪枝策略，讓資料更新時不必整個重新掃描，也能有效率地維護探勘結果；另外也會接觸空間資料庫的索引與關鍵字查詢。</p>
                         <p>課堂與研究之外，我很喜歡自己動手做些小工具和小遊戲：記錄家裡電費的網頁、每天換一題的拼圖求解器、可以跟朋友連線對戰的卡牌遊戲……把遇到的小麻煩或好玩的點子做成真的能用的東西，是我最享受的事。</p>
                         <div class="stats">
-                            <a class="stat" href="#projects"><b>19</b><span>小遊戲與工具</span></a>
+                            <a class="stat" href="#projects"><b>20</b><span>小遊戲與工具</span></a>
                             <a class="stat" href="#research"><b>35</b><span>研究互動 Demo</span></a>
                             <a class="stat ext" href="https://www.notion.so/34ac593666d9802ea9a9dc05f3df12d1" target="_blank" rel="noopener"><b>100+</b><span>演算法解題紀錄</span></a>
                             <a class="stat" href="#achievements"><b>10</b><span>程式競賽獲獎</span></a>
@@ -1268,7 +1275,8 @@
                 'games/bingo.html': ['去玩賓果 →', '賓果連線：每人一張 5×5，輪流喊數字，先連成 5 條線的人贏', '找朋友來玩賓果！開一個房間，最多 8 個人一起喊數字', '玩賓果的小訣竅：喊一個在你格子上「快要連成線」的數字', '賓果沒有朋友在線上也能玩，跟 3 隻電腦比賽'],
                 'games/hanoi.html': ['去搬盤子 →', '河內塔搬 64 個盤子要 2⁶⁴−1 步，我們先從 3 個開始就好', '看不懂遞迴？河內塔會一行一行跑給你看，還有呼叫堆疊', '河內塔隨便擺到一半也沒關係，它會告訴你下一步最好怎麼走'],
                 'games/cube.html': ['去轉方塊 →', '魔術方塊教室可以把照片變成好多顆魔術方塊，每一顆怎麼轉都會教你', '魔術方塊教室的「拼圖」裡，有一隻用 100 顆方塊拼成的我', 'F2L 有 41 種情況，可是每一種都只是「先配對、再放進去」', '學魔術方塊先練 R U R\' U\'：右手手腕上、食指撥、手腕下、左手撥回', 'OLL 有 57 條、PLL 有 21 條，可是兩段式只要先學 16 條就能拼完', '想練空間感？魔術方塊教室會問你：轉完 R U R\' 這格跑去哪', '白色十字拼不好？魔術方塊教室會算出每一題最少幾步', '魔術方塊轉到一半卡住？在「帶我拼」塗上顏色，一步一步教你拼完', '魔術方塊教室可以計時了，你幾秒拼得完一顆？'],
-                'games/clock.html': ['去轉魔錶 →', '魔錶只有一句口訣：想讓誰不動，就按它旁邊的針', '魔錶不用背公式，照教學做，最多 14 步就解得完', '魔錶正面有 9 個小鐘，背面還有 9 個，全部要指到 12 點', '魔錶怎麼轉順序都沒差，轉錯了再轉回來就好', '魔錶從 1 步的題目開始，你可以解到 4 步嗎？'],
+                'games/minesweeper.html': ['去踩地雷 →', '踩地雷每一盤都先讓電腦解過，保證不用猜', '踩地雷踩到雷也沒關係，會告訴你那格怎麼推，還能接著玩', '踩地雷過關的時候，雷會全部變成蘋果 🍎'],
+                'games/clock.html': ['去轉魔錶 →', '魔錶只有一句口訣：想讓誰不動，就按它旁邊的針', '魔錶不用背公式，照教學做，最多 14 步就解得完', '魔錶有每日一題，每個人拿到的都一樣，記得連續解', '魔錶正面有 9 個小鐘，背面還有 9 個，全部要指到 12 點', '魔錶怎麼轉順序都沒差，轉錯了再轉回來就好', '魔錶從 1 步的題目開始，你可以解到 4 步嗎？'],
                 'games/zip.html': ['來一題 →', '一筆畫 Zip 的題目是電腦當場出的，而且保證只有一種解', '玩 Zip 的時候，最後一定要停在最大的那個數字上喔', 'Zip 的題號可以分享，朋友打開就是同一題'],
                 'games/store-manager.html': ['去開店 →', '當超商店長要看收據，猜大家常常一起買什麼', '超商店長有陷阱：大家都會買的東西，不一定值得做優惠', '支持度、信賴度、提升度，在超商店長裡全部用得到'],
                 'games/lab-life.html': ['去當碩一生 →', '碩一生模擬器：18 週裡要讀 paper、跑實驗、撐過 meeting', '碩一生模擬器裡體力見底會病倒一週，記得休息', '碩一生模擬器有 6 種結局，你拿過「論文投上頂會」嗎？'],
@@ -1295,6 +1303,7 @@
                 'games/vertical-gomoku-detail.html': ['立式五子棋的電腦每一步都有時間預算，想太久會被叫停'],
                 'games/chess-detail.html': ['西洋棋的 Stockfish 是在你的瀏覽器裡算的，沒有伺服器', '一步棋好不好，是看你走完之後勝率掉了多少'],
                 'games/cube-detail.html': ['一顆 3×3 要轉出指定的一面，平均大約 8 轉就夠了，魔術方塊教室的技術介紹有寫怎麼找', '魔術方塊教室的 41 條 F2L 公式是電腦自己搜尋出來的，OLL、PLL 也全部用程式驗證過', '魔術方塊拆開隨便裝回去，只有 1/12 的機會拼得回來，技術介紹有寫為什麼'],
+                'games/minesweeper-detail.html': ['踩地雷困難的盤面隨便放，大約 84% 推到一半會卡住，所以平均要試 170 盤才收一盤', '踩地雷的「假設看看」，就是數學課的反證法'],
                 'games/clock-detail.html': ['魔錶有一千兩百多兆種樣子，可是每一種最多 14 步就解得完', '魔錶的題目會先查表確認過，寫最少 3 步就真的不會有 2 步的解'],
                 'games/zip-detail.html': ['一筆畫的題目是電腦當場出的，出完還會自己解一遍，確定只有一種解'],
                 'games/bingo-detail.html': ['賓果的電腦會幫每個數字打分數，快連成的線最優先', '多人賓果時，你的格子只有房主那邊有，別人看不到'],

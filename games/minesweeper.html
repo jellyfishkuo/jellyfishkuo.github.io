@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/minesweeper.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/minesweeper-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/minesweeper-180.png">
+    <title>踩地雷：每一盤都不用猜</title>
+    <meta name="description" content="每一盤都先由電腦解過，確定靠推理就能解完，不會最後剩兩格要用猜的。卡住可以看提示，會標出該看哪幾個數字、為什麼；踩到雷也會告訴你那格怎麼推，還能接著玩。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="踩地雷：每一盤都不用猜">
+    <meta property="og:description" content="每一盤都先由電腦解過，確定靠推理就能解完，不會最後剩兩格要用猜的。卡住可以看提示，會標出該看哪幾個數字、為什麼；踩到雷也會告訴你那格怎麼推，還能接著玩。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/minesweeper.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-minesweeper.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="jfk-paint" content="off"><!-- 兩種主題的顏色都寫在下面，不用自動換色 -->
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁 -->
+    <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
+    <script src="../assets/game-result.js" defer></script><!-- 結算卡 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: var(--lt-05050a, #05050a);
+            --panel: var(--lt-0f0f1a, #0f0f1a);
+            --panel-2: var(--lt-151527, #151527);
+            --border: var(--lt-262640, #262640);
+            --text: var(--lt-e6e6f0, #e6e6f0);
+            --muted: var(--lt-8a8aa3, #8a8aa3);
+            --accent: var(--lt-7c3aed, #7c3aed);
+            --accent2: var(--lt-06b6d4, #06b6d4);
+            --good: var(--lt-22c55e, #22c55e);
+            --warn: var(--lt-f59e0b, #f59e0b);
+            --bad: var(--lt-ef4444, #ef4444);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .wrap { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+        .back { display: inline-block; color: var(--muted); font: 0.8rem 'Space Mono', monospace; text-decoration: none; margin-bottom: 1rem; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 6vw, 2.3rem); line-height: 1.15; }
+        h1 small { display: block; font-size: 0.45em; color: var(--muted); font-weight: 400; margin-top: 0.35rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+        h2 { font-size: 1.1rem; }
+        b { color: var(--lt-ffffff, #fff); }
+        kbd, .mv { font: 700 0.92em 'Space Mono', monospace; background: var(--lt-1c1c33, #1c1c33); border: 1px solid var(--lt-34345a, #34345a); border-radius: 5px; padding: 0 0.3em; white-space: nowrap; }
+        [hidden] { display: none !important; }
+
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; min-width: 0; }
+        .muted { color: var(--muted); font-size: 0.9rem; }
+        button.btn {
+            background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+            padding: 0.4rem 0.7rem; font-size: 0.92rem; cursor: pointer; min-height: 38px; white-space: nowrap;
+        }
+        button.btn:hover:not(:disabled) { border-color: var(--accent2); }
+        button.btn:disabled { opacity: 0.4; cursor: default; }
+        button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--lt-ffffff, #fff); }
+        button.btn.on { border-color: var(--accent2); background: var(--lt-06b6d4-14, rgba(6, 182, 212, 0.14)); }
+        /* ── 工具列：捲動盤面時留在最上面，按鈕和提示一直看得到 ── */
+        .levels { display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; gap: 0.4rem; margin: 0.9rem 0 0; align-items: center; }
+        .levels .btn { padding-left: 0.1rem; padding-right: 0.1rem; }
+        .time { text-align: right; font: 700 1.15rem 'Space Mono', monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 0.45rem 0 0.4rem; }
+        .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+        .tools .btn { padding-left: 0.1rem; padding-right: 0.1rem; min-height: 42px; }
+        .msg { margin-top: 0.4rem; font-size: 0.92rem; line-height: 1.5; font-weight: 700; }
+        .msg.good { color: var(--good); }
+        .msg.bad { color: var(--bad); }
+        .msg i { font-style: normal; display: inline-block; min-width: 1.35em; text-align: center; border-radius: 5px; background: var(--lt-22d3ee, #22d3ee); color: var(--lt-05222a, #05222a); line-height: 1.35; padding: 0 0.15em; }
+
+        /* ── 盤面 ── */
+        .field {
+            --cell: var(--lt-34345c, #34345c); --cell-2: var(--lt-2d2d52, #2d2d52); --open: var(--lt-12121f, #12121f); --line: var(--lt-05050a, #05050a);
+            position: relative; width: min(100%, max(300px, (100vh - 335px) * 2 / 3)); aspect-ratio: 2 / 3; margin: 0.3rem auto 0; display: grid; gap: 2px; padding: 4px;
+            background: var(--line); border: 1px solid var(--border); border-radius: 12px; container-type: inline-size;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+        }
+        .field .c {
+            position: relative; min-width: 0; min-height: 0; border: 0; padding: 0; margin: 0; border-radius: 4px; background: var(--cell); color: var(--lt-ffffff, #fff); cursor: pointer; overflow: visible;
+            font: 700 18px/1 'Space Mono', 'Noto Sans TC', monospace; font-size: calc(100cqw / var(--w) * 0.56); display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
+        }
+        .field .c.alt { background: var(--cell-2); }
+        .field .c.o { background: var(--open); cursor: default; }
+        .field .c:not(.o):hover { filter: brightness(1.15); }
+        .field .c:focus-visible { outline: 2px solid var(--lt-ffffff, #fff); outline-offset: -2px; z-index: 3; }
+        .field .c.pop { animation: pop 0.18s; }
+        .field .c.boom { background: var(--lt-b91c1c, #b91c1c); }
+        .field.fruit .c.f { animation: hop 0.5s calc(var(--d) * 28ms) both; }
+        @keyframes pop { from { transform: scale(0.7); opacity: 0.4; } }
+        @keyframes hop { 0%, 100% { transform: none; } 45% { transform: translateY(-28%) scale(1.15); } }
+        .n1 { color: var(--lt-7db4ff, #7db4ff) !important; } .n2 { color: var(--lt-4ade80, #4ade80) !important; } .n3 { color: var(--lt-ff8585, #ff8585) !important; } .n4 { color: var(--lt-c9a0ff, #c9a0ff) !important; }
+        .n5 { color: var(--lt-fbbf24, #fbbf24) !important; } .n6 { color: var(--lt-22d3ee, #22d3ee) !important; } .n7 { color: var(--lt-f5a3e6, #f5a3e6) !important; } .n8 { color: var(--lt-e5e7eb, #e5e7eb) !important; }
+        /* 提示：青框＝看這個數字，綠＝安全，紅＝雷；用 box-shadow 畫，不會改變大小 */
+        .c.look { box-shadow: 0 0 0 3px var(--lt-22d3ee, #22d3ee); z-index: 2; }
+        .field .c.sup { font-size: calc(100cqw / var(--w) * 0.4); color: var(--lt-86efac, #86efac); } .field .c.sup.bad { color: var(--lt-fca5a5, #fca5a5); } .mini .c.sup { font-size: 12px; }      /* 假設看看：這格會變成雷還是空的 */
+        [data-theme="light"] .field .c.sup { color: #14532d; } [data-theme="light"] .field .c.sup.bad { color: #b91c1c; }
+        .c.clash { box-shadow: 0 0 0 3px var(--lt-ef4444, #ef4444); z-index: 2; }
+        .c.ask { box-shadow: 0 0 0 3px var(--lt-fbbf24, #fbbf24); z-index: 2; }
+        .c.safe { background: var(--lt-15803d, #15803d) !important; box-shadow: 0 0 0 2px var(--lt-86efac, #86efac); z-index: 1; }
+        .c.isMine { background: var(--lt-b91c1c, #b91c1c) !important; box-shadow: 0 0 0 2px var(--lt-fca5a5, #fca5a5); z-index: 1; }
+        .c.wrong { background: var(--lt-b45309, #b45309) !important; box-shadow: 0 0 0 3px var(--lt-fbbf24, #fbbf24); z-index: 2; }
+        .c[data-tag]::after { content: attr(data-tag); position: absolute; left: -3px; top: -5px; min-width: 1.35em; padding: 0 0.15em; border-radius: 5px; background: var(--lt-22d3ee, #22d3ee); color: var(--lt-05222a, #05222a); font: 700 11px/1.35 'Noto Sans TC', sans-serif; text-align: center; z-index: 4; }
+
+        [data-theme="light"] .field { --cell: #a9d873; --cell-2: #9fcf69; --open: #fbf6e3; --line: #1d2b12; border: 3px solid #1d2b12; box-shadow: 5px 5px 0 #1d2b12; }
+        [data-theme="light"] .field .c { color: #1d2b12; }
+        [data-theme="light"] .n1 { color: #1d4ed8 !important; } [data-theme="light"] .n2 { color: #15803d !important; } [data-theme="light"] .n3 { color: #c81e1e !important; } [data-theme="light"] .n4 { color: #6d28d9 !important; }
+        [data-theme="light"] .n5 { color: #9a3412 !important; } [data-theme="light"] .n6 { color: #0e7490 !important; } [data-theme="light"] .n7 { color: #a21caf !important; } [data-theme="light"] .n8 { color: #1f2937 !important; }
+        [data-theme="light"] .c.look { box-shadow: 0 0 0 3px #0891b2; }
+        [data-theme="light"] .c.safe { background: #4ade80 !important; box-shadow: 0 0 0 2px #15803d; }
+        [data-theme="light"] .c.isMine { background: #f87171 !important; box-shadow: 0 0 0 2px #b91c1c; }
+        [data-theme="light"] .c.boom { background: #f87171; }
+        [data-theme="light"] .c.wrong { background: #fbbf24 !important; box-shadow: 0 0 0 3px #b45309; }
+
+        /* ── 右邊（手機在下面）：玩法、三種推法、紀錄 ── */
+        .side h2 { margin: 1.1rem 0 0.3rem; } .side h2:first-child { margin-top: 0; }
+        .side ul { padding-left: 1.2rem; font-size: 0.92rem; } .side li { margin-bottom: 0.25rem; }
+        .way { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.8rem; align-items: center; margin-top: 0.7rem; font-size: 0.9rem; }
+        .way b { grid-column: 1 / -1; }
+        .mini { width: auto; aspect-ratio: auto; margin: 0.25rem 0 0 0.2rem; container-type: normal; box-shadow: none !important; border-width: 1px !important; border-radius: 8px; padding: 3px; }
+        .mini .c { width: 27px; height: 27px; font-size: 15px; cursor: default; }
+        .mini .c[data-tag]::after { font-size: 9px; }
+        table.rec { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.4rem; }
+        .rec th, .rec td { text-align: left; padding: 0.3rem 0.4rem 0.3rem 0; border-bottom: 1px solid var(--border); }
+        .rec th { color: var(--muted); font-weight: 400; font-size: 0.82rem; }
+        .two { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); margin-top: 0.4rem; }
+        @media (min-width: 860px) {
+            .two { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+            .bar { position: static; }
+        }
+        @media (max-width: 859px) { .side { margin-top: 0.8rem; } }
+        @media (max-width: 350px) { .tools .btn, .levels .btn { font-size: 0.82rem; } .time { font-size: 1rem; } .msg { font-size: 0.86rem; } }
+        @media (prefers-reduced-motion: reduce) { .field .c.pop, .field.fruit .c.f { animation: none; } }
+    </style>
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <main class="wrap">
+        <a class="back" href="../index.html#projects">回果汁龍首頁</a>
+        <h1>踩地雷 <small>每一盤都不用猜，靠推理就解得完</small></h1>
+
+        <div class="two">
+            <section aria-label="盤面">
+                <div class="levels" id="lv"><button class="btn" data-lv="0">簡單</button><button class="btn" data-lv="1">普通</button><button class="btn" data-lv="2">困難</button><span class="time" id="time">0:00</span></div>
+                <div class="bar">
+                    <div class="tools">
+                        <button class="btn" id="m-dig" aria-pressed="true">⛏️ 挖開</button><button class="btn" id="m-flag" aria-pressed="false">🚩 剩 <span id="left">14</span></button>
+                        <button class="btn" id="hint">提示</button><button class="btn" id="new">換一盤</button>
+                    </div>
+                    <p class="msg" id="msg" aria-live="polite"></p>
+                </div>
+                <div class="field" id="field" role="group" aria-label="踩地雷盤面" data-keep-color></div>
+            </section>
+
+            <section class="card side">
+                <h2>怎麼玩</h2>
+                <ul>
+                    <li>數字是<b>旁邊 8 格裡有幾顆雷</b>。把沒有雷的格子全部翻開就過關。</li>
+                    <li>點一下翻開；<b>長按</b>插旗（電腦按右鍵）。想一直插旗，先按上面的「🚩」。</li>
+                    <li>數字旁邊的旗子插夠了，<b>再點那個數字</b>，剩下的格子會一次翻開。</li>
+                    <li>踩到雷可以「接著玩」，只是這盤不算零失誤。</li>
+                </ul>
+                <h2>只有三種推法</h2>
+                <div class="way"><b>① 看一個數字</b><div class="field mini" id="ex1"></div><p>亮框的兩個 1 都已經有旗子了，旁邊剩下的都安全。反過來，沒開的格數剛好等於還差的雷數，就全部是雷。</p></div>
+                <div class="way"><b>② 兩個數字比一比（普通以上）</b><div class="field mini" id="ex2"></div><p>乙的兩格裡只有 1 顆雷；甲多摸到右邊一格，卻要 2 顆，所以多的那顆一定在右邊。</p></div>
+                <div class="way"><b>③ 假設看看（困難）</b><div class="field mini" id="ex3"></div><p>假設「？」是雷：中間的 1 滿了，①② 就安全；3 只能靠左邊三格，③④ 都是雷，下面紅框的 1 就太多了。所以「？」安全。</p></div>
+                <h2>紀錄</h2>
+                <table class="rec"><thead><tr><th>難度</th><th>解開</th><th>零失誤</th><th>最快</th></tr></thead><tbody id="rec"></tbody></table>
+                <p class="muted" style="margin-top:0.5rem">「最快」只算沒踩雷、沒看提示的。解開一盤，簡單 1 瓶、普通 2 瓶、困難 3 瓶蘋果汁給果汁龍。</p>
+                <p style="margin-top:0.7rem"><button class="btn" id="share">複製這盤的網址</button> <span class="muted" id="shared" aria-live="polite"></span></p>
+                <p class="muted" style="margin-top:0.7rem">電腦快捷鍵：方向鍵移動，<kbd>空白鍵</kbd> 翻開，<kbd>F</kbd> 插旗，<kbd>H</kbd> 提示。想知道怎麼確定「不用猜」，看<a href="minesweeper-detail.html" style="color:var(--accent2)">技術介紹</a>。</p>
+            </section>
+        </div>
+    </main>
+
+    <script>
+    // #region core
+    // 三種難度都是 2:3 的盤面，換難度時版面不會跳。tier 是這一盤最難會用到哪一種推法
+    const LEVELS = [
+        { name: '簡單', W: 8, H: 12, M: 14, tier: 1 },
+        { name: '普通', W: 10, H: 15, M: 27, tier: 2 },
+        { name: '困難', W: 12, H: 18, M: 45, tier: 3 },
+    ];
+    const UNK = 0, OPEN = 1, MINE = 2, SAFE = 3;      // 推理時每一格的狀態：不知道／已翻開／推出是雷／推出安全但還沒翻
+    const nbCache = {};
+    function neighbors(W, H) {
+        const key = W + 'x' + H; if (nbCache[key]) return nbCache[key];
+        return nbCache[key] = Array.from({ length: W * H }, (_, i) => {
+            const x = i % W, y = (i - x) / W, out = [];
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = x + dx, b = y + dy; if ((dx || dy) && a >= 0 && b >= 0 && a < W && b < H) out.push(b * W + a); }
+            return out;
+        });
+    }
+    // 可以指定種子的亂數（mulberry32）：同一個題號永遠是同一盤
+    function seeded(a) {
+        return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+    const countAround = (mine, nb) => nb.map((ns, i) => mine[i] ? -1 : ns.reduce((a, j) => a + mine[j], 0));
+
+    // 一個翻開的數字：旁邊還有哪些不知道的格子、還差幾顆雷
+    function clue(i, num, kn, nb) {
+        const cells = []; let need = num[i];
+        for (const j of nb[i]) if (kn[j] === UNK) cells.push(j); else if (kn[j] === MINE) need--;
+        return { i, cells, need };
+    }
+    function allClues(num, kn, nb) {
+        const out = [];
+        for (let i = 0; i < kn.length; i++) if (kn[i] === OPEN && num[i] > 0) { const c = clue(i, num, kn, nb); if (c.cells.length) out.push(c); }
+        return out;
+    }
+    // 第 1 種推法：只看一個數字（或只看剩下幾顆雷）
+    function rule1(clues, num, kn, mines) {
+        for (const c of clues) {
+            if (c.need === 0) return { tier: 1, kind: 'full', at: [c.i], safe: c.cells, mine: [] };
+            if (c.need === c.cells.length) return { tier: 1, kind: 'all', at: [c.i], known: num[c.i] - c.need, safe: [], mine: c.cells };
+        }
+        const rest = []; let left = mines; for (let i = 0; i < kn.length; i++) if (kn[i] === UNK) rest.push(i); else if (kn[i] === MINE) left--;
+        if (rest.length && left === 0) return { tier: 1, kind: 'none-left', at: [], safe: rest, mine: [] };
+        if (rest.length && left === rest.length) return { tier: 1, kind: 'rest-all', at: [], safe: [], mine: rest };
+        return null;
+    }
+    // 第 2 種推法：兩個數字相減。A 比 B 多出來的雷，剛好等於「只有 A 摸得到」的格數，那幾格就全是雷，「只有 B 摸得到」的全安全
+    function rule2(clues, nb, W) {
+        const at = new Map(clues.map(c => [c.i, c]));
+        for (const a of clues) {
+            const x = a.i % W, y = (a.i - x) / W;
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+                if (x + dx < 0 || x + dx >= W || y + dy < 0) continue;
+                const b = at.get((y + dy) * W + x + dx); if (!b || b === a) continue;
+                const onlyA = a.cells.filter(c => !b.cells.includes(c)); if (onlyA.length === a.cells.length || a.need - b.need !== onlyA.length) continue;
+                const onlyB = b.cells.filter(c => !a.cells.includes(c)); if (!onlyA.length && !onlyB.length) continue;
+                return { tier: 2, kind: 'minus', at: [a.i, b.i], both: a.cells.filter(c => b.cells.includes(c)), safe: onlyB, mine: onlyA, need: [a.need, b.need] };
+            }
+        }
+        return null;
+    }
+    // 第 3 種推法：先假設這格是雷（或不是雷），照第 1 種推法一直推，推到有數字湊不出來，就知道假設錯了
+    function assume(cell, isMine, num, kn, nb, lim) {
+        const k = Int8Array.from(kn), why = new Map([[cell, -1]]), order = [cell]; k[cell] = isMine ? MINE : SAFE;
+        for (let q = 0; q < order.length; q++) {
+            for (const i of nb[order[q]]) {
+                if (k[i] !== OPEN) continue; const c = clue(i, num, k, nb);
+                if (c.need < 0 || c.need > c.cells.length) {      // 湊不出來：往回找出真的有用到的那幾步
+                    const used = new Set(), back = n => { for (const j of nb[n]) if (why.has(j) && !used.has(j)) { used.add(j); if (why.get(j) >= 0) backAt(j); } }, backAt = j => { const n = why.get(j); for (const m of nb[n]) if (why.has(m) && order.indexOf(m) < order.indexOf(j) && why.get(m) !== n && !used.has(m)) { used.add(m); if (why.get(m) >= 0) backAt(m); } };
+                    back(i); used.add(cell);
+                    return { bad: i, over: c.need < 0, chain: order.filter(o => used.has(o) && o !== cell).map(o => ({ cell: o, mine: k[o] === MINE, by: why.get(o) })) };
+                }
+                if (!c.cells.length || (c.need && c.need !== c.cells.length)) continue;
+                for (const j of c.cells) { k[j] = c.need ? MINE : SAFE; why.set(j, i); order.push(j); }
+                if (order.length > lim) return null;
+            }
+        }
+        return null;
+    }
+    function rule3(clues, num, kn, nb, shortest) {
+        const seen = new Set(); let best = null;
+        for (const c of clues) for (const cell of c.cells) {
+            if (seen.has(cell)) continue; seen.add(cell);
+            for (const m of [true, false]) {
+                const r = assume(cell, m, num, kn, nb, 40); if (!r) continue;
+                const d = { tier: 3, kind: 'suppose', at: [r.bad], ...r, cell, guess: m, safe: m ? [cell] : [], mine: m ? [] : [cell] };
+                if (!shortest) return d; if (!best || d.chain.length < best.chain.length) best = d;
+            }
+        }
+        return best;
+    }
+    // 下一個推得出來的東西；maxTier 是最多用到第幾種推法
+    function deduce(num, kn, W, H, mines, maxTier = 3, shortest = false) {
+        const nb = neighbors(W, H), clues = allClues(num, kn, nb);
+        return rule1(clues, num, kn, mines) || (maxTier > 1 && rule2(clues, nb, W)) || (maxTier > 2 && rule3(clues, num, kn, nb, shortest)) || null;
+    }
+    // 翻開一格；是 0 就把旁邊一起翻開。回傳這次翻開的格子
+    function openFrom(i, num, kn, nb) {
+        const out = [], st = [i];
+        while (st.length) { const c = st.pop(); if (kn[c] === OPEN) continue; kn[c] = OPEN; out.push(c); if (num[c] === 0) for (const j of nb[c]) if (kn[j] !== OPEN) st.push(j); }
+        return out;
+    }
+    // 從起點開始照推法解，解得完就回傳每種推法用了幾次；卡住回傳 null（卡住＝得用猜的）
+    function solve(num, start, W, H, mines, maxTier = 3) {
+        const nb = neighbors(W, H), kn = new Int8Array(W * H), used = [0, 0, 0, 0]; openFrom(start, num, kn, nb);
+        for (;;) {
+            const d = deduce(num, kn, W, H, mines, maxTier); if (!d) break;
+            used[d.tier]++; d.mine.forEach(i => { kn[i] = MINE; }); d.safe.forEach(i => openFrom(i, num, kn, nb));
+        }
+        return kn.every((k, i) => k === OPEN || num[i] < 0) ? used : null;
+    }
+    // 出題：亂放地雷，解得完而且剛好要用到這個難度的推法才收，不行就換下一個題號。所以收下來的題號，下次一次就做得出來
+    function tryBoard(lv, seed) {
+        const { W, H, M, tier } = LEVELS[lv], nb = neighbors(W, H), N = W * H, rnd = seeded(seed * 3 + lv);
+        const start = Math.floor(rnd() * N), ban = new Set([start, ...nb[start]]), mine = new Uint8Array(N);
+        for (let n = 0; n < M;) { const i = Math.floor(rnd() * N); if (!mine[i] && !ban.has(i)) { mine[i] = 1; n++; } }
+        const num = countAround(mine, nb), used = solve(num, start, W, H, M, tier);
+        return used && (tier === 1 || used[tier] >= (tier === 2 ? 2 : 1)) ? { lv, seed, W, H, M, start, num, used } : null;
+    }
+    // #endregion
+
+    const $ = id => document.getElementById(id);
+    const STORE = 'jfk-mines-v1';
+    let store = {};
+    try { store = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { store = {}; }
+    if (typeof store !== 'object' || Array.isArray(store)) store = {};
+    if (!store.rec || typeof store.rec !== 'object') store.rec = {};      // 每個難度：n 解開幾盤、clean 零失誤幾盤、best 最快毫秒
+    const save = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* 存不了照樣能玩 */ } };
+
+    // G：這一盤。kn 是翻開了沒，flag 是玩家插的旗；over '' 進行中／'lost' 踩到雷／'win'
+    let G = null, NB = null, cells = [], flagMode = false, tick = 0;
+    const field = $('field'), WAYS = ['', '看一個數字', '兩個數字比一比', '假設看看'], CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
+    const elapsed = () => G.t + (G.since ? Date.now() - G.since : 0), clockOf = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const say = (t, cls = '') => { $('msg').className = 'msg ' + cls; $('msg').innerHTML = t; };      // 只放自己寫的句子，沒有使用者輸入
+
+    // ── 出題：先用 40 毫秒找，找不到就分段找（困難平均要試 160 多盤），畫面不會卡住；閒著時先找好下一盤 ──
+    const ready = {}, hunt = {};
+    function search(lv, budget) {
+        const end = performance.now() + budget; if (hunt[lv] === undefined) hunt[lv] = Math.floor(Math.random() * 1e8);
+        do { const b = tryBoard(lv, hunt[lv]++); if (b) { delete hunt[lv]; ready[lv] = b; return true; } } while (performance.now() < end);
+        return false;
+    }
+    function prefetch(lv) { if (!ready[lv] && G && G.lv === lv && !search(lv, 8)) setTimeout(() => prefetch(lv), 40); }
+    let wanted = -1;
+    function newGame(lv) {
+        wanted = lv; if (window.jfkResultHide) jfkResultHide(); document.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', +b.dataset.lv === lv));
+        const go = () => { if (wanted !== lv) return; if (!ready[lv] && !search(lv, 40)) { say('出題中，正在找一盤不用猜的…'); setTimeout(go, 0); return; } const b = ready[lv]; delete ready[lv]; start(b); };
+        go();
+    }
+    function start(b, saved) {
+        wanted = b.lv; NB = neighbors(b.W, b.H); const N = b.W * b.H, mine = b.num.map(v => v < 0);
+        G = { ...b, mine, kn: new Int8Array(N), flag: new Uint8Array(N), t: 0, since: 0, over: '', fails: 0, hints: 0, stage: 0, d: null, focus: b.start };
+        if (saved) { [...saved.k].forEach((c, i) => { if (c === '1' && !mine[i]) G.kn[i] = OPEN; else if (c === 'f') G.flag[i] = 1; }); G.t = saved.t || 0; G.fails = saved.fails || 0; G.hints = saved.hints || 0; }
+        openFrom(b.start, b.num, G.kn, NB);
+        field.style.gridTemplateColumns = `repeat(${b.W}, minmax(0, 1fr))`; field.style.gridTemplateRows = `repeat(${b.H}, minmax(0, 1fr))`; field.style.setProperty('--w', b.W); field.classList.remove('fruit'); field.textContent = '';
+        cells = Array.from({ length: N }, (_, i) => { const c = document.createElement('button'); c.type = 'button'; c.tabIndex = i === G.focus ? 0 : -1; c.style.setProperty('--d', i % b.W + Math.floor(i / b.W)); c.dataset.i = i; field.appendChild(c); return c; });
+        document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', +x.dataset.lv === b.lv)); try { history.replaceState(null, '', `#${b.lv}-${b.seed}`); } catch (e) { /* 沒關係 */ }
+        store.lv = b.lv; keep(); draw(); hush(); clearInterval(tick); tick = setInterval(showTime, 250); showTime(); $('shared').textContent = ''; setTimeout(() => prefetch(b.lv), 600);
+    }
+    function keep() {      // 記住玩到一半的盤面，重新整理可以接著玩
+        store.cur = G.over === 'win' ? null : { lv: G.lv, seed: G.seed, t: elapsed(), fails: G.fails, hints: G.hints, k: Array.from(G.kn, (k, i) => k === OPEN ? '1' : G.flag[i] ? 'f' : '0').join('') }; save();
+    }
+    const showTime = () => { $('time').textContent = clockOf(elapsed()); };
+    const hush = () => say(G.t || G.since ? `還有 ${G.num.filter((v, i) => v >= 0 && G.kn[i] !== OPEN).length} 格要翻開。卡住就按「提示」。` : `已經幫你翻開一塊，從邊邊的數字開始推。這盤會用到：${WAYS.slice(1, LEVELS[G.lv].tier + 1).map((w, i) => CIRC[i] + w).join('、')}。`);
+
+    // ── 畫面：只改有變的格子 ──
+    function draw(pop = []) {
+        const d = G.d, tag = {}, cls = {}, sup = {}, add = (i, c, t) => { cls[i] = (cls[i] || '') + ' ' + c; if (t) tag[i] = t; };
+        if (d) {
+            (d.given || []).forEach(c => { add(c.cell, 'sup' + (c.mine ? ' bad' : '')); sup[c.cell] = c.mine ? '雷' : '空'; });
+            if (d.kind === 'wrong') d.at.forEach(i => add(i, 'wrong'));
+            else if (d.kind === 'suppose') { add(d.cell, d.shown ? d.guess ? 'safe' : 'isMine' : 'ask', '？'); if (d.shown) { add(d.bad, 'clash'); d.chain.forEach((c, k) => { add(c.cell, 'look sup' + (c.mine ? ' bad' : ''), CIRC[k] || ''); sup[c.cell] = c.mine ? '雷' : '空'; }); } }
+            else { d.at.forEach((i, k) => add(i, 'look', d.kind === 'minus' ? '甲乙'[k] : '')); if (d.shown) { d.safe.forEach(i => add(i, 'safe')); d.mine.forEach(i => add(i, 'isMine')); } }
+        }
+        cells.forEach((c, i) => {
+            const o = G.kn[i] === OPEN, v = G.num[i], f = G.flag[i], b = G.boom === i && G.over === 'lost', alt = (i % G.W + Math.floor(i / G.W)) % 2;
+            const k = 'c' + (o ? ' o n' + v : alt ? ' alt' : '') + (f ? ' f' : '') + (b ? ' boom' : '') + (pop.includes(i) ? ' pop' : '') + (cls[i] || ''), t = o ? v || '' : b ? '💥' : f ? G.over === 'win' ? '🍎' : '🚩' : sup[i] || '';
+            if (c.className !== k) c.className = k; if (c.textContent !== String(t)) c.textContent = t; if (tag[i]) c.dataset.tag = tag[i]; else if (c.dataset.tag) delete c.dataset.tag;
+            const a = `第 ${Math.floor(i / G.W) + 1} 排第 ${i % G.W + 1} 格，${o ? v ? v : '空的' : f ? '插了旗' : '沒翻開'}`; if (c.getAttribute('aria-label') !== a) c.setAttribute('aria-label', a);
+        });
+        $('left').textContent = G.M - G.flag.reduce((a, b) => a + b, 0); $('hint').textContent = G.over === 'lost' ? '接著玩' : '提示'; $('hint').disabled = G.over === 'win'; $('hint').classList.toggle('primary', G.over === 'lost'); $('new').classList.toggle('primary', G.over === 'win');
+        $('m-dig').classList.toggle('on', !flagMode); $('m-flag').classList.toggle('on', flagMode); $('m-dig').setAttribute('aria-pressed', !flagMode); $('m-flag').setAttribute('aria-pressed', flagMode);
+    }
+
+    // ── 玩 ──
+    const begin = () => { if (!G.since) G.since = Date.now(); };
+    function dig(list) {
+        begin(); const hit = list.find(i => G.mine[i]); G.d = null; G.stage = 0;
+        const popped = list.filter(i => !G.mine[i]).flatMap(i => openFrom(i, G.num, G.kn, NB)); popped.forEach(i => { G.flag[i] = 0; });
+        if (hit !== undefined) return lose(hit, popped);
+        if (G.num.every((v, i) => v < 0 || G.kn[i] === OPEN)) return win(popped);
+        draw(popped); hush(); keep();
+    }
+    function toggle(i) { if (G.over || G.kn[i] === OPEN) return; begin(); G.flag[i] ^= 1; if (G.d && G.d.kind === 'wrong') G.d = null; draw(); keep(); if (navigator.vibrate) navigator.vibrate(15); if (!G.d) hush(); }
+    function tap(i, flagging) {
+        if (!G || G.over) return;
+        if (G.kn[i] !== OPEN) { if (flagging) toggle(i); else if (G.flag[i]) say('這格插了旗。要翻開的話，先長按把旗子拿掉。'); else dig([i]); return; }
+        const v = G.num[i]; if (!v) return; const shut = NB[i].filter(j => G.kn[j] !== OPEN), flags = shut.filter(j => G.flag[j]), rest = shut.filter(j => !G.flag[j]);
+        if (!rest.length) return; if (flags.length === v) dig(rest); else say(`這個 ${v} 旁邊插了 ${flags.length} 支旗，插滿 ${v} 支再點它，剩下的會一次翻開。`);
+    }
+    // 踩到雷：說這格怎麼推得出來。先把（現在看得到的）全部推一輪，看哪一步會推到它
+    function lose(hit, popped) {
+        G.t = elapsed(); G.since = 0; G.over = 'lost'; G.boom = hit; G.fails++; G.bad = G.flag.reduce((a, f, i) => { if (f && !G.mine[i]) a.push(i); return a; }, []);
+        const near = G.bad.filter(i => NB[hit].some(j => NB[j].includes(i))), d = near.length ? null : proof(hit); G.d = d ? { ...d, shown: true } : null;
+        draw(popped); say(near.length ? '踩到雷了！附近有旗子插錯，按「接著玩」會幫你拿掉。' : d ? '踩到雷了！這格推得出來：' + explain(d) : '踩到雷了！這格現在還推不出來，要先開別的地方。不確定的時候按「提示」，一定有推得出來的。', 'bad'); showTime(); keep();
+        // 這時候不叫小果汁龍說話：對話框會蓋到盤面上的說明
+    }
+    function proof(target) {
+        const kn = G.kn.slice(); G.flag.forEach((f, i) => { if (f && G.mine[i] && i !== target) kn[i] = MINE; });
+        for (;;) {
+            const d = deduce(G.num, kn, G.W, G.H, G.M, 3, true); if (!d) return null;
+            if (d.mine.includes(target)) {      // 說明會用到、但玩家還沒插旗或翻開的格子，也一起標出來，數字才對得起來
+                const see = new Set([...d.at, ...(d.chain || []).map(c => c.by)].flatMap(i => NB[i]));
+                return { ...d, given: [...see].filter(j => (kn[j] === MINE && !G.flag[j]) || kn[j] === SAFE).map(j => ({ cell: j, mine: kn[j] === MINE })) };
+            }
+            d.mine.forEach(i => { kn[i] = MINE; }); d.safe.forEach(i => { kn[i] = SAFE; });
+        }
+    }
+    function goOn() {      // 接著玩：踩到的那格插旗，插錯的旗子拿掉
+        G.flag[G.boom] = 1; G.bad.forEach(i => { G.flag[i] = 0; }); G.over = ''; G.d = null; G.stage = 0; G.since = Date.now(); draw(); hush(); keep();
+    }
+    function win(popped) {
+        G.t = elapsed(); G.since = 0; G.over = 'win'; G.mine.forEach((m, i) => { G.flag[i] = m ? 1 : 0; }); field.classList.add('fruit'); draw(popped); showTime();
+        const r = store.rec[G.lv] = store.rec[G.lv] || { n: 0, clean: 0, best: 0 }, clean = !G.fails && !G.hints, rec = clean && (!r.best || G.t < r.best); r.n++; if (!G.fails) r.clean++; if (rec) r.best = G.t; keep(); records();
+        say(`全部翻開了！${G.M} 顆雷都變成蘋果了 🍎`, 'good');
+        if (window.jfkReward) jfkReward('mines', G.lv + 1, { key: `mines-${G.lv}-${G.seed}`, gift: G.lv && clean ? 'mines' : undefined });
+        if (window.jfkPetCheer) jfkPetCheer(clean ? '一次都沒踩到！好會推' : '都是蘋果！可以吃嗎');
+        if (window.jfkResult) jfkResult({ icon: '🍎', title: `${LEVELS[G.lv].name}過關！`, record: rec, lines: [`${clockOf(G.t)}・${clean ? '沒踩雷，也沒看提示' : `踩到 ${G.fails} 次雷、看了 ${G.hints} 次提示`}`, r.best ? `最快 ${clockOf(r.best)}` : '沒踩雷、沒看提示，才會列入最快'], again: () => newGame(G.lv), againLabel: '再來一盤' });
+    }
+
+    // ── 提示：第一次只說看哪裡，再按一次才說為什麼 ──
+    const badge = t => `<i>${t}</i>`;
+    function explain(d) {
+        const v = G.num[d.at[0]], n = d.mine.length;
+        if (d.kind === 'full') return `亮框的 ${v} 旁邊 ${v} 顆雷都找到了，其他格都安全。`;
+        if (d.kind === 'all') return `亮框的 ${v} ${d.known ? `已經有 ${d.known} 顆，還差 ${n} 顆，` : ''}旁邊沒開的剛好剩 ${n} 格，全部是雷。`;
+        if (d.kind === 'none-left') return '雷全部找到了，剩下的格子都安全。';
+        if (d.kind === 'rest-all') return `還有 ${n} 顆雷，也剛好剩 ${n} 格，所以全部是雷。`;
+        if (d.kind === 'minus') return d.need[0] === d.need[1] && !d.mine.length ? `甲和乙都還差 ${d.need[0]} 顆，而且甲的格子乙全都摸得到，所以乙多出來的格子安全。` : `甲還差 ${d.need[0]} 顆、乙還差 ${d.need[1]} 顆。共用的格子最多 ${d.need[1]} 顆，甲多的 ${n} 顆只能在紅色${d.safe.length ? '，綠色就安全' : ''}。`;
+        const m = d.chain.length, seq = m ? (m > 9 ? '旁邊的格子' : badge(CIRC[0]) + (m > 1 ? '到' + badge(CIRC[m - 1]) : '')) + '就跟著定下來，' : '';
+        return `假設${badge('？')}${d.guess ? '是雷' : '安全'}，${seq}結果紅框的 ${G.num[d.bad]} ${d.over ? '旁邊雷太多' : '湊不到那麼多雷'}。所以${badge('？')}${d.guess ? '安全' : '是雷'}。`;
+    }
+    function nextHint() {
+        const wrong = []; G.flag.forEach((f, i) => { if (f && !G.mine[i]) wrong.push(i); }); if (wrong.length) return { kind: 'wrong', at: [wrong[0]], safe: [], mine: [], shown: true };
+        const kn = G.kn.slice(); G.flag.forEach((f, i) => { if (f) kn[i] = MINE; });
+        return deduce(G.num, kn, G.W, G.H, G.M, 3, true);
+    }
+    function hint() {
+        if (!G || G.over === 'win') return; if (G.over === 'lost') return goOn(); begin();
+        const old = G.d, still = old && !old.shown; if (!still) G.hints++;
+        if (still) old.shown = true; else { G.d = nextHint(); if (!G.d) return; if (!G.d.at.length) G.d.shown = true; }
+        const d = G.d; if (d.kind === 'wrong') say('這支旗插錯了，先拿掉再繼續。', 'bad');
+        else if (d.shown) say(explain(d)); else say(d.kind === 'suppose' ? `看${badge('？')}那格，用「假設看看」：它是雷的話會怎樣？想不到再按一次提示。`.replace('它是雷', d.guess ? '它是雷' : '它安全') : d.kind === 'minus' ? `比一比${badge('甲')}和${badge('乙')}這兩個數字。想不到再按一次提示。` : '看亮框的那個數字，數一數旁邊。想不到再按一次提示。');
+        draw(); keep();
+    }
+
+    // ── 操作：點、長按、右鍵、鍵盤 ──
+    let press = null, eat = false;
+    const cellOf = e => { const c = e.target.closest && e.target.closest('.c'); return c && field.contains(c) ? +c.dataset.i : -1; };
+    field.addEventListener('pointerdown', e => {
+        const i = cellOf(e); eat = false; if (i < 0 || !G || e.pointerType === 'mouse') return; clearTimeout(press && press.timer);
+        press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { eat = true; press = null; if (G.kn[i] !== OPEN) tap(i, !flagMode || !!G.flag[i]); }, 330) };
+    });
+    field.addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) { clearTimeout(press.timer); press = null; } });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) field.addEventListener(t, () => { if (press) { clearTimeout(press.timer); press = null; } });
+    field.addEventListener('click', e => { const i = cellOf(e); if (eat) { eat = false; return; } if (i >= 0) { focusOn(i, false); tap(i, flagMode); } });
+    field.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType && e.pointerType !== 'mouse') return; const i = cellOf(e); if (i >= 0 && G && !press && !eat) { focusOn(i, false); toggle(i); } });
+    function focusOn(i, real = true) { if (!cells[i]) return; cells[G.focus].tabIndex = -1; G.focus = i; cells[i].tabIndex = 0; if (real) cells[i].focus(); }
+    document.addEventListener('keydown', e => {
+        if (!G || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), mv = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+        if (mv && (document.activeElement === document.body || field.contains(document.activeElement))) { e.preventDefault(); const x = G.focus % G.W + mv[0], y = Math.floor(G.focus / G.W) + mv[1]; focusOn(x >= 0 && x < G.W && y >= 0 && y < G.H ? y * G.W + x : G.focus); }
+        else if (k === 'f' && field.contains(document.activeElement)) toggle(G.focus); else if (k === 'h') hint();
+    });
+    $('m-dig').addEventListener('click', () => { flagMode = false; draw(); }); $('m-flag').addEventListener('click', () => { flagMode = true; draw(); });
+    $('hint').addEventListener('click', hint); $('new').addEventListener('click', () => newGame(G ? G.lv : 0));
+    document.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => newGame(+b.dataset.lv)));
+    $('share').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); $('shared').textContent = '複製好了，貼給朋友比比看'; } catch (e) { $('shared').textContent = '複製不了，請直接複製網址列'; } });
+    document.addEventListener('visibilitychange', () => { if (!G || G.over) return; if (document.hidden) { if (G.since) { G.t = elapsed(); G.since = 0; G.nap = true; keep(); } } else if (G.nap) { G.nap = false; G.since = Date.now(); } });      // 切走就停錶
+
+    // ── 紀錄、小圖、說明的高度 ──
+    function records() {
+        const tb = $('rec'); tb.textContent = '';
+        LEVELS.forEach((L, i) => { const r = store.rec[i] || {}, tr = document.createElement('tr'); [`${L.name}（${L.M} 顆雷）`, `${r.n || 0} 盤`, `${r.clean || 0} 盤`, r.best ? clockOf(r.best) : '還沒有'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); tb.appendChild(tr); });
+    }
+    function mini(id, rows) {      // 每格「內容|class|標籤」，# 是沒翻開
+        const w = rows[0].length, el = $(id); el.style.gridTemplateColumns = `repeat(${w}, 27px)`;
+        rows.flat().forEach((s, i) => { const [t, c = '', tag] = s.split('|'), n = document.createElement('span'), open = /^\d?$/.test(t); n.className = 'c ' + (open ? 'o n' + (t || 0) : (i % w + Math.floor(i / w)) % 2 ? 'alt' : '') + ' ' + c; n.textContent = t === '#' ? '' : t; if (tag) n.dataset.tag = tag; el.appendChild(n); });
+    }
+    mini('ex1', [['🚩', '#|safe', '#|safe', '#'], ['1|look', '1|look', '1', '1']]);
+    mini('ex2', [['#', '#', '#|isMine'], ['1|look|乙', '2|look|甲', '1']]);
+    mini('ex3', [['#', '空|look sup|①', '空|look sup|②', '#|safe|？', '#'], ['雷|look sup bad|③', '3', '1', '2', '#'], ['雷|look sup bad|④', '1|clash', '', '1', '#']]);
+    new ResizeObserver(() => {      // 說明固定用最長的那句留高度，盤面不會上下跳
+        const m = $('msg'), w = m.clientWidth; if (!w || m.dataset.w === String(w)) return; m.dataset.w = w; const t = document.createElement('p'); t.className = 'msg'; t.style.cssText = `position:absolute;visibility:hidden;width:${w}px`; m.parentNode.appendChild(t); let h = 0;
+        [`踩到雷了！這格推得出來：假設${badge('？')}安全，${badge('①')}到${badge('⑦')}就跟著定下來，結果紅框的 2 湊不到那麼多雷。所以${badge('？')}是雷。`, '踩到雷了！這格推得出來：甲還差 3 顆、乙還差 2 顆。共用的格子最多 2 顆，甲多的 1 顆只能在紅色，綠色就安全。', '踩到雷了！這格現在還推不出來，要先開別的地方。不確定的時候按「提示」，一定有推得出來的。', '已經幫你翻開一塊，從邊邊的數字開始推。這盤會用到：①看一個數字、②兩個數字比一比、③假設看看。'].forEach(x => { t.innerHTML = x; h = Math.max(h, t.getBoundingClientRect().height); });
+        t.remove(); m.style.minHeight = Math.ceil(h) + 'px';
+    }).observe($('msg'));
+
+    // ── 開始：網址有題號就開那一盤，不然接著上次的 ──
+    function boot() {
+        const m = location.hash.match(/^#([0-2])-(\d{1,9})$/), cur = store.cur && typeof store.cur === 'object' && LEVELS[store.cur.lv] ? store.cur : null; let b;
+        if (cur && (!m || (+m[1] === cur.lv && +m[2] === cur.seed)) && typeof cur.k === 'string' && (b = tryBoard(cur.lv, cur.seed)) && cur.k.length === b.W * b.H) return start(b, cur);
+        if (m && (b = tryBoard(+m[1], +m[2]))) return start(b);
+        newGame(LEVELS[store.lv] ? store.lv : 0);
+    }
+    records(); boot(); window.addEventListener('hashchange', boot);
+    </script>
+</body>
+
+</html>

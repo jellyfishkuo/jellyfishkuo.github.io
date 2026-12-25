@@ -161,6 +161,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-05050a-50: rgba(255, 255, 255, 0.75);
     --lt-05050a-85: rgba(255, 255, 255, 1);
     --lt-05050f: #e4e4f6;
+    --lt-05222a: #e2f3f8;
     --lt-059669: #158461;
     --lt-06b6d4: #0e7490;
     --lt-06b6d4-10: rgba(6, 182, 212, 0.135);
@@ -222,6 +223,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-151527: #eef4e9;
     --lt-15152a: #edf4e8;
     --lt-152a38: #e9f1e2;
+    --lt-15803d: #15803d;
     --lt-16162a: #ecf4e7;
     --lt-161b22: #eff5ea;
     --lt-16a34a: #15843e;
@@ -292,6 +294,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-2c2c3c: #e1ecd8;
     --lt-2c2c44: #deebd5;
     --lt-2c2c48: #cad1c5;
+    --lt-2d2d52: #c3cbbd;
     --lt-2dd4bf: #0e9080;
     --lt-2e2108: #f8f1e2;
     --lt-2ecc8f: #158459;
@@ -300,6 +303,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-332a52: #c5cdbf;
     --lt-34344e: #c1c9bb;
     --lt-34345a: #151579;
+    --lt-34345c: #16167a;
     --lt-34d399: #15845b;
     --lt-38bdf8: #0e6890;
     --lt-39307d: #281a93;
@@ -387,6 +391,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-7c3aed-85: rgba(100, 21, 234, 1);
     --lt-7c3aed-90: rgba(100, 21, 234, 1);
     --lt-7d8db8: #1c4bca;
+    --lt-7db4ff: #1c65ca;
     --lt-7dd3fc: #0e6690;
     --lt-7ee787: #15841f;
     --lt-818cf8: #1c2cca;
@@ -430,6 +435,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-a97f2f: #b37909;
     --lt-a9b2dd: #3f4e34;
     --lt-b07cf0: #7626d9;
+    --lt-b45309: #b35309;
     --lt-b4b4c8: #445438;
     --lt-b91c1c: #b91c1c;
     --lt-bbf7d0: #15843c;
@@ -447,6 +453,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-c6c6d6: #3d4a33;
     --lt-c792ea: #8b2fc9;
     --lt-c7c2b6: #435438;
+    --lt-c9a0ff: #7326d9;
     --lt-c9c3b4: #435438;
     --lt-c9d1d9: #313d29;
     --lt-cbd5e1: #2d3725;
@@ -470,6 +477,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-e3242b: #ba1c22;
     --lt-e3e6ec: #1e2518;
     --lt-e5e2d8: #242d1e;
+    --lt-e5e7eb: #1e2518;
     --lt-e6e6f0: #1d2b12;
     --lt-e6e9fb: #1c34ca;
     --lt-e7e4dc: #212a1c;
@@ -522,6 +530,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-f59e0b-70: rgba(245, 158, 10, 0.945);
     --lt-f59e0b-8: rgba(245, 158, 10, 0.108);
     --lt-f5a25d: #b35709;
+    --lt-f5a3e6: #bb1b9e;
     --lt-f5d08a: #b37909;
     --lt-f6f5f0: #1e2518;
     --lt-f6f7ff: #1c2fca;
@@ -575,6 +584,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-ff5f56: #ba241c;
     --lt-ff7a00: #b35b09;
     --lt-ff7b72: #ba261c;
+    --lt-ff8585: #ba1c1c;
     --lt-ff9f1c: #b36b09;
     --lt-ffb02e: #b37309;
     --lt-ffbd2e: #a07008;

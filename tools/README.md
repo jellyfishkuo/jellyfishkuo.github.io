@@ -106,3 +106,10 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `check.js`：`node tools/clock/check.js`（約 3 秒）。檢查頁面和 `core.js` 一致、兩面角落互相對應、從哪一面轉結果都一樣、順序不影響結果、隨機 2 萬種 14 步內都解得完而且前面做好的不會散、打亂用的 14 個動作互相獨立（行列式是 1）、題目真的沒有更短的解。
 - `test.py`：先開 `python3 -m http.server 8770`。三種螢幕同時跑（約半分鐘）：教學每一頁、拖輪子、點針、解謎步數與復原、提示、完整打亂記號與獎勵、帶我解走到底、輸入自己的魔錶、鍵盤、版面不動；截圖在 `/tmp/clk/`。
 - `icon.py`：從 `assets/icons/clock.svg` 產生 32／180 px 的 PNG。
+
+## mines/：踩地雷
+
+- `core.js`：出題與三種推法（跟 `games/minesweeper.html` 的 `#region core` 同一份，改了兩邊都要改）。
+- `check.js`：`node tools/mines/check.js`（約 10 秒，四件事同時跑）。檢查頁面和 `core.js` 一致、同一個題號做出同一盤、550 盤一路推到底每一步都跟答案比對（還會隨機先翻別的格子）、5×5 小盤面用暴力法列出所有放法，確認「一定」真的是一定。
+- `test.py`：先開 `python3 -m http.server 8770`。四種螢幕同時跑（約 15 秒）：插旗（長按、右鍵、插旗模式）、插錯旗、踩雷說明與接著玩、重新整理接回、一路按提示到過關而且版面不動、一次翻開、零失誤紀錄與獎勵、題號網址、鍵盤、壞掉的紀錄。
+- `icon.py`：從 `assets/icons/minesweeper.svg` 產生 32／180 px 的 PNG。

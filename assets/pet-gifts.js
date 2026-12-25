@@ -34,6 +34,7 @@
         hanoi: { name: '河內塔', href: 'games/hanoi.html', how: '搬完 1 瓶；沒看提示又最少步數，再多（盤子數 − 3）瓶', unit: '次' },
         'cube-f2l': { name: '魔術方塊教室', href: 'games/cube.html', how: '練習或計時每 5 次、空間感或認情況每答對 10 題、拼圖玩完一局（普通以上）各 1 瓶', unit: '次' },
         clock: { name: '魔錶', href: 'games/clock.html', how: '解謎每 5 題 1 瓶，每日一題 1 瓶，完整打亂解完 2 瓶', unit: '次' },
+        mines: { name: '踩地雷', href: 'games/minesweeper.html', how: '簡單 1 瓶、普通 2 瓶、困難 3 瓶（同一盤只算一次）', unit: '盤' },
         chess: { name: 'Jellyfish Chess', href: 'games/chess/', how: '贏電腦 3 瓶、和棋 2、下完 1；戰術題一次答對 1 瓶', unit: '次' }
     };
 
@@ -48,6 +49,7 @@
         ['stone', '🔴', '紅色棋子', 'games/vertical-gomoku.html', '立式五子棋贏「困難」的電腦', has('stone')],
         ['tower', '🗼', '河內小塔', 'games/hanoi.html', '河內塔 7 片以上、不看提示、用最少步數搬完', has('tower')],
         ['clock', '🕛', '十二點掛鐘', 'games/clock.html', '魔錶完整打亂，不看提示解完', has('clock')],
+        ['mines', '🚩', '小紅旗', 'games/minesweeper.html', '踩地雷「普通」以上，沒踩雷也沒看提示解完', has('mines')],
         ['knight', '♟️', '小兵', 'games/chess/', '西洋棋贏 Stockfish 一盤', has('knight')],
         ['ball', '🎱', '賓果球', 'games/bingo.html', '賓果連線贏一局', function (c) { return (rec(c, 'jfk-bingo-v1').wins || 0) > 0; }],
         ['pencil', '✏️', '一筆畫鉛筆', 'games/zip.html', '一筆畫 Zip 解 20 題', function (c) { return (rec(c, 'jfk-zip-v1').solved || 0) >= 20; }],
