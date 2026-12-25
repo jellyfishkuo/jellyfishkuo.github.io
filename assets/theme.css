@@ -205,6 +205,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-101018: #f3f8f0;
     --lt-10b981: #15845f;
     --lt-10b981-5: rgba(16, 185, 129, 0.068);
+    --lt-111111: #f5f9f2;
     --lt-120e1c: #f3f7ef;
     --lt-12121c: #f2f7ee;
     --lt-12121f: #f1f6ed;
@@ -463,6 +464,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-ed1c24: #ba1c22;
     --lt-eeebe3: #1e2518;
     --lt-ef4444: #ba1c1c;
+    --lt-ef4444-15: rgba(235, 20, 20, 0.203);
     --lt-ef4444-35: rgba(235, 20, 20, 0.472);
     --lt-ef4444-45: rgba(235, 20, 20, 0.608);
     --lt-ef4444-5: rgba(235, 20, 20, 0.068);
@@ -549,6 +551,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-fef08a: #a08e08;
     --lt-fef2f2: #ba1c1c;
     --lt-fef3c7: #a08208;
+    --lt-ff2bd6: #bb1b9c;
     --lt-ff5c5c: #ba1c1c;
     --lt-ff5f56: #ba241c;
     --lt-ff7a00: #b35b09;

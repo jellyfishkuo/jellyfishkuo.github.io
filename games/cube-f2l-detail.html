@@ -8,12 +8,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/cube-f2l-32.png">
     <link rel="apple-touch-icon" href="../assets/icons/cube-f2l-180.png">
     <title>技術剖析 | 魔術方塊 F2L 教室</title>
-    <meta name="description" content="魔術方塊 F2L 教室的技術剖析：26 顆小方塊加旋轉矩陣就是整個模型、題目由「公式倒著做」產生、41 種情況怎麼數出來、用電腦搜尋「轉上層＋三步積木」找出好教的公式，以及用 canvas 自己畫 3D 方塊和箭頭。">
+    <meta name="description" content="魔術方塊 F2L 教室的技術剖析（含空間感訓練）：26 顆小方塊加旋轉矩陣就是整個模型、題目由「公式倒著做」產生、41 種情況怎麼數出來、用電腦搜尋「轉上層＋三步積木」找出好教的公式，以及用 canvas 自己畫 3D 方塊和箭頭。">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="果汁龍的網站">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:title" content="技術剖析 | 魔術方塊 F2L 教室">
-    <meta property="og:description" content="魔術方塊 F2L 教室的技術剖析：26 顆小方塊加旋轉矩陣就是整個模型、題目由「公式倒著做」產生、41 種情況怎麼數出來、用電腦搜尋「轉上層＋三步積木」找出好教的公式，以及用 canvas 自己畫 3D 方塊和箭頭。">
+    <meta property="og:description" content="魔術方塊 F2L 教室的技術剖析（含空間感訓練）：26 顆小方塊加旋轉矩陣就是整個模型、題目由「公式倒著做」產生、41 種情況怎麼數出來、用電腦搜尋「轉上層＋三步積木」找出好教的公式，以及用 canvas 自己畫 3D 方塊和箭頭。">
     <meta property="og:url" content="https://jellyfishkuo.github.io/games/cube-f2l-detail.html">
     <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-cube-f2l-detail.jpg">
     <meta property="og:image:width" content="1200">
@@ -41,7 +41,7 @@
 
     <main>
         <div class="content">
-<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#model">I. 方塊在程式裡長什麼樣子</a></li><li><a href="#setup">II. 題目怎麼來：把解法倒著做</a></li><li><a href="#count">III. 為什麼剛好 41 種</a></li><li><a href="#search">IV. 公式是電腦找的：只用「積木」組合</a></li><li><a href="#view">V. 3D 方塊和箭頭用 canvas 自己畫</a></li><li><a href="#layout">VI. 播放時版面不能跳</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#model">I. 方塊在程式裡長什麼樣子</a></li><li><a href="#setup">II. 題目怎麼來：把解法倒著做</a></li><li><a href="#count">III. 為什麼剛好 41 種</a></li><li><a href="#search">IV. 公式是電腦找的：只用「積木」組合</a></li><li><a href="#view">V. 3D 方塊和箭頭用 canvas 自己畫</a></li><li><a href="#space">VI. 空間感訓練：點一下貼紙</a></li><li><a href="#layout">VII. 播放時版面不能跳</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
 <ul>
 <li><strong>方塊怎麼存？</strong>26 顆小方塊，每顆記位置和一個 3×3 的旋轉矩陣；轉一面就是把那 9 顆乘上旋轉矩陣。</li>
 <li><strong>題目怎麼來？</strong>把解法倒著做在拼好的方塊上，得到的就是這個解法能解的情況。</li>
@@ -136,7 +136,10 @@ function draw() {
       }
     }
   });
-}</code></pre></div></div></section><section class="section-block" id="layout"><h2>VI. 播放時版面不能跳</h2>
+}</code></pre></div></div></section><section class="section-block" id="space"><h2>VI. 空間感訓練：點一下貼紙</h2>
+<p>「空間感」分頁問的是：粉紅點那張貼紙，照步驟轉完會跑到哪。答案不是存好的，而是當場算：每張貼紙用「哪顆小方塊＋原本朝哪面」當名字，轉完之後它的位置是那顆的 p、朝向是 m 乘上原本的方向，跟玩家點的那格比對就知道對不對。</p>
+<p>點方塊要知道點到哪一張：畫的時候順便把每張貼紙在畫面上的四邊形記下來，點下去時從最後畫的往前找「這個點在不在四邊形裡」（後畫的蓋在上面，所以第一個找到的就是看得到的那張）。手指移動超過 6 像素算拖曳轉視角，不算點。</p>
+<p>出題時起點和終點都要在一開始看得到的三面（上、前、右），而且貼紙真的有移動；「選轉法」的另外三個選項也是隨機轉法，但要保證它們把貼紙送到不同的地方，不會出現兩個都對的情況。</p></section><section class="section-block" id="layout"><h2>VII. 播放時版面不能跳</h2>
 <p>每一步的說明長短不一，公式在手機上可能排成一行或兩行。打開頁面時，程式先把 41 種情況（含其他做法）的每一步都放進去量一次，用最高的那次固定說明框和公式框的高度，播放時下面的按鈕不會上下跑。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
 <ul>
 <li><strong>只教右前方的槽。</strong>其他槽是把整顆方塊轉一下就好，頁面不另外畫鏡像版。</li>

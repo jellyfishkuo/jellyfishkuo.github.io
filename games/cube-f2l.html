@@ -8,12 +8,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/cube-f2l-32.png">
     <link rel="apple-touch-icon" href="../assets/icons/cube-f2l-180.png">
     <title>魔術方塊 F2L 教室</title>
-    <meta name="description" content="一步一步學會魔術方塊 F2L（前兩層）：3D 方塊逐步播放、箭頭標出每一轉，41 種情況都拆成「配對 → 放進去」，還有抽考練習。">
+    <meta name="description" content="一步一步學會魔術方塊 F2L（前兩層）：3D 方塊逐步播放、箭頭標出每一轉，41 種情況都拆成「配對 → 放進去」，還有抽考練習和空間感訓練。">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="果汁龍的網站">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:title" content="魔術方塊 F2L 教室">
-    <meta property="og:description" content="一步一步學會魔術方塊 F2L（前兩層）：3D 方塊逐步播放、箭頭標出每一轉，41 種情況都拆成「配對 → 放進去」，還有抽考練習。">
+    <meta property="og:description" content="一步一步學會魔術方塊 F2L（前兩層）：3D 方塊逐步播放、箭頭標出每一轉，41 種情況都拆成「配對 → 放進去」，還有抽考練習和空間感訓練。">
     <meta property="og:url" content="https://jellyfishkuo.github.io/games/cube-f2l.html">
     <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-cube-f2l.jpg">
     <meta property="og:image:width" content="1200">
@@ -178,6 +178,16 @@
         .result.good { color: var(--good); }
         .hintbox { visibility: hidden; font: 700 1rem 'Space Mono', monospace; min-height: 1.6em; }
         .hintbox.show { visibility: visible; }
+        .q-alg { display: flex; flex-wrap: nowrap; gap: 0.3rem; height: 2.4rem; align-items: center; }
+        .q-alg .mvbig { font: 700 clamp(0.95rem, 4.2vw, 1.35rem) 'Space Mono', monospace; background: var(--lt-1c1c33, #1c1c33); border: 1px solid var(--lt-34345a, #34345a); border-radius: 8px; padding: 0.05rem 0.55rem; }
+        .q-alg .mvbig.cur { background: var(--accent); color: var(--lt-ffffff, #fff); border-color: var(--accent); }
+        .q-ask { font-weight: 700; min-height: 3.2em; margin: 0.3rem 0 0.2rem; font-size: 0.95rem; }
+        .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; min-height: 5.6rem; }
+        .choices button { font: 700 1rem 'Space Mono', monospace; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
+        .choices button.right { border-color: var(--good); background: var(--lt-22c55e-18, rgba(34, 197, 94, 0.18)); }
+        .choices button.wrong { border-color: var(--bad); background: var(--lt-ef4444-15, rgba(239, 68, 68, 0.15)); }
+        .result.bad { color: var(--bad); }
+        .q-why { font-size: 0.9rem; color: var(--muted); min-height: 8.2em; }
 
         @media (min-width: 900px) {
             .learn { grid-template-columns: 400px 1fr; align-items: start; }
@@ -189,7 +199,7 @@
         }
         @media (max-width: 899px) { .practice > .card + .card { margin-top: 1rem; } }
         @media (max-width: 420px) {
-            .tab { font-size: 0.88rem; }
+            .tab { font-size: 0.8rem; padding: 0.55rem 0.15rem; }
             .grid { grid-template-columns: repeat(3, 1fr); }
         }
 
@@ -206,6 +216,7 @@
             <button class="tab active" data-pane="learn" role="tab">📖 先看懂</button>
             <button class="tab" data-pane="cases" role="tab">🧩 41 種情況</button>
             <button class="tab" data-pane="practice" role="tab">🎯 練習</button>
+            <button class="tab" data-pane="space" role="tab">🧠 空間感</button>
         </div>
 
         <!-- ───────── 先看懂 ───────── -->
@@ -321,6 +332,42 @@
                     <span>學會 <b id="s-learned">0</b> / 41</span>
                 </div>
                 <p class="muted" style="margin-top:0.6rem">題目是第 <span id="p-no">?</span> 種，上層的顏色是亂的（跟真的轉到一半一樣）。可以直接拿真的方塊照著擺，也可以用左邊的按鈕在畫面上轉；轉好會自動告訴你。每練完 5 題送果汁龍 1 瓶蘋果汁。</p>
+            </div>
+        </section>
+        <!-- ───────── 空間感 ───────── -->
+        <section class="pane practice" id="pane-space" hidden>
+            <div class="card" data-keep-color>
+                <div class="q-alg" id="sq-alg"></div>
+                <p class="q-ask" id="sq-ask"></p>
+                <div class="viewer" id="v-space"></div>
+                <div class="choices" id="sq-choices"></div>
+                <p class="result" id="sq-result">&nbsp;</p>
+                <p class="q-why" id="sq-why">&nbsp;</p>
+                <div class="row" style="margin-top:0.4rem">
+                    <button class="btn" id="sq-replay">再播一次</button>
+                    <button class="btn primary" id="sq-next">下一題</button>
+                </div>
+            </div>
+            <div class="card">
+                <h2>空間感訓練</h2>
+                <p class="muted">不用真的轉，在腦中想像：粉紅色圓點那張貼紙，照步驟轉完會跑到哪？答完會播一次給你看。</p>
+                <div class="row" style="margin:0.5rem 0">
+                    <span class="muted">題型</span>
+                    <button class="btn on" data-sm="where">點出位置</button>
+                    <button class="btn" data-sm="which">選轉法</button>
+                </div>
+                <div class="row" style="margin-bottom:0.6rem">
+                    <span class="muted">難度</span>
+                    <button class="btn on" data-sl="1">一步</button>
+                    <button class="btn" data-sl="2">兩步</button>
+                    <button class="btn" data-sl="3">F2L 積木</button>
+                    <button class="btn" data-sl="4">三步挑戰</button>
+                </div>
+                <div class="stats">
+                    <span>答對 <b id="ss-right">0</b> / <b id="ss-total">0</b></span>
+                    <span>連續答對 <b id="ss-streak">0</b>（最高 <b id="ss-best">0</b>）</span>
+                </div>
+                <p class="muted" style="margin-top:0.6rem">小技巧：先看轉的是哪一層，那張貼紙不在那一層就完全不會動。<span class="mv">R</span> 會把前面往上推、<span class="mv">U</span> 會把前面往左撥、<span class="mv">F</span> 是前面像時鐘一樣順時針。每答對 10 題送果汁龍 1 瓶蘋果汁。</p>
             </div>
         </section>
     </div>
@@ -481,11 +528,24 @@
             this.draw();
         }
         bindDrag() {      // 左右拖曳可以轉著看（上下留給捲動頁面）
-            let sx = null, y0 = 0;
-            this.cv.addEventListener('pointerdown', e => { sx = e.clientX; y0 = this.yaw; });
-            this.cv.addEventListener('pointermove', e => { if (sx === null) return; this.yaw = y0 + (e.clientX - sx) / 110; this.draw(); });
+            let sx = null, sy = 0, y0 = 0, moved = false;
+            this.cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; y0 = this.yaw; moved = false; });
+            this.cv.addEventListener('pointermove', e => {
+                if (sx === null) return;
+                if (Math.abs(e.clientX - sx) > 6 || Math.abs(e.clientY - sy) > 6) moved = true;
+                if (!moved) return;
+                this.yaw = y0 + (e.clientX - sx) / 110; this.draw();
+            });
             const end = () => { sx = null; };
-            this.cv.addEventListener('pointerup', end); this.cv.addEventListener('pointercancel', end); this.cv.addEventListener('pointerleave', end);
+            // 沒拖動就放開＝點了一下：找出點到哪一張貼紙（後畫的在上面，所以從後面找）
+            this.cv.addEventListener('pointerup', e => {
+                if (sx !== null && !moved && this.onTap) {
+                    const r = this.cv.getBoundingClientRect(), k = this.size / r.width;
+                    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+                    for (let i = this.hits.length - 1; i >= 0; i--) if (inPoly(this.hits[i].poly, x, y)) { this.onTap(this.hits[i]); break; }
+                }
+                end();
+            }); this.cv.addEventListener('pointercancel', end); this.cv.addEventListener('pointerleave', end);
         }
         set(cs) { this.cs = cloneCube(cs); this.queue = []; this.anim = null; this.draw(); }
         view(p) {      // 世界座標 → 相機座標
@@ -498,7 +558,7 @@
         draw() {
             const g = this.ctx, W = this.size; if (!W) return;
             g.clearRect(0, 0, W, W);
-            const A = this.anim;
+            const A = this.anim; this.hits = []; const marks = [];
             const items = this.cs.map(c => {
                 let R = c.m, P = c.p;
                 if (A && A.move.layers.includes(c.p[A.move.axis])) { const M = rotAngle(A.move.axis, A.ang); R = mul(M, c.m); P = mv(M, c.p); }
@@ -516,8 +576,28 @@
                     const quad = (s) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => this.proj(this.view([0, 1, 2].map(i => ctr[i] + u[i] * a * s + w[i] * b * s))));
                     const hv = it.c.h[0] * d[0] + it.c.h[1] * d[1] + it.c.h[2] * d[2];
                     poly(g, quad(0.5), BODY);
-                    if (hv === 1) poly(g, quad(0.42), gray ? GRAY : COLORS[d[3]], true);
+                    if (hv === 1) {
+                        const q = quad(0.42);
+                        poly(g, q, gray ? GRAY : COLORS[d[3]], true);
+                        const key = it.c.h + '|' + d[3];
+                        this.hits.push({ poly: q, key, p: it.P.map(Math.round), n: n.map(Math.round) });
+                        if (this.mark === key) marks.push(['dot', this.proj(vc)]);
+                    }
                 }
+            }
+            // 目標圈、打叉：用「現在的位置＋朝向」指定，畫在那張貼紙的中心
+            for (const [kind, t] of [['ring', this.ring], ['cross', this.cross]]) {
+                if (!t) continue;
+                const ctr = [0, 1, 2].map(i => t.p[i] + t.n[i] * 0.5), vc = this.view(ctr), vn = this.view(t.n);
+                if (dot(vn, [-vc[0], -vc[1], 11 - vc[2]]) > 0) marks.push([kind, this.proj(vc)]);
+            }
+            for (const [kind, [x, y]] of marks) {
+                const R = W * 0.03;
+                g.save(); g.lineCap = 'round';
+                if (kind === 'dot') { g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#ff2bd6'; g.fill(); g.lineWidth = W * 0.008; g.strokeStyle = '#fff'; g.stroke(); }
+                if (kind === 'ring') { g.beginPath(); g.arc(x, y, R * 1.25, 0, 7); g.lineWidth = W * 0.016; g.strokeStyle = '#111'; g.stroke(); g.lineWidth = W * 0.008; g.strokeStyle = '#ff2bd6'; g.stroke(); }
+                if (kind === 'cross') { g.lineWidth = W * 0.012; g.strokeStyle = '#111'; g.beginPath(); g.moveTo(x - R, y - R); g.lineTo(x + R, y + R); g.moveTo(x + R, y - R); g.lineTo(x - R, y + R); g.stroke(); }
+                g.restore();
             }
             if (this.arrow) this.drawArrow(this.arrow);
         }
@@ -573,6 +653,14 @@
             requestAnimationFrame(step);
         }
         busy() { return !!this.anim || this.queue.length > 0; }
+    }
+    function inPoly(pts, x, y) {
+        let ins = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const [xi, yi] = pts[i], [xj, yj] = pts[j];
+            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+        }
+        return ins;
     }
     function poly(g, pts, fill, round) {
         g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
@@ -643,7 +731,7 @@
         root.innerHTML = `
             <div class="stage"><canvas data-keep-color></canvas><div class="now"></div>
                 <div class="turn"><button class="btn" data-a="flip" title="轉到後面看">↻ 看後面</button></div>
-                <div class="hold">← 左右拖曳可以轉著看</div></div>
+                <div class="hold">${opt.hold || '← 左右拖曳可以轉著看'}</div></div>
             ${opt.noAlg ? '' : '<div class="alg"></div>'}
             ${opt.noSay ? '' : '<div class="say"></div>'}
             ${opt.noCtrl ? '' : `<div class="ctrl">
@@ -653,7 +741,7 @@
                 <button class="btn" data-a="play" title="自動播放">▶ 播放</button></div>`}
             <div class="opts">
                 <span class="speed">速度 <button class="btn" data-s="700">慢</button><button class="btn on" data-s="380">中</button><button class="btn" data-s="180">快</button></span>
-                <label><input type="checkbox" data-o="ll"> 上層也上色</label>
+                ${opt.noLL ? '' : '<label><input type="checkbox" data-o="ll"> 上層也上色</label>'}
             </div>`;
         const P = {
             root, view: null, segs: [], toks: [], pos: 0, base: null, playing: false, kinds: [], showLL: !!opt.showLL,
@@ -663,8 +751,8 @@
         P.view = new CubeView(cv, { gray: c => !P.showLL && grayLL(c) });
         P.view.showArrow = true;
         const $ = s => root.querySelector(s);
-        const ll = $('[data-o="ll"]'); ll.checked = P.showLL;
-        ll.addEventListener('change', () => { P.showLL = ll.checked; P.view.draw(); });
+        const ll = $('[data-o="ll"]');
+        if (ll) { ll.checked = P.showLL; ll.addEventListener('change', () => { P.showLL = ll.checked; P.view.draw(); }); }
         root.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => {
             root.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b));
             P.view.speed = +b.dataset.s;
@@ -974,18 +1062,151 @@
     stats();
     // #endregion
 
+    // #region space —— 空間感訓練：貼紙轉完會跑去哪
+    const SP = makePlayer(document.getElementById('v-space'), { noAlg: true, noSay: true, noCtrl: true, noLL: true, showLL: true, hold: '點方塊上的貼紙作答；左右拖曳可以轉著看' });
+    if (!store.space || typeof store.space !== 'object') store.space = { right: 0, total: 0, streak: 0, best: 0 };
+    let SQ = null, sMode = 'where', sLevel = 1;
+    const FACE_OF = n => n[0] === 1 ? 'R' : n[0] === -1 ? 'L' : n[1] === 1 ? 'U' : n[1] === -1 ? 'D' : n[2] === 1 ? 'F' : 'B';
+    const FACE_ZH = { R: '右面', L: '左面', U: '上面', D: '底面', F: '前面', B: '後面' };
+    const DVEC = { R: [1, 0, 0], L: [-1, 0, 0], U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1] };
+    const seeable = n => n[0] === 1 || n[1] === 1 || n[2] === 1;        // 預設角度看得到的三面
+    function stickerAt(cs, key) {           // 這張貼紙現在在哪（位置＋朝向）
+        const [h, f] = key.split('|'), c = find(cs, h.split(',').map(Number));
+        return { p: c.p.slice(), n: mv(c.m, DVEC[f]) };
+    }
+    const sameSpot = (a, b) => a.p + '' === b.p + '' && a.n + '' === b.n + '';
+    function spotName(t) {        // 例：「前面・右上那格」
+        const f = FACE_OF(t.n);
+        // 站在那一面前面看：右邊、上面是哪個方向
+        const right = { F: [1, 0, 0], R: [0, 0, -1], B: [-1, 0, 0], L: [0, 0, 1], U: [1, 0, 0], D: [1, 0, 0] }[f];
+        const up = { F: [0, 1, 0], R: [0, 1, 0], B: [0, 1, 0], L: [0, 1, 0], U: [0, 0, -1], D: [0, 0, 1] }[f];
+        const x = dot(t.p, right), y = dot(t.p, up);
+        const flat = f === 'U' || f === 'D';        // 上面、底面用「前、後」比較好懂
+        const v = y > 0 ? (flat ? '後' : '上') : y < 0 ? (flat ? '前' : '下') : '', hz = x > 0 ? '右' : x < 0 ? '左' : '';
+        const where = !v && !hz ? '正中間' : (v === '' ? hz + '邊中間' : hz === '' ? v + '邊中間' : hz + v + '角');
+        return FACE_ZH[f] + '的' + where;
+    }
+    function randAlg(level) {
+        const pk = a => a[Math.floor(Math.random() * a.length)];
+        const one = ['R', "R'", 'R2', 'U', "U'", 'U2', 'F', "F'", 'F2'];
+        const any = one.concat(['L', "L'", 'D', "D'", 'B', "B'"]);
+        const seq = (n, pool) => { const t = []; while (t.length < n) { const m = pk(pool); if (t.length && t[t.length - 1][0] === m[0]) continue; t.push(m); } return t.join(' '); };
+        if (level === 1) return seq(1, one);
+        if (level === 2) return seq(2, one);
+        if (level === 3) return pk(["R U R'", "R U' R'", "R U2 R'", "F' U F", "F' U' F", "U R U' R'", "U' F' U F", "R' F R F'", "R U R' U'", "F' U' F U"]);
+        return seq(3, any);
+    }
+    function spaceNew() {
+        SP.view.cross = null; SP.view.ring = null;
+        for (let tries = 0; tries < 400; tries++) {
+            const alg = randAlg(sLevel), cs = newCube();
+            // 隨機挑一張不是中心的貼紙，起點和終點都要在看得到的三面
+            const cands = [];
+            for (const c of cs) if (c.h.filter(v => v).length > 1) for (const f of 'RLUDFB') if (dot(c.h, DVEC[f]) === 1 && seeable(DVEC[f])) cands.push(c.h + '|' + f);
+            const key = cands[Math.floor(Math.random() * cands.length)];
+            const from = stickerAt(cs, key);
+            const end = newCube(); applyAlg(end, alg);
+            const to = stickerAt(end, key);
+            if (sameSpot(from, to) || !seeable(to.n)) continue;
+            let choices = null;
+            if (sMode === 'which') {
+                const set = new Map([[alg, true]]);
+                for (let k = 0; k < 200 && set.size < 4; k++) {
+                    const a = randAlg(sLevel); if (set.has(a)) continue;
+                    const e = newCube(); applyAlg(e, a);
+                    const t = stickerAt(e, key);
+                    if (sameSpot(t, to) || [...set.keys()].some(b => { const e2 = newCube(); applyAlg(e2, b); return sameSpot(stickerAt(e2, key), t); })) continue;
+                    set.set(a, true);
+                }
+                if (set.size < 4) continue;
+                choices = [...set.keys()].sort(() => Math.random() - 0.5);
+            }
+            SQ = { alg, key, from, to, choices, answered: false };
+            break;
+        }
+        SP.load(newCube(), '');
+        SP.view.mark = SQ.key;
+        if (sMode === 'which') SP.view.ring = SQ.to;
+        SP.view.draw();
+        renderAlg(-1);
+        document.getElementById('sq-ask').textContent = sMode === 'where'
+            ? '照上面的步驟轉完，粉紅點會跑到哪一格？直接點方塊上那一格。'
+            : '粉紅點要跑到黑圈那一格，應該怎麼轉？';
+        const ch = document.getElementById('sq-choices'); ch.textContent = ''; ch.hidden = sMode !== 'which';
+        (SQ.choices || ['', '', '', '']).forEach(a => {
+            const b = document.createElement('button'); b.className = 'btn'; b.textContent = a || '-'; b.type = 'button';
+            b.addEventListener('click', () => answer({ alg: a, btn: b })); ch.appendChild(b);
+        });
+        setS('&nbsp;', ''); document.getElementById('sq-why').innerHTML = '&nbsp;';
+        document.getElementById('sq-replay').disabled = true;
+    }
+    function renderAlg(cur) {
+        const el = document.getElementById('sq-alg'); el.textContent = '';
+        if (sMode === 'which' && !(SQ && SQ.answered)) { const sp = document.createElement('span'); sp.className = 'muted'; sp.textContent = '（答案就是轉法，先不顯示）'; el.appendChild(sp); return; }
+        SQ.alg.split(' ').forEach((t, i) => { const sp = document.createElement('span'); sp.className = 'mvbig' + (i === cur ? ' cur' : ''); sp.textContent = t; el.appendChild(sp); });
+    }
+    function setS(html, cls) { const r = document.getElementById('sq-result'); r.innerHTML = html; r.className = 'result ' + cls; }
+    function playAnswer() {
+        if (!SQ) return;
+        SP.view.set(newCube()); SP.view.mark = SQ.key;
+        const toks = SQ.alg.split(' ');
+        toks.forEach((t, i) => SP.view.play(t, () => renderAlg(i + 1 < toks.length ? i + 1 : -1)));
+        renderAlg(0);
+        const last = () => { if (SP.view.busy()) { setTimeout(last, 80); return; } SP.view.ring = SQ.to; SP.view.draw(); };
+        setTimeout(last, 80);
+    }
+    function answer({ spot, alg, btn }) {
+        if (!SQ || SQ.answered || SP.view.busy()) return;
+        SQ.answered = true;
+        const ok = spot ? sameSpot(spot, SQ.to) : alg === SQ.alg;
+        const st = store.space; st.total++;
+        if (ok) { st.right++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
+        if (ok && st.right % 10 === 0) {
+            if (window.jfkReward) jfkReward('cube-f2l', 1, { key: 'space-' + st.right });
+            if (window.jfkPetCheer) jfkPetCheer('空間感答對 10 題！送你 1 瓶蘋果汁');
+        } else if (ok && st.streak >= 5 && st.streak % 5 === 0 && window.jfkPetCheer) jfkPetCheer(`連續答對 ${st.streak} 題！`);
+        save(); spaceStats();
+        if (spot && !ok) SP.view.cross = spot;
+        if (btn) {
+            document.querySelectorAll('#sq-choices button').forEach(b => { if (b.textContent === SQ.alg) b.classList.add('right'); });
+            if (!ok) btn.classList.add('wrong');
+        }
+        setS(ok ? '答對了！🎉' : '不對喔，看它怎麼跑 👇', ok ? 'good' : 'bad');
+        document.getElementById('sq-why').textContent = `從「${spotName(SQ.from)}」轉 ${SQ.alg} 之後，跑到「${spotName(SQ.to)}」。` +
+            SQ.alg.split(' ').map(t => explainMove(t)).join(' ');
+        document.getElementById('sq-replay').disabled = false;
+        playAnswer();
+    }
+    function explainMove(t) {
+        const f = t[0], dir = t.endsWith("'") ? '逆時針' : t.endsWith('2') ? '轉半圈' : '順時針';
+        return `${t}＝${FACE_ZH[f]}${dir}。`;
+    }
+    SP.view.onTap = hit => { if (sMode === 'where' && SQ && !SQ.answered) answer({ spot: { p: hit.p, n: hit.n } }); };
+    document.getElementById('sq-next').addEventListener('click', spaceNew);
+    document.getElementById('sq-replay').addEventListener('click', () => { if (!SP.view.busy()) playAnswer(); });
+    document.querySelectorAll('[data-sm]').forEach(b => b.addEventListener('click', () => { sMode = b.dataset.sm; document.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x === b)); spaceNew(); }));
+    document.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => { sLevel = +b.dataset.sl; document.querySelectorAll('[data-sl]').forEach(x => x.classList.toggle('on', x === b)); spaceNew(); }));
+    function spaceStats() {
+        const st = store.space;
+        document.getElementById('ss-right').textContent = st.right; document.getElementById('ss-total').textContent = st.total;
+        document.getElementById('ss-streak').textContent = st.streak; document.getElementById('ss-best').textContent = st.best;
+    }
+    spaceStats();
+    // #endregion
+
     // #region tabs
     function showPane(name) {
         document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.pane === name));
         document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + name; });
         if (name === 'practice' && !Q) newQuestion();
-        [L, V, PR].forEach(p => p.view.resize());
+        if (name === 'space' && !SQ) spaceNew();
+        [L, V, PR, SP].forEach(p => p.view.resize());
         try { history.replaceState(null, '', '#' + name); } catch (e) { /* 不影響 */ }
     }
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showPane(t.dataset.pane)));
     const h0 = location.hash.slice(1);
     if (/^case-\d+$/.test(h0)) { showPane('cases'); openCase(Math.min(40, Math.max(0, +h0.slice(5) - 1))); }
-    else if (['learn', 'cases', 'practice'].includes(h0)) showPane(h0);
+    else if (['learn', 'cases', 'practice', 'space'].includes(h0)) showPane(h0);
     // #endregion
     </script>
 </body>

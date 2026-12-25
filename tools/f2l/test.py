@@ -58,6 +58,39 @@ async def main():
             if '轉好了' not in res: fails.append(name + ' 練習沒判定轉好：' + res)
             await pg.screenshot(path=f'/tmp/f2l/{name}-prac.png', full_page=(name != 'd'))
             for i in range(5): await pg.click('#p-next')
+            # 空間感：點對的那一格、選對的轉法；答題前後下面的按鈕位置不動
+            await pg.click('[data-pane="space"]'); await pg.wait_for_timeout(300)
+            for lv in ['1', '2', '3', '4']:
+                await pg.click(f'[data-sl="{lv}"]')
+                for rep in range(3):
+                    await pg.click('[data-sm="where"]'); await pg.wait_for_timeout(100)
+                    y0 = await pg.evaluate("document.getElementById('sq-next').getBoundingClientRect().top + scrollY")
+                    await pg.evaluate("SP.view.cv.scrollIntoView({block: 'center'})")
+                    pt = await pg.evaluate('''() => { const h = SP.view.hits.find(h => h.p + '' === SQ.to.p + '' && h.n + '' === SQ.to.n + '');
+                        const r = SP.view.cv.getBoundingClientRect(), k = r.width / SP.view.size;
+                        const cx = h.poly.reduce((a, q) => a + q[0], 0) / 4, cy = h.poly.reduce((a, q) => a + q[1], 0) / 4;
+                        return [r.left + cx * k, r.top + cy * k]; }''')
+                    await pg.mouse.click(pt[0], pt[1])
+                    res = await pg.text_content('#sq-result')
+                    if '答對' not in res: fails.append(f'{name} 空間感 L{lv} 點對的格子沒判對：{res}')
+                    await pg.wait_for_function('!SP.view.busy()')
+                    y1 = await pg.evaluate("document.getElementById('sq-next').getBoundingClientRect().top + scrollY")
+                    if abs(y1 - y0) > 0.5: fails.append(f'{name} 空間感 L{lv} 答題後按鈕移動 {y0}->{y1}')
+                    # 播完之後粉紅點真的在答案那格
+                    okpos = await pg.evaluate("(() => { const t = stickerAt(SP.view.cs, SQ.key); return sameSpot(t, SQ.to); })()")
+                    if not okpos: fails.append(f'{name} 空間感 L{lv} 播完位置不對')
+                    await pg.click('[data-sm="which"]'); await pg.wait_for_timeout(100)
+                    await pg.evaluate("[...document.querySelectorAll('#sq-choices button')].find(b => b.textContent === SQ.alg).click()")
+                    res = await pg.text_content('#sq-result')
+                    if '答對' not in res: fails.append(f'{name} 空間感 L{lv} 選對轉法沒判對')
+                    await pg.wait_for_function('!SP.view.busy()')
+                    y2 = await pg.evaluate("document.getElementById('sq-next').getBoundingClientRect().top + scrollY")
+                    if abs(y2 - y0) > 0.5: fails.append(f'{name} 空間感 L{lv} 選轉法後按鈕移動 {y0}->{y2}')
+            await pg.click('[data-sm="where"]'); await pg.click('[data-sl="3"]'); await pg.wait_for_timeout(100)
+            await pg.screenshot(path=f'/tmp/f2l/{name}-space0.png', full_page=(name != 'd'))
+            await pg.evaluate("answer({ spot: { p: [9, 9, 9], n: [0, 1, 0] } })")
+            await pg.wait_for_function('!SP.view.busy()')
+            await pg.screenshot(path=f'/tmp/f2l/{name}-space.png', full_page=(name != 'd'))
             sw = await pg.evaluate('document.documentElement.scrollWidth')
             if sw != w: fails.append(f'{name} 橫向捲動 {sw}')
             if errs: fails.append(f'{name} JS 錯誤 {errs}')
