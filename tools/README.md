@@ -96,5 +96,5 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `classify.js`：一個 F2L 公式解的是哪一種情況（右前方角塊、邊塊的位置與方向，轉 0～3 次 U 取最小當指紋）。
 - `triggers.js`：把「轉上層（不轉／U／U'／U2）＋積木（R U R' 等 6 種、兩種大錘）」最多四組的約 108 萬種組合全部試一次，每種 F2L 情況留最短的幾條，寫到 `trig_out.json`（約 1 分鐘）；`pick.js` 挑主公式與其他做法，輸出 `final.json`，內容貼進頁面的 `CASE_ALGS`。`search.js`／`run_search.js` 是 IDA* 最短解（只拿來比較）。
 - `ll.js`：OLL 57 條、PLL 21 條（跟頁面的 `OLL_ALGS`、`PLL_ALGS` 同一份）：檢查每條不弄亂前兩層、中心回原位、PLL 不改頂面方向，並確認 57／21 種彼此不同（OLL 看頂層黃色朝向、轉 U 取最小；PLL 看前後各轉 0～3 次 U 的置換取最小）。`node ll.js`。
-- `test.py`：先開 `python3 -m http.server 8770`。檢查 F2L 41 種、OLL、PLL（公式解得開、彼此不同）、十字最少步數解真的拼好、播放時區塊不動、練習模式照答案按會判定轉好、空間感、手機寬度與 JS 錯誤；截圖在 `/tmp/f2l/`。
+- `test.py`：先開 `python3 -m http.server 8770`。檢查 F2L 41 種、OLL、PLL（公式解得開、彼此不同）、十字最少步數解真的拼好、播放時區塊不動、練習模式照答案按會判定轉好、空間感、帶我拼（隨機打亂 200 顆都拼得完、查表數量、塗色來回與三種錯誤）、認情況、計時、手機寬度與 JS 錯誤；三種螢幕同時跑，約 1 分鐘；截圖在 `/tmp/f2l/`。
 - `icon.py`：從 `assets/icons/cube.svg` 產生 32／180 px 的 PNG。

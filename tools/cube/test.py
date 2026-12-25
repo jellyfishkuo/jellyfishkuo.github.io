@@ -1,7 +1,9 @@
 """魔術方塊 F2L 教室的測試：先開 python3 -m http.server 8770（repo 根目錄）。
 1. F2L 41 種、OLL 57、PLL 21、十字解：公式套在 setup 上會把 F2L 做完、其他三個槽和十字在 setup 裡是好的、41 種彼此不同（模 U）。
 2. 練習模式：照答案按按鈕會判定轉好。
-3. 手機 375／320、電腦 1366，深淺色截圖到 /tmp/f2l/，檢查沒有 JS 錯誤、沒有橫向捲動、播放時區塊不會動。"""
+3. 帶我拼：隨機打亂 200 顆（兩段式、完整各一次）都拼得完、查表沒有漏（F2L 149、OLL 215、PLL 288）；塗色轉成方塊跟原本一樣、翻邊／扭角／對調抓得到。
+4. 認情況、十字難度、計時（按住放開、ao5／ao12、DNF）。
+5. 手機 375／320、電腦 1366，深淺色截圖到 /tmp/f2l/，檢查沒有 JS 錯誤、沒有橫向捲動、播放時區塊不會動。"""
 import asyncio, sys
 from playwright.async_api import async_playwright
 URL = 'http://localhost:8770/games/cube.html'
@@ -23,17 +25,111 @@ CHECK = r"""() => {
   for (let k = 0; k < 30; k++) { const cs = newCube(); const m = []; for (let i = 0; i < 20; i++) m.push(FACE18[Math.floor(Math.random() * 18)]); applyAlg(cs, m.join(' ')); const sol = crossSolve(cs); applyAlg(cs, sol); if (!crossDone(cs) || sol.split(' ').length > 8) bad.push('十字解錯 ' + sol); }
   return { bad, n: CASES.length, distinct: sigs.size };
 }"""
+SOLVE = r"""() => {
+  const bad = [], T = solveTables();
+  if (T.f2l.size !== 149 || T.oll.size !== 215 || T.pll.size !== 288) bad.push(`查表數量不對 ${T.f2l.size} ${T.oll.size} ${T.pll.size}`);
+  const n = { full: 0, two: 0 };
+  for (let i = 0; i < 200; i++) for (const two of [false, true]) {
+    const scr = randScramble(20), c = newCube(); applyAlg(c, scr);
+    const plan = solvePlan(c, two), d = cloneCube(c);
+    for (const st of plan.stages) { applyAlg(d, st.segs.flat().join(' ')); n[two ? 'two' : 'full'] += st.segs.flat().filter(t => t[0] !== 'y').length; if (st.segs.length !== st.kinds.length) bad.push('段數不對'); if (two && st.kind !== 'f2l' && st.ref && !st.ref.star) bad.push('兩段式用到沒有星號的 ' + st.ref.name); }
+    if (!relabel(d).every(x => isCenter(x) || isHome(x))) bad.push('沒拼完 ' + scr);
+  }
+  const face = v => 'RLUDFB'.split('').find(g => DVEC[g] + '' === v + ''), shape = c => c.map(x => x.h + ' ' + x.p + ' ' + (isCenter(x) ? '' : x.m)).sort().join('/');
+  for (let i = 0; i < 200; i++) {
+    const c = newCube(), map = {}; applyAlg(c, randScramble(25));
+    for (const x of c) for (const f of 'RLUDFB') if (dot(x.h, DVEC[f]) === 1) map[x.p + '|' + face(mv(x.m, DVEC[f]))] = f;
+    const r = ptToCube(map); if (r.err || shape(r.cube) !== shape(c)) { bad.push('塗色轉回來不一樣 ' + r.err); break; }
+    const cyc = ks => { const m = { ...map }; ks.forEach((k, j) => { m[k] = map[ks[(j + 1) % ks.length]]; }); return m; };
+    if (!/翻反/.test(ptToCube(cyc(['0,1,1|U', '0,1,1|F'])).err)) bad.push('沒抓到翻邊');
+    if (!/扭過/.test(ptToCube(cyc(['1,1,1|U', '1,1,1|F', '1,1,1|R'])).err)) bad.push('沒抓到扭角');
+    const sw = { ...map }; for (const [a, b] of [['0,1,1|U', '0,1,-1|U'], ['0,1,1|F', '0,1,-1|B']]) { sw[a] = map[b]; sw[b] = map[a]; }
+    if (!/對調/.test(ptToCube(sw).err)) bad.push('沒抓到對調');
+  }
+  for (const lv of [2, 3, 4, 5, 6]) for (let i = 0; i < 20; i++) { store.cxlv = lv; crossNew(); if (algLen(CQ.sol) !== lv || algLen(crossSolve(CQ.cube)) !== lv) bad.push('十字難度不對 ' + lv); }
+  store.cxlv = 3; cxSel.value = 3; crossNew();
+  for (const v of ['pll', 'oll', 'pll-star', 'oll-star']) { rcSel.value = v; for (let i = 0; i < 40; i++) { recNew(); if (RQ.choices.length !== 4 || new Set(RQ.choices).size !== 4 || !RQ.choices.includes(RQ.c)) bad.push('認情況選項不對'); } }
+  RQ = null;
+  return { bad: bad.slice(0, 8), avgFull: n.full / 200, avgTwo: n.two / 200 };
+}"""
+TIMER = r"""() => {
+  const keep = store.times, bad = [];
+  const t = (...a) => a.map(x => ({ t: Math.abs(x), p: x < 0 ? -1 : 0, d: '', s: '' }));
+  if (tmAvg(t(10000, 12000, 11000, 30000, 13000)) !== 12000) bad.push('ao5');
+  if (tmAvg(t(10000, 12000, 11000, -30000, 13000)) !== 12000) bad.push('ao5 一次 DNF');
+  if (tmAvg(t(10000, -12000, 11000, -30000, 13000)) !== Infinity) bad.push('ao5 兩次 DNF');
+  if (tmFmt(83456) !== '1:23.45' || tmFmt(9050) !== '9.05' || tmFmt(60000) !== '1:00.00') bad.push('時間格式');
+  store.times = keep; return bad;
+}"""
+async def extra(pg, name, fails):
+    """帶我拼、認情況、計時：真的用按的走一遍，檢查區塊不動"""
+    if name == 'm':
+        r = await pg.evaluate(SOLVE); print('solve', r); fails += r['bad']
+        fails += await pg.evaluate(TIMER)
+    pos = "[...document.querySelectorAll('#pane-solve .say, #pane-solve .ctrl, #sv-stages')].map(e => Math.round(e.getBoundingClientRect().top + scrollY))"
+    await pg.click('[data-pane="solve"]'); await pg.wait_for_timeout(300); await pg.evaluate('SV.view.speed = 30')
+    p0 = None
+    for i in range(140):
+        p1 = await pg.evaluate(pos); p0 = p0 or p1
+        if p1 != p0: fails.append(f'{name} 帶我拼第 {i} 下區塊移動 {p0} -> {p1}'); break
+        if '再打亂' in await pg.text_content('#v-solve [data-a="nextstep"]'): break
+        await pg.click('#v-solve [data-a="nextstep"]'); await pg.wait_for_function('!SV.view.busy()')
+    if '整顆拼完' not in await pg.text_content('#v-solve .say'): fails.append(name + ' 帶我拼沒走到拼完')
+    await pg.fill('#sv-in', "R U R’ U' X"); await pg.click('#sv-use')
+    if '看不懂' not in await pg.text_content('#sv-msg'): fails.append(name + ' 錯的公式沒擋')
+    await pg.fill('#sv-in', "RUR’U'"); await pg.click('#sv-use')
+    if await pg.input_value('#sv-in') != "R U R' U'": fails.append(name + ' 沒空格的公式沒讀到')
+    # 塗色：從拼好的改 4 張（R 面順時針會影響很多張，這裡只測按鈕和錯誤訊息）
+    await pg.click('[data-sv="paint"]'); await pg.click('#pt-ok')
+    if '沒塗' not in await pg.text_content('#pt-msg'): fails.append(name + ' 沒塗完沒提醒')
+    await pg.click('#pt-solved'); await pg.click('#pt-ok')
+    if '已經拼好' not in await pg.text_content('#sv-name'): fails.append(name + ' 拼好的方塊沒認出來')
+    await pg.click('[data-sv="paint"]')
+    await pg.evaluate("(() => { const c = newCube(); applyAlg(c, \"R U2 F' L D B2\"); for (const x of c) for (const f of 'RLUDFB') if (dot(x.h, DVEC[f]) === 1) { const n = mv(x.m, DVEC[f]); ptMap[x.p + '|' + 'RLUDFB'.split('').find(g => DVEC[g] + '' === n + '')] = f; } ptDraw(); })()")
+    await pg.click('#pt-ok'); await pg.wait_for_timeout(200)
+    if '白色十字' not in await pg.text_content('#sv-name'): fails.append(name + ' 塗色後沒有開始教')
+    # 認情況：答題後按鈕、下面的字都不動
+    await pg.click('[data-pane="practice"]'); await pg.click('[data-pm="rec"]'); await pg.wait_for_timeout(200)
+    q = "['#rc-ch', '#rc-go', '#rs-right'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY))"
+    a0 = await pg.evaluate(q)
+    for v in ['pll', 'oll']:
+        await pg.select_option('#rc-pool', v)
+        for i in range(12):
+            await pg.click(f'#rc-ch button >> nth={i % 4}'); a1 = await pg.evaluate(q)
+            if a1 != a0: fails.append(f'{name} 認情況區塊移動 {a0} -> {a1}'); break
+            await pg.click('#rc-next')
+    await pg.click('[data-pm="turn"]')
+    # 計時：空白鍵、手指各一次
+    await pg.click('[data-pane="timer"]'); await pg.evaluate('document.activeElement.blur()')
+    await pg.keyboard.down('Space'); await pg.wait_for_timeout(100); await pg.keyboard.up('Space')
+    if await pg.evaluate('TM.st') != 'idle': fails.append(name + ' 按太短不該開始')
+    await pg.keyboard.down('Space'); await pg.wait_for_timeout(450); await pg.keyboard.up('Space'); await pg.wait_for_timeout(600); await pg.keyboard.press('a')
+    await pg.wait_for_timeout(600); n = await pg.evaluate('store.times.length')
+    box = await pg.locator('#tm-pad').bounding_box(); x, y = box['x'] + 60, box['y'] + 60
+    await pg.mouse.move(x, y); await pg.mouse.down(); await pg.wait_for_timeout(450); await pg.mouse.up(); await pg.wait_for_timeout(500)
+    await pg.click('#tm-del', force=True)          # 計時中點別的按鈕＝停止，不能把成績刪掉
+    ts = await pg.evaluate('store.times.map(x => x.t)')
+    if n != 1 or len(ts) != 2 or not all(300 < t < 1500 for t in ts): fails.append(f'{name} 計時不對 {n} {ts}')
+    await pg.wait_for_timeout(500); await pg.click('#tm-dnf')
+    if 'DNF' not in await pg.text_content('#tm-list'): fails.append(name + ' DNF 沒記到')
+    await pg.click('#tm-solve')
+    if await pg.is_hidden('#pane-solve') or await pg.input_value('#sv-in') != await pg.evaluate('TM.scr'): fails.append(name + ' 計時接帶我拼失敗')
+    for t in ['learn', 'cross', 'f2l', 'oll', 'pll', 'solve', 'practice', 'space', 'timer']:
+        await pg.click(f'[data-pane="{t}"]'); await pg.wait_for_timeout(120)
+        sw = await pg.evaluate('document.documentElement.scrollWidth'); iw = await pg.evaluate('innerWidth')
+        if sw > iw: fails.append(f'{name} {t} 橫向捲動 {sw}')
 async def main():
+    fails = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/opt/pw-browsers/chromium')
-        fails = []
-        for w, h, name, theme in [(375, 800, 'm', 'dark'), (320, 700, 's', 'light'), (1366, 860, 'd', 'light')]:
+        async def one(w, h, name, theme):
+            b = await p.chromium.launch(executable_path='/opt/pw-browsers/chromium')
             pg = await b.new_page(viewport={'width': w, 'height': h})
             errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
             await pg.add_init_script(f"localStorage.setItem('jfk-theme', '{theme}')")
             await pg.goto(URL); await pg.wait_for_timeout(600)
+            await pg.evaluate('[PR, CX, SP, ...Object.values(LIB).map(l => l.P)].forEach(p => { p.view.speed = 40; })')      # 動畫快一點，測試不用等
             if name == 'm':
                 r = await pg.evaluate(CHECK); print('cases', r)
                 if r['bad'] or r['distinct'] != 41 or r['n'] != 41: fails.append(r)
@@ -131,9 +227,11 @@ async def main():
             await pg.screenshot(path=f'/tmp/f2l/{name}-space.png', full_page=(name != 'd'))
             sw = await pg.evaluate('document.documentElement.scrollWidth')
             if sw != w: fails.append(f'{name} 橫向捲動 {sw}')
+            await extra(pg, name, fails)
             if errs: fails.append(f'{name} JS 錯誤 {errs}')
-            await pg.close()
-        await b.close()
-        print('FAIL' if fails else 'OK', *fails, sep='\n')
-        sys.exit(1 if fails else 0)
+            await b.close()
+        # 三種螢幕同時跑
+        await asyncio.gather(one(375, 800, 'm', 'dark'), one(320, 700, 's', 'light'), one(1366, 860, 'd', 'light'))
+    print('FAIL' if fails else 'OK', *fails, sep='\n')
+    sys.exit(1 if fails else 0)
 asyncio.run(main())
