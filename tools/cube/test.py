@@ -50,6 +50,14 @@ SOLVE = r"""() => {
   store.cxlv = 3; cxSel.value = 3; crossNew();
   for (const v of ['pll', 'oll', 'pll-star', 'oll-star']) { rcSel.value = v; for (let i = 0; i < 40; i++) { recNew(); if (RQ.choices.length !== 4 || new Set(RQ.choices).size !== 4 || !RQ.choices.includes(RQ.c)) bad.push('認情況選項不對'); } }
   RQ = null;
+  // 拼出轉法：題目寫的最少步數，用另一種寫法（整顆方塊從 1 步開始全部試）比對，更短的一定到不了
+  sMode = 'build';
+  for (const lv of [1, 2, 3, 4]) for (let i = 0; i < 12; i++) {
+    sLevel = lv; buildNew(); const all = [...SQ.faces].flatMap(f => ['', "'", '2'].map(x => f + x)); let seqs = [[]], d = 0, hit = false;
+    while (!hit && d < 4) { d++; seqs = seqs.flatMap(a => all.filter(t => !a.length || a[a.length - 1][0] !== t[0]).map(t => [...a, t])); hit = seqs.some(a => { const c = newCube().filter(x => x.h + '' === SQ.key.split('|')[0]); applyAlg(c, a.join(' ')); return sameSpot(stickerAt(c, SQ.key), SQ.to); }); if (d > 3 && SQ.faces.length > 3) break; }
+    if (d !== SQ.best.length) bad.push(`最少步數不對 L${lv} ${d} ${SQ.best}`);
+  }
+  sMode = 'where'; sLevel = 1; SQ = null;
   return { bad: bad.slice(0, 8), avgFull: n.full / 200, avgTwo: n.two / 200 };
 }"""
 TIMER = r"""() => {
@@ -205,7 +213,7 @@ async def main():
             y2 = await pg.evaluate("document.querySelector('.steps-list').getBoundingClientRect().top + scrollY")
             if abs(y1 - y2) > 0.5: fails.append(f'{name} 十字說明位置移動 {y1}->{y2}')
             await pg.screenshot(path=f'/tmp/f2l/{name}-cross.png', full_page=(name != 'd'))
-            # 空間感：點對的那一格、選對的轉法；答題前後下面的按鈕位置不動
+            # 空間感：點對的那一格、拼出轉法；答題前後下面的按鈕位置不動
             await pg.click('[data-pane="space"]'); await pg.wait_for_timeout(300)
             for lv in ['1', '2', '3', '4']:
                 await pg.click(f'[data-sl="{lv}"]')
@@ -226,13 +234,26 @@ async def main():
                     # 播完之後粉紅點真的在答案那格
                     okpos = await pg.evaluate("(() => { const t = stickerAt(SP.view.cs, SQ.key); return sameSpot(t, SQ.to); })()")
                     if not okpos: fails.append(f'{name} 空間感 L{lv} 播完位置不對')
-                    await pg.click('[data-sm="which"]'); await pg.wait_for_timeout(100)
-                    await pg.evaluate("[...document.querySelectorAll('#sq-choices button')].find(b => b.textContent === SQ.alg).click()")
-                    res = await pg.text_content('#sq-result')
-                    if '答對' not in res: fails.append(f'{name} 空間感 L{lv} 選對轉法沒判對')
+                    # 拼出轉法：故意亂拼（錯了可以改）、照最少步拼、多繞一步也算到
+                    await pg.click('[data-sm="build"]'); await pg.wait_for_timeout(80)
+                    yb = "['#sq-pad', '#sq-try', '#sq-result', '#sq-why'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY))"
+                    b0 = await pg.evaluate(yb)
+                    best = await pg.evaluate('SQ.best'); extra_step = rep == 2 and len(best) < 5
+                    if rep == 0:
+                        await pg.click(f'#sq-pad button:text-is("{best[0][0] + ("" if best[0] != best[0][0] else "2")}")'); await pg.click('#sq-try')
+                        if await pg.evaluate('SQ.answered') != (len(best) == 1 and await pg.evaluate('sameSpot(SQ.picks.reduce(spotAfter, SQ.from), SQ.to)')): fails.append(f'{name} 拼出轉法 L{lv} 錯的判成對')
+                        await pg.wait_for_function('!SP.view.busy()')
+                        if await pg.evaluate(yb) != b0: fails.append(f'{name} 拼出轉法 L{lv} 試錯後版面移動')
+                        await pg.click('#sq-back')
+                    seq = ([best[0][0]] * 4 if extra_step and len(best) <= 2 else []) + best
+                    for t in seq: await pg.click(f'#sq-pad button:text-is("{t}")')
+                    await pg.click('#sq-try'); res = await pg.text_content('#sq-result')
+                    if ('最少步' in res) != (seq == best) or '到了' not in res + ('到了' if '答對' in res else ''): fails.append(f'{name} 拼出轉法 L{lv} 沒判對 {seq} {best} {res}')
                     await pg.wait_for_function('!SP.view.busy()')
-                    y2 = await pg.evaluate("document.getElementById('sq-next').getBoundingClientRect().top + scrollY")
-                    if abs(y2 - y0) > 0.5: fails.append(f'{name} 空間感 L{lv} 選轉法後按鈕移動 {y0}->{y2}')
+                    if not await pg.evaluate("(() => { const t = stickerAt(SP.view.cs, SQ.key); return sameSpot(t, SQ.to); })()"): fails.append(f'{name} 拼出轉法 L{lv} 播完沒到圈圈')
+                    if await pg.evaluate(yb) != b0: fails.append(f'{name} 拼出轉法 L{lv} 版面移動 {b0}')
+                    await pg.click('#sq-try')
+                    if await pg.evaluate('SQ.answered'): fails.append(f'{name} 拼出轉法 答對後按鈕沒有換下一題')
             await pg.click('[data-sm="where"]'); await pg.click('[data-sl="3"]'); await pg.wait_for_timeout(100)
             await pg.screenshot(path=f'/tmp/f2l/{name}-space0.png', full_page=(name != 'd'))
             await pg.evaluate("answer({ spot: { p: [9, 9, 9], n: [0, 1, 0] } })")

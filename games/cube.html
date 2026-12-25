@@ -188,6 +188,7 @@
         .stats { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
         .stats b { font-size: 1.1rem; }
         .result { min-height: 1.6em; font-weight: 700; }
+        #sq-result { min-height: 3.2em; margin-top: 0.5rem; }
         .result.good { color: var(--good); }
         .hintbox { visibility: hidden; font: 700 1rem 'Space Mono', monospace; min-height: 1.6em; }
         .hintbox.show { visibility: visible; }
@@ -199,10 +200,19 @@
         .q-alg .mvbig { font: 700 clamp(0.95rem, 4.2vw, 1.35rem) 'Space Mono', monospace; background: var(--lt-1c1c33, #1c1c33); border: 1px solid var(--lt-34345a, #34345a); border-radius: 8px; padding: 0.05rem 0.55rem; }
         .q-alg .mvbig.cur { background: var(--accent); color: var(--lt-ffffff, #fff); border-color: var(--accent); }
         .q-ask { font-weight: 700; min-height: 3.2em; margin: 0.3rem 0 0.2rem; font-size: 0.95rem; }
-        .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; min-height: 5.6rem; }
-        .choices button { font: 700 1rem 'Space Mono', monospace; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
-        .choices button.right { border-color: var(--good); background: var(--lt-22c55e-18, rgba(34, 197, 94, 0.18)); }
-        .choices button.wrong { border-color: var(--bad); background: var(--lt-ef4444-15, rgba(239, 68, 68, 0.15)); }
+        /* 拼出轉法：上面一排是拼好的步驟，下面是可以點的轉法 */
+        .tray { display: flex; align-items: center; gap: 0.35rem; min-height: 3rem; border: 2px dashed var(--border); border-radius: 10px; padding: 0.3rem 0.4rem; margin: 0.6rem 0 0.5rem; }
+        .tray .picks { display: flex; flex: 1 1 0; min-width: 0; gap: 0.25rem; align-items: center; font-size: 0.88rem; color: var(--muted); }
+        .tray .picks .tok { padding: 0.1rem 0.35rem; color: var(--text); background: var(--panel-2); border-color: var(--border); }
+        .tray .picks .tok.cur { background: var(--accent); color: var(--lt-ffffff, #fff); }
+        .tray .btn { padding-left: 0.55rem; padding-right: 0.55rem; white-space: nowrap; }
+        #pane-space.build .speed { display: none; }
+        @media (max-width: 350px) {
+            #sq-ask { min-height: 4.8em; } #sq-why { min-height: 9.6em; }
+            .tray .picks { gap: 0.15rem; } .tray .picks .tok { font-size: 0.78rem; padding: 0.1rem 0.2rem; }
+            .build-act .btn { font-size: 0.85rem; padding-left: 0.4rem; padding-right: 0.4rem; }
+        }
+        .build-act { display: grid; grid-template-columns: auto 1fr; gap: 0.45rem; margin-top: 0.5rem; }
         .result.bad { color: var(--bad); }
         .topbar2 { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.5rem; }
         .topbar2 select { flex: 1 1 8rem; min-width: 0; }
@@ -289,6 +299,14 @@
             .cases-layout .viewer-card { position: sticky; top: 0.8rem; }
             .cards2 { display: grid; grid-template-columns: 420px 1fr; gap: 1rem; align-items: start; }
             .cards2 > .card + .card { margin-top: 0; }
+        }
+        @media (min-width: 1100px) {
+            /* 拼出轉法：方塊在左、按鈕在右，不用捲 */
+            #pane-space.build { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+            #pane-space.build > .card:first-child { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 1rem; }
+            #pane-space.build .q-top, #pane-space.build #sq-ask { grid-column: 1 / -1; }
+            #pane-space.build #v-space { grid-column: 1; grid-row: 3 / 6; }
+            #pane-space.build #sq-build, #pane-space.build #sq-result, #pane-space.build #sq-why { grid-column: 2; }
         }
         @media (max-width: 899px) {
             .cards2 > .card + .card { margin-top: 1rem; }
@@ -588,7 +606,11 @@
                 </div>
                 <p class="q-ask" id="sq-ask"></p>
                 <div class="viewer" id="v-space"></div>
-                <div class="choices" id="sq-choices"></div>
+                <div id="sq-build" hidden>
+                    <div class="tray"><div class="picks" id="sq-picks"></div><button class="btn" id="sq-back" title="拿掉最後一步（Backspace）">退一步</button></div>
+                    <div class="pad" id="sq-pad"></div>
+                    <div class="build-act"><button class="btn" id="sq-show">看答案</button><button class="btn primary" id="sq-try">▶ 試試看</button></div>
+                </div>
                 <p class="result" id="sq-result">&nbsp;</p>
                 <p class="q-why" id="sq-why">&nbsp;</p>
             </div>
@@ -598,7 +620,7 @@
                 <div class="row" style="margin:0.5rem 0">
                     <span class="muted">題型</span>
                     <button class="btn on" data-sm="where">點出位置</button>
-                    <button class="btn" data-sm="which">選轉法</button>
+                    <button class="btn" data-sm="build">拼出轉法</button>
                 </div>
                 <div class="row" style="margin-bottom:0.6rem">
                     <span class="muted">難度</span>
@@ -611,7 +633,8 @@
                     <span>答對 <b id="ss-right">0</b> / <b id="ss-total">0</b></span>
                     <span>連續答對 <b id="ss-streak">0</b>（最高 <b id="ss-best">0</b>）</span>
                 </div>
-                <p class="muted" style="margin-top:0.6rem">電腦按 Enter 就是下一題。小技巧：先看轉的是哪一層，那張貼紙不在那一層就完全不會動。<span class="mv">R</span> 會把前面往上推、<span class="mv">U</span> 會把前面往左撥、<span class="mv">F</span> 是前面像時鐘一樣順時針。每答對 10 題送果汁龍 1 瓶蘋果汁。</p>
+                <p class="muted" style="margin-top:0.6rem"><b>拼出轉法</b>：自己點出步驟，粉紅點到得了圈圈就算對，不一定要跟電腦一樣；第一次試就到才算答對。電腦可以按 R U F L D B（加 Shift 是逆時針、按 2 變成轉兩下、Backspace 退一步），Enter 是試試看或下一題。</p>
+                <p class="muted">小技巧：先看轉的是哪一層，那張貼紙不在那一層就完全不會動。<span class="mv">R</span> 會把前面往上推、<span class="mv">U</span> 會把前面往左撥、<span class="mv">F</span> 是前面像時鐘一樣順時針。每答對 10 題送果汁龍 1 瓶蘋果汁。</p>
             </div>
         </section>
     </div>
@@ -1891,7 +1914,7 @@
     // #endregion
 
     // #region space —— 空間感訓練：貼紙轉完會跑去哪
-    const SP = makePlayer(document.getElementById('v-space'), { noAlg: true, noSay: true, noCtrl: true, noLL: true, showLL: true, hold: '點方塊上的貼紙作答；左右拖曳可以轉著看' });
+    const SP = makePlayer(document.getElementById('v-space'), { noAlg: true, noSay: true, noCtrl: true, noLL: true, showLL: true, hold: '左右拖曳可以轉著看' });
     if (!store.space || typeof store.space !== 'object') store.space = { right: 0, total: 0, streak: 0, best: 0 };
     let SQ = null, sMode = 'where', sLevel = 1;
     const FACE_OF = n => n[0] === 1 ? 'R' : n[0] === -1 ? 'L' : n[1] === 1 ? 'U' : n[1] === -1 ? 'D' : n[2] === 1 ? 'F' : 'B';
@@ -1922,8 +1945,33 @@
         if (level === 3) return pk(["R U R'", "R U' R'", "R U2 R'", "F' U F", "F' U' F", "U R U' R'", "U' F' U F", "R' F R F'", "R U R' U'", "F' U' F U"]);
         return seq(3, any);
     }
+    // 一張貼紙轉一下會到哪
+    function spotAfter(s, t) { const c = { h: s.p, p: s.p.slice(), m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; applyAlg([c], t); return { p: c.p, n: mv(c.m, s.n) }; }
+    const spotKey = s => s.p + '|' + s.n;
+    // 從這一格出發，只用這幾面，到每一格最少幾步（BFS）：題目寫的「最少」就是這個，不會有多餘的步
+    function spotSteps(from, faces) {
+        const seen = new Map([[spotKey(from), { s: from, alg: [] }]]), q = [seen.get(spotKey(from))];
+        for (const e of q) for (const f of faces) for (const x of ['', "'", '2']) {
+            const s = spotAfter(e.s, f + x); if (seen.has(spotKey(s))) continue;
+            const v = { s, alg: [...e.alg, f + x] }; seen.set(spotKey(s), v); q.push(v);
+        }
+        return q;
+    }
+    const BUILD = { 1: { faces: 'RUFLDB', min: [1] }, 2: { faces: 'RUFLDB', min: [2] }, 3: { faces: 'RUF', min: [3] }, 4: { faces: 'RU', min: [2, 3, 4] } };
+    function buildNew() {
+        const B = BUILD[sLevel], any = a => a[Math.floor(Math.random() * a.length)], cands = [];
+        for (const c of newCube()) if (!isCenter(c)) for (const f of 'UFR') if (dot(c.h, DVEC[f]) === 1) cands.push({ key: c.h + '|' + f, from: { p: c.h.slice(), n: DVEC[f] } });
+        for (;;) {
+            const c = any(cands), ends = spotSteps(c.from, B.faces).filter(e => B.min.includes(e.alg.length) && seeable(e.s.n));
+            if (!ends.length) continue;
+            const e = any(ends); if (SQ && SQ.build && SQ.key === c.key && sameSpot(SQ.to, e.s)) continue;
+            SQ = { build: true, key: c.key, from: c.from, to: e.s, best: e.alg, faces: B.faces, picks: [], alg: '', tried: false, answered: false };
+            return;
+        }
+    }
     function spaceNew() {
-        SP.view.cross = null; SP.view.ring = null;
+        SP.view.cross = null; SP.view.ring = null; SP.view.set(newCube());
+        if (sMode === 'build') buildNew(); else
         for (let tries = 0; tries < 400; tries++) {
             const alg = randAlg(sLevel), cs = newCube();
             // 隨機挑一張不是中心的貼紙，起點和終點都要在看得到的三面
@@ -1934,42 +1982,32 @@
             const end = newCube(); applyAlg(end, alg);
             const to = stickerAt(end, key);
             if (sameSpot(from, to) || !seeable(to.n)) continue;
-            let choices = null;
-            if (sMode === 'which') {
-                const set = new Map([[alg, true]]);
-                for (let k = 0; k < 200 && set.size < 4; k++) {
-                    const a = randAlg(sLevel); if (set.has(a)) continue;
-                    const e = newCube(); applyAlg(e, a);
-                    const t = stickerAt(e, key);
-                    if (sameSpot(t, to) || [...set.keys()].some(b => { const e2 = newCube(); applyAlg(e2, b); return sameSpot(stickerAt(e2, key), t); })) continue;
-                    set.set(a, true);
-                }
-                if (set.size < 4) continue;
-                choices = [...set.keys()].sort(() => Math.random() - 0.5);
-            }
-            SQ = { alg, key, from, to, choices, answered: false };
+            SQ = { alg, key, from, to, answered: false };
             break;
         }
         SP.load(newCube(), '');
         SP.view.mark = SQ.key;
-        if (sMode === 'which') SP.view.ring = SQ.to;
+        if (SQ.build) SP.view.ring = SQ.to;
         SP.view.draw();
         renderAlg(-1);
-        document.getElementById('sq-ask').textContent = sMode === 'where'
+        document.getElementById('sq-ask').textContent = !SQ.build
             ? '照上面的步驟轉完，粉紅點會跑到哪一格？直接點方塊上那一格。'
-            : '粉紅點要跑到黑圈那一格，應該怎麼轉？';
-        const ch = document.getElementById('sq-choices'); ch.textContent = ''; ch.hidden = sMode !== 'which';
-        (SQ.choices || ['', '', '', '']).forEach(a => {
-            const b = document.createElement('button'); b.className = 'btn'; b.textContent = a || '-'; b.type = 'button';
-            b.addEventListener('click', () => answer({ alg: a, btn: b })); ch.appendChild(b);
-        });
+            : `怎麼轉，粉紅點會到圈圈那一格？點轉法拼出來${SQ.faces.length < 6 ? `（只能用 ${SQ.faces.split('').join('、')}）` : ''}，再按「試試看」。`;
+        document.getElementById('sq-build').hidden = !SQ.build; document.getElementById('pane-space').classList.toggle('build', !!SQ.build);
+        document.querySelectorAll('#sq-pad button').forEach(b => { b.disabled = !!SQ.build && !SQ.faces.includes(b.textContent[0]); });
+        document.getElementById('sq-show').disabled = false; document.getElementById('sq-try').textContent = SQ.build ? `▶ 試試看（最少 ${SQ.best.length} 步）` : '';
         setS('&nbsp;', ''); document.getElementById('sq-why').innerHTML = '&nbsp;';
         document.getElementById('sq-replay').disabled = true;
     }
     function renderAlg(cur) {
         const el = document.getElementById('sq-alg'); el.textContent = '';
-        if (sMode === 'which' && !(SQ && SQ.answered)) { const sp = document.createElement('span'); sp.className = 'muted'; sp.textContent = '（答案就是轉法，先不顯示）'; el.appendChild(sp); return; }
-        SQ.alg.split(' ').forEach((t, i) => { const sp = document.createElement('span'); sp.className = 'mvbig' + (i === cur ? ' cur' : ''); sp.textContent = t; el.appendChild(sp); });
+        const add = (box, cls, t) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = t; box.appendChild(sp); };
+        if (!SQ.build) { SQ.alg.split(' ').forEach((t, i) => add(el, 'mvbig' + (i === cur ? ' cur' : ''), t)); return; }
+        add(el, 'mvbig', `最少 ${SQ.best.length} 步`);
+        const box = document.getElementById('sq-picks'); box.textContent = '';
+        SQ.picks.forEach((t, i) => add(box, 'tok' + (i === cur ? ' cur' : ''), t));
+        if (!SQ.picks.length) add(box, '', '點下面的轉法');
+        document.getElementById('sq-back').disabled = !SQ.picks.length || SQ.answered;
     }
     function setS(html, cls) { const r = document.getElementById('sq-result'); r.innerHTML = html; r.className = 'result ' + cls; }
     function playAnswer() {
@@ -1978,13 +2016,52 @@
         const toks = SQ.alg.split(' ');
         toks.forEach((t, i) => SP.view.play(t, () => renderAlg(i + 1 < toks.length ? i + 1 : -1)));
         renderAlg(0);
-        const last = () => { if (SP.view.busy()) { setTimeout(last, 80); return; } SP.view.ring = SQ.to; SP.view.draw(); };
+        const q = SQ, last = () => { if (SQ !== q) return; if (SP.view.busy()) { setTimeout(last, 80); return; } SP.view.ring = SQ.to; SP.view.draw(); };
         setTimeout(last, 80);
     }
-    function answer({ spot, alg, btn }) {
-        if (!SQ || SQ.answered || SP.view.busy()) return;
-        SQ.answered = true;
-        const ok = spot ? sameSpot(spot, SQ.to) : alg === SQ.alg;
+    // ── 拼出轉法：點一步加一步，改過就回到題目的樣子；第一次試就到算答對 ──
+    const PICK_MAX = 6;
+    function buildEdit(fn) {
+        if (!SQ || !SQ.build || SQ.answered || SP.view.busy()) return;
+        fn(SQ.picks); SP.view.set(newCube()); setS('&nbsp;', ''); document.getElementById('sq-why').innerHTML = '&nbsp;'; renderAlg(-1);
+    }
+    function buildPick(t) {
+        if (SQ && SQ.build && !SQ.answered && SQ.picks.length >= PICK_MAX) { setS(`最多 ${PICK_MAX} 步，先退一步再加`, 'bad'); return; }
+        if (SQ && SQ.build && SQ.faces.includes(t[0])) buildEdit(a => a.push(t));
+    }
+    function buildCount(ok) {      // 一題只算一次：第一次試就到才算答對
+        if (SQ.tried) return; SQ.tried = true; spaceScore(ok);
+    }
+    function buildTrace(toks) {      // 每一步之後跑到哪
+        let s = SQ.from; return `從「${spotName(s)}」出發` + toks.map(t => { const n = spotAfter(s, t), same = sameSpot(n, s); s = n; return ` → ${t} ${same ? '沒動' : '到「' + spotName(n) + '」'}`; }).join('') + '。';
+    }
+    function buildTry() {
+        if (!SQ || !SQ.build || SP.view.busy()) return;
+        if (SQ.answered) { spaceNew(); return; }
+        if (!SQ.picks.length) { setS('先點上面的轉法，拼出步驟再試', 'bad'); return; }
+        const ok = sameSpot(SQ.picks.reduce(spotAfter, SQ.from), SQ.to), n = SQ.picks.length, best = SQ.best.length, first = !SQ.tried;
+        buildCount(ok); SQ.alg = SQ.picks.join(' '); SQ.answered = ok; renderAlg(-1);
+        setS(!ok ? '還沒到圈圈，看它跑去哪，改一改再試' : n > best ? `到了！不過最少 ${best} 步就可以：${SQ.best.join(' ')}` : first ? '答對了，而且是最少步！🎉' : '到了，而且是最少步！🎉', ok ? 'good' : 'bad');
+        document.getElementById('sq-why').textContent = buildTrace(SQ.picks);
+        document.getElementById('sq-replay').disabled = false;
+        if (ok) buildEnd();
+        playAnswer();
+    }
+    function buildEnd() { document.getElementById('sq-show').disabled = true; document.getElementById('sq-try').textContent = '下一題 ▶'; }
+    function buildShow() {
+        if (!SQ || !SQ.build || SQ.answered || SP.view.busy()) return;
+        buildCount(false); SQ.answered = true; SQ.picks = SQ.best.slice(); SQ.alg = SQ.best.join(' '); buildEnd();
+        setS(`答案：${SQ.alg}（到得了的走法不只一種）`, ''); document.getElementById('sq-why').textContent = buildTrace(SQ.picks);
+        document.getElementById('sq-replay').disabled = false;
+        playAnswer();
+    }
+    for (const x of ['', "'", '2']) for (const f of 'RUFLDB') {
+        const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = f + x; b.addEventListener('click', () => buildPick(f + x)); document.getElementById('sq-pad').appendChild(b);
+    }
+    document.getElementById('sq-back').addEventListener('click', () => buildEdit(a => a.pop()));
+    document.getElementById('sq-try').addEventListener('click', buildTry);
+    document.getElementById('sq-show').addEventListener('click', buildShow);
+    function spaceScore(ok) {
         const st = store.space; st.total++;
         if (ok) { st.right++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
         if (ok && st.right % 10 === 0) {
@@ -1992,11 +2069,12 @@
             if (window.jfkPetCheer) jfkPetCheer('空間感答對 10 題！送你 1 瓶蘋果汁');
         } else if (ok && st.streak >= 5 && st.streak % 5 === 0 && window.jfkPetCheer) jfkPetCheer(`連續答對 ${st.streak} 題！`);
         save(); spaceStats();
-        if (spot && !ok) SP.view.cross = spot;
-        if (btn) {
-            document.querySelectorAll('#sq-choices button').forEach(b => { if (b.textContent === SQ.alg) b.classList.add('right'); });
-            if (!ok) btn.classList.add('wrong');
-        }
+    }
+    function answer({ spot }) {
+        if (!SQ || SQ.answered || SP.view.busy()) return;
+        SQ.answered = true;
+        const ok = sameSpot(spot, SQ.to); spaceScore(ok);
+        if (!ok) SP.view.cross = spot;
         setS(ok ? '答對了！🎉' : '不對喔，看它怎麼跑 👇', ok ? 'good' : 'bad');
         document.getElementById('sq-why').textContent = `從「${spotName(SQ.from)}」轉 ${SQ.alg} 之後，跑到「${spotName(SQ.to)}」。` +
             SQ.alg.split(' ').map(t => explainMove(t)).join(' ');
@@ -2010,12 +2088,21 @@
     SP.view.onTap = hit => { if (sMode === 'where' && SQ && !SQ.answered) answer({ spot: { p: hit.p, n: hit.n } }); };
     document.getElementById('sq-next').addEventListener('click', spaceNew);
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' || document.getElementById('pane-space').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (document.getElementById('pane-space').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
         if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
-        e.preventDefault(); spaceNew();
+        const k = e.key.toUpperCase(), build = SQ && SQ.build;
+        if (e.key === 'Enter') { e.preventDefault(); if (build) buildTry(); else spaceNew(); }
+        else if (build && k.length === 1 && 'RUFLDB'.includes(k)) { e.preventDefault(); buildPick(k + (e.shiftKey ? "'" : '')); }
+        else if (build && k === '2') { e.preventDefault(); buildEdit(a => { if (a.length) a.push(a.pop()[0] + '2'); }); }
+        else if (build && e.key === 'Backspace') { e.preventDefault(); buildEdit(a => a.pop()); }
     });
     document.getElementById('sq-replay').addEventListener('click', () => { if (!SP.view.busy()) playAnswer(); });
-    document.querySelectorAll('[data-sm]').forEach(b => b.addEventListener('click', () => { sMode = b.dataset.sm; document.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x === b)); spaceNew(); }));
+    document.querySelectorAll('[data-sm]').forEach(b => b.addEventListener('click', () => {
+        sMode = b.dataset.sm; document.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x === b));
+        const nm = sMode === 'build' ? ['一步', '兩步', '三步', '只用 R、U'] : ['一步', '兩步', 'F2L 積木', '三步挑戰'];
+        document.querySelectorAll('[data-sl]').forEach((x, i) => { x.textContent = nm[i]; });
+        spaceNew();
+    }));
     document.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => { sLevel = +b.dataset.sl; document.querySelectorAll('[data-sl]').forEach(x => x.classList.toggle('on', x === b)); spaceNew(); }));
     function spaceStats() {
         const st = store.space;
