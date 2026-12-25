@@ -1,10 +1,10 @@
-"""產生 assets/icons/cube-f2l-32.png、cube-f2l-180.png（從 cube-f2l.svg 用 Chromium 畫出來）。
-用法：python3 tools/cube-f2l/icon.py"""
+"""產生 assets/icons/cube-32.png、cube-180.png（從 cube.svg 用 Chromium 畫出來）。
+用法：python3 tools/cube/icon.py"""
 import os
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SVG = open(os.path.join(ROOT, 'assets/icons/cube-f2l.svg'), encoding='utf-8').read()
+SVG = open(os.path.join(ROOT, 'assets/icons/cube.svg'), encoding='utf-8').read()
 
 
 def launch(p):
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     for size in (32, 180):
         pg = b.new_page(viewport={'width': size, 'height': size})
         pg.set_content(f'<html><body style="margin:0;background:transparent">{SVG.replace("<svg ", f"<svg width=\"{size}\" height=\"{size}\" ", 1)}</body></html>')
-        pg.screenshot(path=os.path.join(ROOT, f'assets/icons/cube-f2l-{size}.png'), omit_background=True)
+        pg.screenshot(path=os.path.join(ROOT, f'assets/icons/cube-{size}.png'), omit_background=True)
         pg.close()
     b.close()
 print('done')
