@@ -69,7 +69,7 @@ export const db = {
 export const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // ── 偏好設定（localStorage，包 try/catch） ──
-const DEFAULT_PREFS = { level: 4, movetime: 1000, color: 'w', coords: true, sound: false, legal: true, analysisDepth: 14 };
+const DEFAULT_PREFS = { level: 4, movetime: 1000, color: 'w', coords: true, sfx: true, legal: true, skin: 'wood', analysisDepth: 14 };
 export function prefs() {
   try { return { ...DEFAULT_PREFS, ...(JSON.parse(localStorage.getItem(PREF_KEY)) || {}) }; }
   catch (e) { return { ...DEFAULT_PREFS }; }

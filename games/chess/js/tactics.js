@@ -8,7 +8,8 @@ import { LICHESS } from '../data/lichess.js';
 // 自己用 Stockfish 產生的題目＋從 Lichess 題庫匯入的題目
 const PUZZLES = [...OWN, ...LICHESS];
 import { db, uid } from './store.js';
-import { el, applyUci } from './ui.js';
+import { el, act, applyUci } from './ui.js';
+import { sfx } from './sfx.js';
 
 export const THEMES = {
   fork: { name: '雙重攻擊', en: 'Fork', desc: '一個子同時攻擊兩個以上的目標（常常帶將軍），對手只能救一個。', tip: '找一個能同時打到兩個目標的位置，特別是馬和后。' },
@@ -88,6 +89,12 @@ function renderHead() {
   ui.themes.append(el('span', { class: 'small muted' }, '難度 ', '★'.repeat(p.level) + '☆'.repeat(3 - p.level), S.done ? `（${puzzleRating(p)}）` : '', '　'));
   if (showTheme) for (const t of p.themes) ui.themes.append(el('span', { class: 'eco', style: 'margin-right:4px' }, THEMES[t].name));
   else ui.themes.append(el('span', { class: 'small muted' }, '題型解完才公布'));
+  // 解完：提示、看答案收起來，「換一題」變成主要按鈕「下一題」
+  ui.hint.disabled = ui.reveal.disabled = S.done;
+  ui.skip.classList.toggle('primary', S.done);
+  ui.skip.querySelector('span').textContent = S.done ? '下一題' : '換一題';
+  const sk = S.rating.streak || 0;
+  ui.streak.textContent = `🔥 連對 ${sk}`; ui.streak.style.visibility = sk >= 2 ? 'visible' : 'hidden';
   ui.fav.textContent = S.favs.has(p.id) ? '★ 已收藏' : '☆ 收藏';
   ui.fav.setAttribute('aria-pressed', String(S.favs.has(p.id)));
   const st = S.stats[p.id];
@@ -110,7 +117,7 @@ async function onMove(m) {
     app.board.setLast(mv); app.board.setMarks({ [mv.to]: 'bad' }); app.board.render();
     S.busy = true;
     const tok = S.tok;
-    setStatus(`✗ ${mv.san} 不是最好的一步，再想想。`, 'bad');
+    setStatus(`✗ ${mv.san} 不是最好的一步，再想想。`, 'bad'); sfx('bad');
     setTimeout(() => {
       if (tok !== S.tok) return;
       S.g.load(before); app.setGame(S.g);
@@ -175,8 +182,11 @@ async function finish(solved) {
   S.done = true;
   const p = S.p;
   const clean = solved && S.mistakes === 0 && S.hints === 0 && !S.revealed;
-  setStatus(clean ? '✓ 答對了！' : solved ? '✓ 解出來了（有走錯或用了提示，這次記為答錯，會放進錯題本）' : '看完答案了，這題放進錯題本', clean ? 'good' : 'warn');
-  const statusNote = () => { if (S.lastDelta !== null) ui.status.append(el('span', { class: 'small', style: 'margin-left:auto;white-space:nowrap' }, `積分 ${S.rating.rating}（${S.lastDelta >= 0 ? '+' : ''}${S.lastDelta}）`)); };
+  S.rating.streak = clean ? (S.rating.streak || 0) + 1 : 0;
+  if (clean) S.rating.bestStreak = Math.max(S.rating.bestStreak || 0, S.rating.streak);
+  if (solved) sfx('good');
+  setStatus(clean ? `✓ 答對了！${S.rating.streak >= 2 ? `連對 ${S.rating.streak} 題 🔥` : ''}` : solved ? '✓ 解出來了（有走錯或用了提示，這次記為答錯，會放進錯題本）' : '看完答案了，這題放進錯題本', clean ? 'good' : 'warn');
+  const statusNote = () => { if (S.lastDelta !== null) ui.status.append(el('span', { class: 'small', id: 'pz-delta', style: 'margin-left:auto;white-space:nowrap' }, `積分 ${S.rating.rating}（${S.lastDelta >= 0 ? '+' : ''}${S.lastDelta}）`)); };
   // 記錄
   const first = !S.stats[p.id];
   S.lastDelta = null;
@@ -188,9 +198,9 @@ async function finish(solved) {
     R.rating = Math.max(400, R.rating + delta); R.n++;
     R.history = (R.history || []).concat({ d: new Date().toISOString(), r: R.rating }).slice(-500);
     S.lastDelta = delta;
-    db.put('meta', R).catch(() => {});
     if (clean && window.jfkReward) window.jfkReward('chess', 1, { key: 'tac-' + p.id });   // 果汁龍：第一次做這題就答對 1 瓶
   }
+  db.put('meta', S.rating).catch(() => {});
   const st = S.stats[p.id] || { id: p.id, tries: 0, solved: 0, fails: 0 };
   st.tries++; if (clean) st.solved++; else st.fails++;
   st.lastResult = clean ? 'ok' : 'fail'; st.lastDate = new Date().toISOString();
@@ -262,6 +272,12 @@ function renderStats() {
 
 export default {
   id: 'tactics', title: '戰術',
+  key(e) {
+    const k = e.key.toLowerCase();
+    if (k === 'n' || (k === 'enter' && S.done && (!e.target.closest || !e.target.closest('button, a, summary')))) { next(); return true; }
+    if (k === 'h' && !S.done && !S.busy) { showHint(Math.min(2, S.hints + 1)); return true; }
+    return false;
+  },
   async mount(a, params) {
     app = a;
     ui.filters = el('div', { class: 'chips', id: 'pz-filters' });
@@ -278,15 +294,17 @@ export default {
       else { S.favs.add(S.p.id); await db.put('favorites', { id, kind: 'puzzle', ref: S.p.id, date: new Date().toISOString() }).catch(() => {}); }
       renderHead(); renderFilters();
     } }, '☆ 收藏');
+    ui.streak = el('span', { class: 'small', id: 'pz-streak', style: 'font-weight:700;visibility:hidden' });
     ui.explain = el('div', { class: 'card', id: 'pz-explain', hidden: true });
+    ui.hint = act('💡', '提示', { id: 'pz-hint', title: '提示（H）', onclick: () => showHint(Math.min(2, S.hints + 1)) });
+    ui.reveal = act('👁', '看答案', { id: 'pz-reveal', onclick: reveal });
+    ui.skip = act('⏭', '換一題', { id: 'pz-skip', title: '下一題（N）', onclick: next });
+    const acts = el('div', { class: 'acts' }, ui.hint, ui.reveal, ui.skip);
     // 題目卡放最上面（手機上不用往下捲就看得到狀態）
     app.panel.append(
       el('div', { class: 'card' },
-        el('div', { class: 'row spread' }, ui.title, ui.fav), ui.themes, ui.status, ui.record, ui.source,
-        el('div', { class: 'row', style: 'margin-top:10px' },
-          el('button', { type: 'button', class: 'btn', id: 'pz-hint', onclick: () => showHint(Math.min(2, S.hints + 1)) }, '💡 提示'),
-          el('button', { type: 'button', class: 'btn', id: 'pz-reveal', onclick: reveal }, '看答案'),
-          el('button', { type: 'button', class: 'btn', id: 'pz-skip', onclick: next }, '換一題'))),
+        el('div', { class: 'row spread' }, ui.title, el('div', { class: 'row' }, ui.streak, ui.fav)), ui.themes, ui.status, ui.record, ui.source,
+        el('div', { class: 'row', style: 'margin-top:10px' }, acts)),
       ui.explain,
       el('div', { class: 'card' },
         el('h2', {}, '題型 ', el('small', {}, `${PUZZLES.length} 題・Stockfish 驗證`)),
@@ -295,7 +313,8 @@ export default {
         el('p', { class: 'small muted' }, '用 Stockfish 18 自我對弈，從實際出現的局面裡找「只有一步能贏（或只有一步不會輸）」的時刻，再用深度 18 逐步驗證：你的每一步都必須是唯一好棋，而且最後真的拿到子力或將死。題型是照棋盤上的事實判斷的（例如走完後同一個子攻擊兩個目標＝雙重攻擊）。最後一步如果是將死，任何能將死的走法都算對。'),
         LICHESS.length ? el('p', { class: 'small muted', style: 'margin-top:6px' }, `另外 ${LICHESS.length} 題來自 `, el('a', { href: 'https://database.lichess.org/#puzzles', target: '_blank', rel: 'noopener' }, 'Lichess 公開題庫'), '（CC0）：真人對局裡出現的戰術，挑熱門、被做過上千次的題目，再用 Stockfish 確認答案。題目卡上會標出 Lichess 題號和難度分數。') : null),
     );
-    app.tools.append(el('button', { type: 'button', class: 'btn icon', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => app.board.flip() }, '⇅ 翻轉'));
+    app.tools.append(act('⇅', '翻轉', { 'data-flip': '', title: '翻轉棋盤（F）', onclick: () => app.board.flip() }));
+    app.dock({ cue: ui.status, acts });
     app.use({ canMove: c => !!S.p && !S.busy && !S.done && c === S.p.side, onMove });
     await loadStats();
     if (params.filter) S.filter = params.filter;

@@ -2,7 +2,8 @@
 // 只要走完的勝率跟最佳走法差不多（差 6% 以內）就算對，不用跟引擎一模一樣。紀錄存在 IndexedDB meta 的 'drill'。
 import { Chess } from '../vendor/chessjs/chess.js';
 import { db } from './store.js';
-import { el, pvToSan, applyUci } from './ui.js';
+import { el, act, pvToSan, applyUci } from './ui.js';
+import { sfx } from './sfx.js';
 import { whitePov, winChance } from './engine.js';
 import { gameReport, MOTIF, PHASE_NAME } from './insights-core.js';
 
@@ -118,7 +119,7 @@ async function onMove(m) {
   if (ok) { app.board.setMarks({ [mv.to]: 'good' }); finish(true, mv.san, u === e.bestUci); return true; }
   S.wrong++;
   app.board.setMarks({ [mv.to]: 'bad' }); app.board.render();
-  setStatus(`✗ ${mv.san} 不夠好。${why}`, 'bad');
+  setStatus(`✗ ${mv.san} 不夠好。${why}`, 'bad'); sfx('bad');
   S.busy = true;
   const tok = S.tok;
   setTimeout(() => {
@@ -145,6 +146,7 @@ async function finish(solved, san, exact) {
   S.done = true;
   const { rec, e } = S.cur;
   const clean = solved && S.wrong === 0 && !S.revealed;
+  if (solved) sfx('good');
   // 棋盤回到題目局面，畫出：紅＝當時你走的、綠＝最佳
   S.g = new Chess(e.fen); app.setGame(S.g); app.board.setLast(null);
   app.board.setArrows([{ from: e.uci.slice(0, 2), to: e.uci.slice(2, 4), color: 'rgba(239,68,68,0.85)' }, { from: e.bestUci.slice(0, 2), to: e.bestUci.slice(2, 4), color: 'rgba(34,197,94,0.9)' }]);
@@ -175,6 +177,12 @@ async function finish(solved, san, exact) {
 
 export default {
   id: 'drill', title: '錯題特訓',
+  key(e) {
+    const k = e.key.toLowerCase();
+    if (k === 'n') { start(pickNext()); return true; }
+    if (k === 'h' && !S.busy) { hint(); return true; }
+    return false;
+  },
   async mount(a, params) {
     app = a; ui = {};
     window.jfkChessDrill = S;   // 測試用
@@ -185,21 +193,21 @@ export default {
     ui.count = el('b', { id: 'dr-count' });
     ui.bar = el('div');
     ui.chips = el('div', { class: 'chips', id: 'dr-chips', style: 'margin-top:8px' });
+    const acts = el('div', { class: 'acts' }, act('💡', '提示', { id: 'dr-hint', title: '提示（H）', onclick: hint }), act('👁', '看答案', { id: 'dr-reveal', onclick: reveal }),
+      act('⏭', '下一題', { id: 'dr-next', class: 'primary', title: '下一題（N）', onclick: () => start(pickNext()) }));
     app.panel.append(
       el('div', { class: 'card' },
         el('div', { class: 'row spread' }, ui.title, el('button', { type: 'button', class: 'btn sm', onclick: () => app.go('insights') }, '← 回健檢')),
         ui.ctx, ui.status,
-        el('div', { class: 'row', style: 'margin-top:10px' },
-          el('button', { type: 'button', class: 'btn', id: 'dr-hint', onclick: hint }, '💡 提示'),
-          el('button', { type: 'button', class: 'btn', id: 'dr-reveal', onclick: reveal }, '看答案'),
-          el('button', { type: 'button', class: 'btn primary', id: 'dr-next', onclick: () => start(pickNext()) }, '下一題'),
+        el('div', { class: 'row', style: 'margin-top:10px' }, acts,
           el('button', { type: 'button', class: 'btn sm', id: 'dr-game', onclick: () => { if (S.cur) app.go('analysis', { pgn: S.cur.rec.pgn, evals: S.cur.rec.evals, flip: S.cur.rec.me === 'b', ply: S.cur.e.ply - 1 }); } }, '看整盤')),
         ui.explain),
       el('div', { class: 'card' },
         el('div', { class: 'row spread' }, el('h2', { style: 'margin:0' }, '你的錯題本'), ui.count),
         el('div', { class: 'progress', style: 'margin-top:8px' }, ui.bar), ui.chips,
         el('p', { class: 'small muted', style: 'margin-top:8px;line-height:1.6' }, '題目都是你自己在實戰犯過的錯。第一次就答對才算「練會」；答錯或看答案的題目會隔幾題再出，答對的隔得更久（越熟隔越久）。不一定要走跟引擎一樣的步，只要差不多好就算對。')));
-    app.tools.append(el('button', { type: 'button', class: 'btn icon', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => app.board.flip() }, '⇅ 翻轉'));
+    app.tools.append(act('⇅', '翻轉', { 'data-flip': '', title: '翻轉棋盤（F）', onclick: () => app.board.flip() }));
+    app.dock({ cue: ui.status, acts });
     app.use({ canMove: c => !!S.cur && !S.busy && !S.done && c === S.cur.rec.me, onMove });
     await loadItems();
     if (app.route !== 'drill') return;

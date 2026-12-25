@@ -4,15 +4,16 @@ import { Chess } from '../vendor/chessjs/chess.js';
 import { ENDGAMES } from '../data/endgames.js';
 import { whitePov, fmtScore } from './engine.js';
 import { db, uid } from './store.js';
-import { el, renderMoves, applyUci, uciList } from './ui.js';
+import { el, act, renderMoves, applyUci, uciList } from './ui.js';
+import { sfx } from './sfx.js';
 
 const GOAL = { mate: '將死對方', promote: '把兵安全升變', win: '贏下來', draw: '守成和棋' };
-const S = { item: null, g: null, tok: 0, thinking: false, result: null, myMoves: 0, lastScore: null };
+const S = { item: null, g: null, tok: 0, thinking: false, result: null, myMoves: 0, lastScore: null, done: new Set() };
 let app, ui = {};
 const all = () => ENDGAMES.flatMap(c => c.items.map(x => ({ ...x, cat: c })));
 
 function select(item) {
-  S.tok++; app.engine.stop();
+  S.tok++; app.engine.stop(); app.result(null);
   S.item = item; S.g = new Chess(item.fen); S.result = null; S.myMoves = 0; S.thinking = false; S.lastScore = null;
   app.board.setFlipped(item.side === 'b');
   app.setGame(S.g); app.board.setLast(null); app.board.setArrows([]);
@@ -30,6 +31,8 @@ function sync() {
   else st.textContent = `目標：${GOAL[S.item.goal]}。輪到你（${me === 'w' ? '白' : '黑'}）` + (S.item.limit ? `，還有 ${Math.max(0, S.item.limit - S.myMoves)} 步` : '');
   renderMoves(ui.moves, S.g.history(), S.g.history().length, () => {}, { startTurn: new Chess(S.item.fen).turn(), startNo: new Chess(S.item.fen).moveNumber() });
   ui.undo.disabled = !S.g.history().length || S.thinking;
+  const won = !!(S.result && S.result.ok);
+  ui.next.classList.toggle('primary', won);
 }
 
 function judge(engineScoreMine) {
@@ -71,8 +74,21 @@ async function engineMove() {
 }
 
 async function record() {
+  sfx(S.result.ok ? 'win' : 'bad');
+  if (S.result.ok) {
+    S.done.add(S.item.id);
+    const nx = nextItem();
+    app.result({ cls: 'win', icon: '🎉', title: '目標達成！', sub: `${S.item.title}・用了 ${S.myMoves} 步・殘局完成 ${S.done.size} / ${all().length}`,
+      buttons: [{ id: 'eg-res-next', label: `下一題：${nx.title}`, run: () => select(nx) }, { label: '再練一次', run: () => select(S.item) }] });
+  }
   try { await db.put('attempts', { id: uid('e'), kind: 'endgame', ref: S.item.id, date: new Date().toISOString(), ok: S.result.ok, moves: S.myMoves }); } catch (e) { /* ignore */ }
   renderList();
+}
+
+/** 下一題：從現在這題往後找還沒完成的；都完成了就照順序 */
+function nextItem() {
+  const L = all(), i = L.findIndex(x => x.id === S.item.id), after = [...L.slice(i + 1), ...L.slice(0, i)];
+  return after.find(x => !S.done.has(x.id)) || after[0];
 }
 
 function onMove(m) {
@@ -88,7 +104,7 @@ function onMove(m) {
 }
 
 function undo() {
-  S.tok++; app.engine.stop(); S.thinking = false; S.result = null;
+  S.tok++; app.engine.stop(); S.thinking = false; S.result = null; app.result(null);
   S.g.undo();
   if (S.g.turn() !== S.item.side && S.g.history().length) S.g.undo();
   S.myMoves = Math.max(0, S.myMoves - 1);
@@ -99,12 +115,15 @@ function undo() {
 
 function renderList() {
   ui.list.innerHTML = '';
+  const L = all(), n = L.filter(x => S.done.has(x.id)).length;
+  ui.count.textContent = `完成 ${n} / ${L.length}`; ui.bar.style.width = (n / L.length * 100).toFixed(0) + '%';
   for (const c of ENDGAMES) {
     ui.list.append(el('h3', {}, c.name));
     const box = el('div', { class: 'list' });
     for (const x of c.items) {
       box.append(el('button', { type: 'button', class: 'item' + (S.item && S.item.id === x.id ? ' on' : ''), 'data-eg': x.id, onclick: () => select({ ...x, cat: c }) },
-        el('div', { class: 'grow' }, el('b', {}, x.title), el('span', {}, `你執${x.side === 'w' ? '白' : '黑'}・目標：${GOAL[x.goal]}`))));
+        el('div', { class: 'grow' }, el('b', {}, x.title), el('span', {}, `你執${x.side === 'w' ? '白' : '黑'}・目標：${GOAL[x.goal]}`)),
+        S.done.has(x.id) ? el('span', { class: 'done-tick', title: '完成過', 'aria-label': '完成過' }, '✓') : null));
     }
     ui.list.append(box);
   }
@@ -124,23 +143,30 @@ function renderItem() {
 
 export default {
   id: 'endgames', title: '殘局',
+  key(e) { if (e.key === 'n' || e.key === 'N') { select(nextItem()); return true; } return false; },
   mount(a, params) {
     app = a;
     ui.status = el('div', { class: 'status', id: 'eg-status' });
     ui.moves = el('div', { class: 'moves', id: 'eg-moves' });
     ui.info = el('div', { class: 'prose' });
     ui.list = el('div', { id: 'eg-list' });
-    ui.undo = el('button', { type: 'button', class: 'btn', id: 'eg-undo', onclick: undo }, '↶ 悔棋');
+    ui.undo = act('↶', '悔棋', { id: 'eg-undo', onclick: undo });
+    ui.next = act('⏭', '下一題', { id: 'eg-next', title: '下一題（N）', onclick: () => select(nextItem()) });
+    const acts = el('div', { class: 'acts' }, ui.undo, act('↺', '重來', { id: 'eg-reset', onclick: () => select(S.item) }), ui.next);
+    ui.count = el('b', { class: 'small', id: 'eg-count' });
+    ui.bar = el('div');
     app.panel.append(
       el('div', { class: 'card' }, ui.info),
       el('div', { class: 'card' }, ui.status,
-        el('div', { class: 'row', style: 'margin:10px 0' }, ui.undo,
-          el('button', { type: 'button', class: 'btn', id: 'eg-reset', onclick: () => select(S.item) }, '↺ 重來'),
+        el('div', { class: 'row', style: 'margin:10px 0' }, acts,
           el('button', { type: 'button', class: 'btn sm', onclick: () => app.go('analysis', { pgn: S.g.fen(), flip: S.item.side === 'b' }) }, '用引擎看這個局面')),
         ui.moves),
-      el('div', { class: 'card' }, el('h2', {}, '殘局練習 ', el('small', {}, '對手是 Stockfish 全力')), ui.list),
+      el('div', { class: 'card' }, el('div', { class: 'row spread' }, el('h2', { style: 'margin:0' }, '殘局練習 ', el('small', {}, '對手是 Stockfish 全力')), ui.count),
+        el('div', { class: 'progress', style: 'margin-top:8px' }, ui.bar), ui.list),
     );
-    app.tools.append(el('button', { type: 'button', class: 'btn icon', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => app.board.flip() }, '⇅ 翻轉'));
+    app.tools.append(act('⇅', '翻轉', { 'data-flip': '', title: '翻轉棋盤（F）', onclick: () => app.board.flip() }));
+    app.dock({ cue: ui.status, acts });
+    db.all('attempts').then(xs => { S.done = new Set([...S.done, ...xs.filter(a => a.kind === 'endgame' && a.ok).map(a => a.ref)]); if (app.route === 'endgames' && S.item) renderList(); }).catch(() => {});
     app.use({ canMove: c => !!S.item && c === S.item.side && !S.thinking && !S.result, onMove });
     app.engine.ready().catch(() => {});   // 先載入引擎，走第一步時不用等
     const want = params.id && all().find(x => x.id === params.id);

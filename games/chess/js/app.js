@@ -2,9 +2,10 @@
 import { Chess } from '../vendor/chessjs/chess.js';
 import { Board } from './board.js';
 import { engine as sharedEngine } from './engine.js';
-import { prefs } from './store.js';
+import { prefs, setPref } from './store.js';
+import { sfx, setSfx } from './sfx.js';
 export { capturedBy, renderMoves, el, download, copy, today, uciList, applyUci, pvToSan } from './ui.js';
-import { capturedBy } from './ui.js';
+import { capturedBy, el, act } from './ui.js';
 import play from './play.js';
 import analysis from './analysis.js';
 import tactics from './tactics.js';
@@ -17,9 +18,10 @@ import drill from './drill.js';
 const MODULES = { play, tactics, analysis, openings, endgames, insights, drill, my };
 const $ = s => document.querySelector(s);
 const WIDE = matchMedia('(min-width: 1200px)');
+const NARROW = matchMedia('(max-width: 900px)');
 
 export const app = {
-  board: null, panel: $('#panel'), left: $('#panel-left'), tools: $('#tools'), main: $('#main'), wide: $('#wide'),
+  board: null, panel: $('#panel'), left: $('#panel-left'), tools: $('#tools'), main: $('#main'), wide: $('#wide'), cue: $('#cue'),
   ctl: null, route: null, params: {},
   engine: sharedEngine(),
   game: new Chess(),      // 目前棋盤顯示的局面（由各模組換掉）
@@ -50,11 +52,14 @@ export const app = {
     this.left.innerHTML = ''; this.panel.innerHTML = ''; this.tools.innerHTML = ''; this.wide.innerHTML = ''; this.wide.hidden = true;
     this.main.classList.remove('sticky-panel', 'dash');
     this.main.classList.toggle('no-board', !!MODULES[route].noBoard);
+    this.cue.innerHTML = ''; this.cue.hidden = true; this._dock = null;
+    this.result(null);
     this.evalbar(null);
     this.players(null);
     this.ctl = null;
     document.title = `${MODULES[route].title} - Jellyfish Chess 西洋棋`;
     MODULES[route].mount(this, params);
+    if (!MODULES[route].noBoard) this.tools.append(act('⚙', '設定', { id: 'btn-settings', class: 'icon', title: '棋盤設定（音效、座標、顏色）', onclick: () => this.settings() }));
     window.scrollTo(0, 0);   // 換到另一頁（例如健檢的「開始」按鈕）一律從最上面開始，不用自己往上滑
   },
 
@@ -78,6 +83,73 @@ export const app = {
       L.append(...all.slice(0, k));
     }
     this._mo.observe(P, { childList: true }); this._mo.observe(L, { childList: true });
+  },
+
+  // ── 手機（≤900px）：這一頁的狀態（cue）和主要按鈕（acts）搬到棋盤正下方，不用往下捲 ──
+  // 模組照樣把它們放進自己的卡片，再呼叫 app.dock({ cue, acts })；電腦版會搬回原位（用註解節點記位置）。
+  // cue 沒有放進卡片的（例如分析的一行摘要）就只在手機出現。
+  dock(o) {
+    this._dock = Object.entries(o).filter(([, e]) => e).map(([where, e]) => {
+      let home = null;
+      if (e.parentNode) { home = document.createComment(where); e.before(home); }
+      return { where, e, home };
+    });
+    this.applyDock();
+  },
+  applyDock() {
+    if (!this._dock) return;
+    const on = NARROW.matches;
+    for (const { where, e, home } of [...this._dock].reverse()) {
+      if (on) (where === 'cue' ? this.cue : this.tools).prepend(e);
+      else if (home) home.after(e);
+      else e.remove();
+    }
+    this.cue.hidden = !on || !this.cue.childElementCount;
+  },
+
+  // ── 終局／過關的視窗：蓋在棋盤上，可以關掉看最後的局面 ──
+  result(o) {
+    const box = $('#result'); if (!box) return;
+    clearTimeout(this._rt); box.hidden = true; box.innerHTML = '';
+    if (!o) return;
+    this._rt = setTimeout(() => {          // 等最後一步滑完再出現
+      const close = () => { box.hidden = true; };
+      const card = el('div', { class: 'result-card ' + (o.cls || ''), role: 'dialog', 'aria-label': o.title },
+        el('button', { type: 'button', class: 'result-x', 'aria-label': '關閉，看棋盤', onclick: close }, '✕'),
+        el('div', { class: 'result-ico', 'aria-hidden': 'true' }, o.icon || ''),
+        el('b', { class: 'result-title' }, o.title), o.sub ? el('p', {}, o.sub) : null,
+        el('div', { class: 'result-btns' }, (o.buttons || []).map((b, i) => el('button', { type: 'button', class: 'btn' + (i ? '' : ' primary'), id: b.id, onclick: () => { close(); b.run(); } }, b.label))));
+      box.append(card); box.hidden = false;
+      box.onclick = e => { if (e.target === box) close(); };
+    }, o.delay ?? 700);
+  },
+
+  // ── 棋盤設定 ──
+  applyPrefs() {
+    const p = prefs(), b = $('#board');
+    b.classList.toggle('no-coords', !p.coords);
+    b.classList.toggle('no-dots', !p.legal);
+    document.documentElement.dataset.skin = p.skin || 'wood';
+    setSfx(p.sfx);
+  },
+  settings() {
+    const p = prefs();
+    const sw = (k, label, note) => {
+      const i = el('input', { type: 'checkbox', id: 'set-' + k, checked: !!p[k], onchange: () => { setPref(k, i.checked); this.applyPrefs(); if (k === 'sfx' && i.checked) sfx('move'); } });
+      return el('label', { class: 'set-row' }, el('span', {}, el('b', {}, label), el('small', {}, note)), i);
+    };
+    const skins = el('div', { class: 'skins', role: 'group', 'aria-label': '棋盤顏色' });
+    for (const [k, t] of [['wood', '木頭'], ['green', '綠色'], ['blue', '藍色'], ['purple', '紫色']]) {
+      skins.append(el('button', { type: 'button', 'data-skin': k, 'aria-pressed': String((p.skin || 'wood') === k), onclick: () => {
+        setPref('skin', k); this.applyPrefs();
+        skins.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.skin === k)));
+      } }, el('i', { 'aria-hidden': 'true' }), t));
+    }
+    const keys = el('p', { class: 'small muted keys-help' });
+    for (const [k, t] of [['← →', '前後看棋步'], ['F', '翻轉棋盤'], ['H', '提示'], ['N', '下一題']]) keys.append(el('span', { class: 'kbd' }, k), ` ${t}　`);
+    keys.append('在棋盤上按右鍵拖曳可以畫箭頭，點一下是圈格子。');
+    return this.dialog({ title: '棋盤設定', body: el('div', {}, sw('sfx', '音效', '落子、吃子、將軍、答對答錯'), sw('coords', '座標', '棋盤邊的 a～h、1～8'), sw('legal', '可以走的格子', '點棋子時標出能走到哪'),
+      el('b', { class: 'set-h' }, '棋盤顏色'), skins, keys), ok: '好', cancel: null });
   },
 
   // ── 棋盤上下的玩家列（名稱＋吃掉的子） ──
@@ -121,8 +193,10 @@ export const app = {
     el.querySelector('span').textContent = txt;
   },
 
-  toast(msg, ms = 2200) {
+  /** action = { label, run }：在訊息右邊放一個按鈕（例如「接回上一盤」） */
+  toast(msg, ms = 2200, action) {
     const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    if (action) t.append(el('button', { type: 'button', class: 'btn sm primary', onclick: () => { t.hidden = true; action.run(); } }, action.label));
     clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, ms);
   },
 
@@ -163,16 +237,25 @@ export const app = {
 
 // ── 啟動 ──
 function start() {
-  const p = prefs();
   app.board = new Board($('#board'), {
     getGame: () => app.game,
     canMove: c => (app.ctl && app.ctl.canMove ? app.ctl.canMove(c) : false),
     onMove: m => (app.ctl && app.ctl.onMove ? app.ctl.onMove(m) : false),
   });
-  $('#board').classList.toggle('no-coords', !p.coords);
+  $('#board').append(el('div', { class: 'result', id: 'result', hidden: true }));
+  app.applyPrefs();
   let raf = 0;
   app._mo = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => app.balance()); });
   WIDE.addEventListener('change', () => app.balance());
+  NARROW.addEventListener('change', () => app.applyDock());
+  // 鍵盤快捷鍵：F 翻轉；其他交給目前這一頁的 key()（回傳 true 代表有處理）。焦點在輸入框、棋盤格子上或開著視窗時不管
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const M = MODULES[app.route]; if (!M || M.noBoard) return;
+    if (e.key === 'f' || e.key === 'F') { const b = app.tools.querySelector('[data-flip]'); if (b) b.click(); return; }
+    if (M.key && M.key(e)) e.preventDefault();
+  });
   app._mo.observe(app.panel, { childList: true });
   window.addEventListener('hashchange', () => app.mount(location.hash.slice(1).split('?')[0]));
   app.mount(location.hash.slice(1).split('?')[0] || 'play');

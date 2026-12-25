@@ -2,7 +2,8 @@
 import { Chess } from '../vendor/chessjs/chess.js';
 import { OPENINGS } from '../data/openings.js';
 import { db } from './store.js';
-import { el, renderMoves, detectOpening } from './ui.js';
+import { el, act, renderMoves, detectOpening } from './ui.js';
+import { sfx } from './sfx.js';
 
 const S = { shown: -1, userMoved: false, o: null, line: null, title: '', moves: [], ply: 0, notes: {}, favs: new Set(), drill: false, drillMiss: 0, tok: 0 };
 let app, ui = {};
@@ -61,6 +62,7 @@ function autoReply() {
   if (S.ply >= S.moves.length) {
     S.drill = false;
     ui.note.textContent = S.drillMiss ? `走完了！中間錯了 ${S.drillMiss} 次，再練一次看看。` : '完美！整條都走對了 🎉';
+    if (!S.drillMiss) sfx('win');
     return;
   }
   const turn = S.ply % 2 === 0 ? 'w' : 'b';
@@ -80,6 +82,7 @@ function onMove(m) {
   const g = posAt(S.ply);
   let mv; try { mv = g.move(m); } catch (e) { return false; }
   if (mv.san !== S.moves[S.ply]) {
+    sfx('bad');
     S.drillMiss++;
     ui.note.textContent = `${mv.san} 不是主線的走法。提示：主線下一步動的是${{ p: '兵', n: '馬', b: '象', r: '車', q: '后', k: '王' }[posAt(S.ply).move(S.moves[S.ply]).piece]}。`;
     app.board.render();
@@ -288,6 +291,11 @@ function renderDetail() {
 
 export default {
   id: 'openings', title: '開局',
+  key(e) {
+    if (e.key === 'ArrowLeft') { go(S.ply - 1); return true; }
+    if (e.key === 'ArrowRight') { go(S.ply + 1); return true; }
+    return false;
+  },
   async mount(a, params) {
     app = a;
     ui.lineTitle = el('h2', { id: 'op-line', style: 'margin-bottom:4px' });
@@ -303,17 +311,13 @@ export default {
       el('div', { class: 'card' }, ui.head, el('hr', { style: 'border:0;border-top:1px solid var(--c-line);margin:12px 0' }), ui.lineTitle, ui.note, ui.moves),
     );
     app.tools.append(
-      el('button', { type: 'button', class: 'btn icon', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => app.board.flip() }, '⇅'),
-      el('button', { type: 'button', class: 'btn icon', 'aria-label': '第一步', onclick: () => go(0) }, '⏮'),
-      el('button', { type: 'button', class: 'btn icon', id: 'op-prev', 'aria-label': '上一步', onclick: () => go(S.ply - 1) }, '◀'),
-      el('button', { type: 'button', class: 'btn icon', id: 'op-next', 'aria-label': '下一步', onclick: () => go(S.ply + 1) }, '▶'),
-      el('button', { type: 'button', class: 'btn icon', 'aria-label': '最後一步', onclick: () => go(S.moves.length) }, '⏭'),
+      act('⇅', '翻轉', { 'data-flip': '', title: '翻轉棋盤（F）', onclick: () => app.board.flip() }),
+      act('⏮', '開頭', { class: 'icon', 'aria-label': '第一步', onclick: () => go(0) }),
+      act('◀', '上一步', { class: 'icon', id: 'op-prev', 'aria-label': '上一步', title: '上一步（←）', onclick: () => go(S.ply - 1) }),
+      act('▶', '下一步', { class: 'icon', id: 'op-next', 'aria-label': '下一步', title: '下一步（→）', onclick: () => go(S.ply + 1) }),
+      act('⏭', '結尾', { class: 'icon', 'aria-label': '最後一步', onclick: () => go(S.moves.length) }),
     );
-    this._key = e => {
-      if (e.target.closest('input, textarea, select')) return;
-      if (e.key === 'ArrowLeft') { go(S.ply - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { go(S.ply + 1); e.preventDefault(); }
-    };
-    document.addEventListener('keydown', this._key);
+    app.dock({ cue: ui.note });
     app.use({ canMove: c => !S.drill || c === S.drillSide, onMove });
     const favs = await db.all('favorites').catch(() => []);
     S.favs = new Set(favs.filter(f => f.kind === 'opening').map(f => f.ref));
@@ -322,5 +326,5 @@ export default {
     renderMine();
     loadTreeGames().then(renderTree);
   },
-  unmount() { S.tok++; S.drill = false; document.removeEventListener('keydown', this._key); },
+  unmount() { S.tok++; S.drill = false; },
 };

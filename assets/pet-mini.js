@@ -195,7 +195,7 @@
         var CLICKABLE = 'a,button,input,select,textarea,label,summary,canvas,[role="button"],[role="gridcell"],[onclick],[tabindex]:not([tabindex="-1"])';
         function blocked(left) {
             var r = me.getBoundingClientRect(), w = r.width, h = r.height, vw = document.documentElement.clientWidth, vh = window.innerHeight;
-            var x0 = left ? 10 : vw - 10 - w, y0 = vh - 8 - h;
+            var x0 = left ? 10 : vw - 10 - w, y0 = vh - (parseFloat(getComputedStyle(box).bottom) || 8) - h;
             for (var i = 0; i < 5; i++) for (var j = 0; j < 5; j++) {          // 身上 5×5 個點都看一次
                 var els = document.elementsFromPoint(x0 + w * (0.04 + 0.23 * i), y0 + h * (0.04 + 0.23 * j));
                 for (var k = 0; k < els.length; k++) {

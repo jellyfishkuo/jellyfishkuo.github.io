@@ -1,5 +1,7 @@
 // 棋盤元件：點兩下或拖曳走棋、合法落點、最後一步、將軍、箭頭、升變選擇、翻轉。
 // 棋規不在這裡判斷，全部交給 chess.js（由外面傳進來的 game）。
+// 右鍵拖曳畫箭頭、右鍵點一下圈格子（只是自己看的筆記，換局面或左鍵點棋盤就清掉）。
+import { sfxMove } from './sfx.js';
 const FILES = 'abcdefgh';
 // 棋子滑過去要多久（毫秒）：電腦、對手、播放都跟自己用點的走棋一樣快
 const ANIM_MS = 220;
@@ -16,7 +18,7 @@ export class Board {
    */
   constructor(el, opt) {
     this.el = el; this.opt = opt;
-    this.flipped = false; this.sel = null; this.last = null; this.arrows = []; this.marks = {};
+    this.flipped = false; this.sel = null; this.last = null; this.arrows = []; this.marks = {}; this.notes = []; this.noteFen = '';
     this.el.classList.add('board');
     this.el.setAttribute('role', 'grid');
     this.el.innerHTML = '<div class="sqs"></div><svg class="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg><div class="promo" hidden></div>';
@@ -59,6 +61,7 @@ export class Board {
   /** opts.animate：讓這一步的棋子從起點滑到終點（電腦、對手、播放用；自己拖曳的棋不要） */
   setLast(m, opts) {
     this.last = m ? { from: m.from, to: m.to } : null;
+    if (m && opts && opts.animate) sfxMove(m.san);
     if (m && opts && opts.animate) this.anim = { from: m.from, to: m.to, flags: m.flags || '', dur: typeof opts.animate === 'number' ? opts.animate : ANIM_MS };
   }
   playAnim() {
@@ -89,6 +92,8 @@ export class Board {
     const check = g.inCheck() ? g.turn() : null;
     const legal = this.sel ? g.moves({ square: this.sel, verbose: true }) : [];
     const dest = new Set(legal.map(m => m.to));
+    const mine = this.opt.canMove(g.turn()) ? g.turn() : null;   // 現在可以動的那一方（滑鼠變成手）
+    if (this.notes.length && g.fen() !== this.noteFen) this.notes = [];
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
       const s = FILES[f] + (8 - r);
       const cell = this.cells[s];
@@ -101,6 +106,7 @@ export class Board {
         img.dataset.piece = p.color + p.type;
       } else if (img) img.remove();
       cell.classList.toggle('sel', this.sel === s);
+      cell.classList.toggle('mine', !!p && p.color === mine);
       cell.classList.toggle('last', !!this.last && (this.last.from === s || this.last.to === s));
       cell.classList.toggle('dest', dest.has(s));
       cell.classList.toggle('cap', dest.has(s) && !!p);
@@ -121,7 +127,8 @@ export class Board {
   }
   drawArrows() {
     const out = [];
-    for (const a of this.arrows) {
+    for (const a of [...this.arrows, ...this.notes]) {
+      if (a.from === a.to) { const [cx, cy] = this.center(a.from); out.push(`<circle cx="${cx}" cy="${cy}" r="44" fill="none" stroke="${a.color}" stroke-width="8"/>`); continue; }
       const [x1, y1] = this.center(a.from), [x2, y2] = this.center(a.to);
       const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
       const ux = dx / len, uy = dy / len;
@@ -152,6 +159,7 @@ export class Board {
     if (!dragged) this.anim = { from, to, flags: legal[0].flags || '', dur: ANIM_MS };
     const ok = this.opt.onMove({ from, to, promotion });
     if (ok === false) this.anim = null;
+    else sfxMove((legal.find(m => !m.promotion || m.promotion === promotion) || legal[0]).san);
     this.render();
     return ok !== false;
   }
@@ -178,7 +186,7 @@ export class Board {
   }
 
   bindPointer() {
-    let drag = null;
+    let drag = null, note = null;
     const sqAt = (x, y) => {
       const r = this.sqEl.getBoundingClientRect();
       const col = Math.floor((x - r.left) / (r.width / 8)), row = Math.floor((y - r.top) / (r.height / 8));
@@ -186,7 +194,12 @@ export class Board {
       const f = this.flipped ? 7 - col : col, rk = this.flipped ? row : 7 - row;
       return FILES[f] + (rk + 1);
     };
+    // 滑鼠點棋盤不要把焦點搶過去：不然左右鍵會變成移動格子，而不是看上一步、下一步（用 Tab 還是走得進來）
+    this.sqEl.addEventListener('mousedown', e => { e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); });
+    this.sqEl.addEventListener('contextmenu', e => e.preventDefault());
     this.sqEl.addEventListener('pointerdown', e => {
+      if (e.button === 2 && !drag) { note = sqAt(e.clientX, e.clientY); return; }
+      if (this.notes.length) { this.notes = []; this.drawArrows(); }
       if (e.button !== 0 || !this.promoEl.hidden) return;
       const s = sqAt(e.clientX, e.clientY); if (!s) return;
       if (this.sel && this.sel !== s && !this.myPiece(s)) {
@@ -197,7 +210,7 @@ export class Board {
         const was = this.sel === s;
         this.sel = s; this.render();
         const img = this.cells[s].querySelector('img.pc');
-        drag = { from: s, img, x: e.clientX, y: e.clientY, moved: false, was };
+        drag = { from: s, img, x: e.clientX, y: e.clientY, moved: false, was, touch: e.pointerType === 'touch', over: null };
         this.sqEl.setPointerCapture(e.pointerId);
         e.preventDefault();
       } else { this.sel = null; this.render(); }
@@ -207,18 +220,30 @@ export class Board {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 6) return;
       drag.moved = true;
-      if (drag.img) { drag.img.classList.add('dragging'); drag.img.style.transform = `translate(${dx}px, ${dy}px)`; }
+      // 手指會蓋住棋子：觸控時放大、往上抬一點
+      if (drag.img) { drag.img.classList.add('dragging'); drag.img.classList.toggle('touch', drag.touch); drag.img.style.transform = `translate(${dx}px, ${dy - (drag.touch ? drag.img.clientHeight * 0.55 : 0)}px)`; }
+      const s = sqAt(e.clientX, e.clientY);
+      if (s !== drag.over) { over(drag.over, false); over(s, true); drag.over = s; }
     });
+    const over = (s, v) => { if (s && this.cells[s]) this.cells[s].classList.toggle('over', v && this.cells[s].classList.contains('dest')); };
     const end = e => {
+      if (note && e.button === 2) {
+        const to = sqAt(e.clientX, e.clientY), from = note; note = null;
+        if (!to) return;
+        const i = this.notes.findIndex(a => a.from === from && a.to === to);
+        if (i >= 0) this.notes.splice(i, 1); else this.notes.push({ from, to, color: 'rgba(255,140,0,0.8)' });
+        this.noteFen = this.opt.getGame().fen(); this.drawArrows();
+        return;
+      }
       if (!drag) return;
-      const d = drag; drag = null;
-      if (d.img) { d.img.classList.remove('dragging'); d.img.style.transform = ''; }
+      const d = drag; drag = null; over(d.over, false);
+      if (d.img) { d.img.classList.remove('dragging', 'touch'); d.img.style.transform = ''; }
       if (!d.moved) { if (d.was) { this.sel = null; this.render(); } return; }
       const s = sqAt(e.clientX, e.clientY);
       if (s && s !== d.from) this.tryMove(d.from, s, true).then(ok => { if (!ok) { this.sel = null; this.render(); } });
     };
     this.sqEl.addEventListener('pointerup', end);
-    this.sqEl.addEventListener('pointercancel', e => { if (drag && drag.img) { drag.img.classList.remove('dragging'); drag.img.style.transform = ''; } drag = null; });
+    this.sqEl.addEventListener('pointercancel', e => { if (drag) over(drag.over, false); if (drag && drag.img) { drag.img.classList.remove('dragging', 'touch'); drag.img.style.transform = ''; } drag = null; note = null; });
   }
 
   // 鍵盤：方向鍵移動焦點，Enter／空白鍵選子與落子

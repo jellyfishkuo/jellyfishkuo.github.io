@@ -2,7 +2,7 @@
 import { Chess, DEFAULT_POSITION } from '../vendor/chessjs/chess.js';
 import { fmtScore, whitePov, winChance, scoreNum } from './engine.js';
 import { db, prefs, setPref, uid } from './store.js';
-import { el, renderMoves, download, today, applyUci, pvToSan, fenProblem, openingLine } from './ui.js';
+import { act, el, renderMoves, download, today, applyUci, pvToSan, fenProblem, openingLine } from './ui.js';
 
 import { CLS, classify, terminalScore, reconcile } from './review.js';
 export { CLS, classify };
@@ -218,7 +218,7 @@ function chartPly(e) {
   return Math.max(0, Math.min(S.fens.length - 1, Math.round((e.clientX - r.left - L) / pw * (S.fens.length - 1))));
 }
 
-function renderMeta() { chart(); renderMoveList(); }
+function renderMeta() { chart(); renderMoveList(); buildCue(); }
 function renderMoveList() {
   renderMoves(ui.moves, S.moves.map(m => m.san), inVar() ? -1 : S.ply, p => go(p), { startTurn: new Chess(S.startFen).turn(), startNo: new Chess(S.startFen).moveNumber(), tags: tags() });
   // 每條支線插在它分出去的那一步所在的那一列後面（整列寬）
@@ -280,6 +280,34 @@ function buildInfo(info, ply) {
         c2 && c2.drop ? el('p', { class: 'small muted' }, `這步讓${m.color === 'w' ? '白' : '黑'}方的勝率大約少了 ${Math.round(c2.drop * 100)}%。`) : '');
     } else info.append(head, el('p', { class: 'small muted' }, '還沒分析到這一步，分析中…'));
   }
+}
+// 手機上棋盤正下方的一行摘要（完整說明在下面的卡片）
+function buildCue() {
+  const c = ui.cue; if (!c) return;
+  c.innerHTML = '';
+  const text = t => c.append(el('span', { class: 'grow' }, t));
+  if (inVar()) { text(`試走的支線：${S.vars[S.vi].moves[S.vp - 1].san}。按 ◀ 退回原本的棋譜。`); return; }
+  if (!S.moves.length) { text('這是一個局面。可以在棋盤上自己走走看。'); return; }
+  if (S.ply === 0) { text('按 ▶ 一步一步看，或在棋盤上試走；「下個失誤」直接跳到走錯的地方。'); return; }
+  const i = S.ply - 1, m = S.moves[i], a = S.evals[i], b = S.evals[i + 1];
+  const no = Math.floor((new Chess(S.startFen).moveNumber() * 2 + (new Chess(S.startFen).turn() === 'b' ? 1 : 0) + i) / 2);
+  const mv = el('b', { class: 'mono' }, `${no}${m.color === 'w' ? '.' : '…'} ${m.san}`);
+  if (!a || !b) { c.append(mv, el('span', { class: 'small muted' }, '　分析中…')); return; }
+  const k = classify(a.score, b.score, m.color, a.best, m.uci);
+  c.append(el('span', { class: 'grow' }, mv, ' ', k ? el('span', { class: 'tag ' + k.key, style: 'padding:1px 6px;border-radius:5px;font-size:.74rem' }, k.name.split(' ').pop()) : '',
+    k && k.key !== 'best' && a.best ? [' 最好是 ', el('b', { class: 'mono' }, sanOf(S.fens[i], a.best))] : ''),
+    el('span', { class: 'mono small', style: 'white-space:nowrap' }, fmtScore(b.score)));
+}
+/** 跳到下一個失誤（從目前這步往後找，找到底就從頭） */
+function nextMiss() {
+  const bad = [];
+  S.moves.forEach((m, i) => {
+    const a = S.evals[i], b = S.evals[i + 1]; if (!a || !b) return;
+    const k = classify(a.score, b.score, m.color, a.best, m.uci);
+    if (k && k.key !== 'best') bad.push(i + 1);
+  });
+  if (!bad.length) { app.toast(S.running ? '還在分析，等一下再按' : '這盤沒有找到失誤'); return; }
+  go(bad.find(p => p > S.ply) || bad[0]);
 }
 // 支線上的說明：沒有整盤分析的分數，看右邊「引擎」的即時分析
 function buildVarInfo(info) {
@@ -423,6 +451,12 @@ const SAMPLE = `[Event "Paris Opera"]
 
 export default {
   id: 'analysis', title: '分析',
+  key(e) {
+    if (e.key === 'ArrowLeft') { step(-1); return true; }
+    if (e.key === 'ArrowRight') { step(1); return true; }
+    if (e.key === 'e' || e.key === 'E') { nextMiss(); return true; }
+    return false;
+  },
   mount(a, params) {
     app = a;
     const p = prefs();
@@ -495,18 +529,15 @@ export default {
 
     ui.prog.style.width = '0';
     app.tools.append(
-      el('button', { type: 'button', class: 'btn icon', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => { app.board.flip(); S.flip = app.board.flipped; render(); } }, '⇅'),
-      el('button', { type: 'button', class: 'btn icon', id: 'an-first', 'aria-label': '第一步', onclick: () => go(0) }, '⏮'),
-      el('button', { type: 'button', class: 'btn icon', id: 'an-prev', 'aria-label': '上一步', onclick: () => step(-1) }, '◀'),
-      el('button', { type: 'button', class: 'btn icon', id: 'an-next', 'aria-label': '下一步', onclick: () => step(1) }, '▶'),
-      el('button', { type: 'button', class: 'btn icon', id: 'an-last', 'aria-label': '最後一步', onclick: () => go(S.moves.length) }, '⏭'),
+      act('⇅', '翻轉', { 'data-flip': '', title: '翻轉棋盤（F）', onclick: () => { app.board.flip(); S.flip = app.board.flipped; render(); } }),
+      act('⏮', '開頭', { class: 'icon', id: 'an-first', 'aria-label': '第一步', onclick: () => go(0) }),
+      act('◀', '上一步', { class: 'icon', id: 'an-prev', 'aria-label': '上一步', title: '上一步（←）', onclick: () => step(-1) }),
+      act('▶', '下一步', { class: 'icon', id: 'an-next', 'aria-label': '下一步', title: '下一步（→）', onclick: () => step(1) }),
+      act('⏭', '結尾', { class: 'icon', id: 'an-last', 'aria-label': '最後一步', onclick: () => go(S.moves.length) }),
+      act('⚠', '下個失誤', { id: 'an-miss', title: '跳到下一個失誤（E）', onclick: () => nextMiss() }),
     );
-    this._key = e => {
-      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
-      if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
-      else if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
-    };
-    document.addEventListener('keydown', this._key);
+    ui.cue = el('div', { class: 'status', id: 'an-cue' });
+    app.dock({ cue: ui.cue });
     app.use({ canMove: () => true, onMove });   // 試走只會開支線，不影響正在跑的整盤分析
     // 棋盤方向：從別頁帶棋局進來時照你那一方；其他情況白方在下（不沿用上一頁翻過的方向）
     if (params.pgn || params.analysisId || !S.g) S.flip = !!params.flip;
@@ -523,7 +554,7 @@ export default {
       autoAnalyse();
     })();
   },
-  unmount() { S.running = false; S.runTok++; S.liveTok++; app.engine.stop(); document.removeEventListener('keydown', this._key); if (this._ro) this._ro.disconnect(); },
+  unmount() { S.running = false; S.runTok++; S.liveTok++; app.engine.stop(); if (this._ro) this._ro.disconnect(); },
 };
 
 function annotatedPgn() {

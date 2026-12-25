@@ -2,7 +2,8 @@
 import { Chess, DEFAULT_POSITION } from '../vendor/chessjs/chess.js';
 import { LEVELS, fmtScore, whitePov } from './engine.js';
 import { db, prefs, setPref, uid } from './store.js';
-import { el, renderMoves, download, copy, today, uciList, applyUci, fenProblem, openingLine } from './ui.js';
+import { sfx } from './sfx.js';
+import { el, act, renderMoves, download, copy, today, uciList, applyUci, fenProblem, openingLine } from './ui.js';
 import { evaluateGame, gameLine, reviewSide, classify } from './review.js';
 
 const S = {
@@ -36,18 +37,36 @@ async function resumeOrNew() {
   } catch (e) { /* 讀不到就開新局 */ }
   // 只有在剛開的新局還沒被動過時才換上舊棋
   if (!last || S.id !== fresh || S.g.history().length > (S.my === 'b' ? 1 : 0)) return;
+  resumeGame(last, '接回上次還沒下完的棋');
+}
+/** 接回一盤沒下完的棋（重新整理、誤按開新局、從「我的」接著下都走這裡） */
+function resumeGame(last, msg) {
   try {
-    S.pick = last.myColor;
-    document.querySelectorAll('.seg button[data-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === S.pick)));
-    db.del('games', fresh).catch(() => {});   // 剛開的那盤（電腦可能已經先走一步）不留紀錄
-    S.g = null;
+    const fresh = S.id, touched = S.g && myMoves() > 0;
+    S.pick = last.myColor; showPick();
+    if (fresh && fresh !== last.id && !touched) { db.del('games', fresh).catch(() => {}); S.g = null; }   // 剛開的那盤（電腦可能已經先走一步）不留紀錄
     S.pickTc = last.tc || '';
     newGame(DEFAULT_POSITION, last.pgn);
     if (S.tc && last.clock) { S.clock = { ...last.clock }; S.tickAt = performance.now(); }   // 離開期間的時間不算
     S.pickTc = prefs().tc || '';
     S.id = last.id;                       // 之後存檔覆蓋同一筆，不會多出一盤
-    app.toast('接回上次還沒下完的棋');
+    save();
+    app.toast(msg);
   } catch (e) { newGame(); }
+}
+const myMoves = () => S.g.history({ verbose: true }).filter(m => m.color === S.my).length;
+function showPick() { document.querySelectorAll('.seg button[data-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === S.pick))); }
+/** 換顏色、時間控制：這盤你還沒走就直接重開，不用再按「開新局」 */
+function applySetup() {
+  if (S.g && myMoves() === 0 && !S.over && S.startFen === DEFAULT_POSITION) { newGame(); return true; }
+  return false;
+}
+/** 按「開新局」：上一盤下到一半的話，給一個接回去的機會 */
+function askNew() {
+  const old = S.g && S.id && myMoves() > 0 && !S.over && !outcome(S.g) ? { id: S.id, pgn: pgnText(), myColor: S.my, tc: S.tc ? S.tc.label : null, clock: S.clock ? { w: remaining('w'), b: remaining('b') } : null } : null;
+  newGame();
+  if (matchMedia('(max-width: 900px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });   // 手機：設定在下面，開局後捲回棋盤
+  if (old) app.toast('開了新的一盤', 7000, { label: '↩ 接回上一盤', run: () => resumeGame(old, '接回剛剛那盤') });
 }
 
 function newGame(fen = DEFAULT_POSITION, pgn = null) {
@@ -56,9 +75,12 @@ function newGame(fen = DEFAULT_POSITION, pgn = null) {
   // 上一盤沒下完就開新局：標成「未完」，重新整理時不會再被接回來
   if (S.g && S.id && S.g.history().length && !S.over && !outcome(S.g)) {
     const oldId = S.id;
-    db.get('games', oldId).then(r => { if (r && r.outcome === 'ongoing') db.put('games', { ...r, outcome: 'unfinished' }); }).catch(() => {});
+    if (!myMoves()) db.del('games', oldId).catch(() => {});   // 你一步都沒走（只有電腦先走的那步）：不留紀錄
+    else db.get('games', oldId).then(r => { if (r && r.outcome === 'ongoing') db.put('games', { ...r, outcome: 'unfinished' }); }).catch(() => {});
   }
-  S.my = S.pick;
+  S.my = S.pick === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : S.pick;
+  S.hintsUsed = 0;
+  app.result(null);
   app.board.setFlipped(S.my === 'b');
   S.g = new Chess();
   if (pgn) S.g.loadPgn(pgn);
@@ -164,7 +186,7 @@ function flag(c) {
   const other = c === 'w' ? 'b' : 'w';
   if (insufficient(other)) S.over = { result: '1/2-1/2', text: '時間到，但對方的子力不夠將死 → 和棋', cls: 'warn', why: 'timeout' };
   else S.over = { result: c === 'w' ? '0-1' : '1-0', text: c === S.my ? '時間到，你輸了' : '電腦時間到，你贏了 🎉', cls: c === S.my ? 'bad' : 'good', why: 'timeout' };
-  save(true); sync(); startReview(); petReward();
+  save(); sync(); startReview(); petReward(); showResult();
 }
 
 // 果汁龍（assets/pet-gifts.js）：下完一盤送果汁，贏 3、和 2、輸 1，認輸不算；第一次贏電腦有小兵。同一盤只算一次
@@ -208,7 +230,7 @@ function outcome(g) {
 function sync() {
   const g = shown();
   app.setGame(g);
-  app.board.setLast(g.history({ verbose: true }).slice(-1)[0] || null, { animate: S.animNext && S.view === null });
+  app.board.setLast(g.history({ verbose: true }).slice(-1)[0] || null, { animate: S.animNext });
   S.animNext = false;
   app.board.setArrows(S.hint && S.view === null ? [{ from: S.hint.slice(0, 2), to: S.hint.slice(2, 4), color: 'rgba(6,182,212,0.75)' }] : []);
   app.board.render();
@@ -220,10 +242,14 @@ function sync() {
   // 狀態
   const st = ui.status; st.className = 'status'; st.innerHTML = '';
   const o = S.over || outcome(S.g);
-  if (o) { st.classList.add(o.cls); st.textContent = o.text + `（${o.result}）`; }
+  if (o) { st.classList.add(o.cls); st.append(el('span', { class: 'grow' }, o.text + `（${o.result}）`), el('button', { type: 'button', class: 'btn sm primary', id: 'btn-again', onclick: () => newGame() }, '再來一盤')); }
   else if (S.thinking) { st.append(el('span', { class: 'spinner' }), '電腦思考中…'); }
   else if (S.checking) { st.append(el('span', { class: 'spinner' }), '教練在看你這一步…'); }
-  else if (S.coachWarn) { st.classList.add('warn'); st.textContent = '先等一下：這步不太好，要重走嗎？'; }
+  else if (S.coachWarn) {
+    st.classList.add('warn');
+    st.append(el('span', { class: 'grow' }, el('span', { class: 'home-only' }, '先等一下：這步不太好，要重走嗎？'), el('span', { class: 'cue-only' }, `${S.coachWarn.san} 是${S.coachWarn.cls.name.split(' ')[1]}，勝率少 ${Math.round(S.coachWarn.cls.drop * 100)}%`)),
+      el('button', { type: 'button', class: 'btn sm primary cue-only', onclick: coachRetry }, '重走'), el('button', { type: 'button', class: 'btn sm cue-only', onclick: coachContinue }, '照樣下'));
+  }
   else if (S.g.turn() === S.my) st.textContent = (S.g.inCheck() ? '被將軍了！' : '') + `輪到你（${S.my === 'w' ? '白' : '黑'}）`;
   else st.textContent = '輪到電腦';
   if (S.view !== null) st.append(el('span', { class: 'small muted', text: `　（正在看第 ${S.view} 步）` }));
@@ -235,6 +261,7 @@ function sync() {
     { startTurn: new Chess(S.startFen).turn(), startNo: new Chess(S.startFen).moveNumber() });
   ui.undo.disabled = !h.length || (!!o && !S.resigned && false);
   ui.live.hidden = S.view === null;
+  if (S.view !== null) st.append(el('button', { type: 'button', class: 'btn sm cue-only', style: 'margin-left:auto', onclick: () => { S.view = null; sync(); } }, '回到目前'));
   ui.resign.disabled = !!o || !h.length;
   ui.hintBtn.disabled = !!o || S.thinking || S.g.turn() !== S.my;
 }
@@ -259,7 +286,7 @@ async function maybeEngine() {
     if (r.best) { applyUci(S.g, r.best); S.animNext = true; charge(eng, used); }
     S.view = null;
     if (outcome(S.g)) finish();
-    else { save(false); coachEvalPosition(); }
+    else { save(); coachEvalPosition(); }
   } catch (e) {
     if (tok !== S.token) return;
     S.thinking = false;
@@ -270,7 +297,22 @@ async function maybeEngine() {
 async function finish() {
   if (S.over) return;
   S.over = outcome(S.g);
-  if (S.over) { petReward(); await save(true); startReview(); }
+  if (S.over) { petReward(); showResult(); await save(); startReview(); }
+}
+/** 終局視窗：結果＋接下來可以做什麼 */
+function showResult() {
+  const o = S.over; if (!o) return;
+  const out = o.result === '1/2-1/2' ? 'draw' : ((o.result === '1-0') === (S.my === 'w') ? 'win' : 'loss');
+  const lvTo = d => { S.level += d; setPref('level', S.level); if (ui.lvl) { ui.lvl.value = S.level; ui.lvlTxt.textContent = levelOf().label; } newGame(); };
+  const buttons = [{ id: 'res-again', label: '再來一盤', run: () => newGame() },
+    { id: 'res-swap', label: `換執${S.my === 'w' ? '黑' : '白'}`, run: () => { S.pick = S.my === 'w' ? 'b' : 'w'; setPref('color', S.pick); showPick(); newGame(); } }];
+  if (out === 'win' && S.level < 10) buttons.push({ id: 'res-level', label: `挑戰等級 ${S.level + 1}`, run: () => lvTo(1) });
+  if (out === 'loss' && S.level > 1) buttons.push({ id: 'res-level', label: `改下等級 ${S.level - 1}`, run: () => lvTo(-1) });
+  if (S.g.history().length >= 4) buttons.push({ id: 'res-review', label: '看復盤', run: () => ui.review.scrollIntoView({ block: 'center', behavior: 'smooth' }) });
+  const why = { checkmate: '將死', resign: '認輸', timeout: '時間到', stalemate: '逼和', material: '子力不足', repetition: '同一局面出現三次', fifty: '50 步沒吃子也沒動兵' }[o.why] || '';
+  app.result({ cls: out, icon: { win: '🏆', loss: '💪', draw: '🤝' }[out], title: { win: '你贏了！', loss: '電腦贏了', draw: '和棋' }[out],
+    sub: `${why}・${Math.ceil(S.g.history().length / 2)} 回合・電腦等級 ${levelOf().label}${S.hintsUsed ? `・提示 ${S.hintsUsed} 次` : ''}。棋譜已存到「我的」`, buttons, delay: o.why === 'resign' ? 0 : 700 });
+  setTimeout(() => sfx(out), o.why === 'resign' ? 0 : 450);
 }
 
 // ── 對完自動復盤：在背景用引擎把整盤跑一遍，找出你的轉捩點 ──
@@ -345,7 +387,7 @@ function pgnText() {
   return g.pgn();
 }
 
-async function save(final) {
+async function save() {   // 終局時不另外跳訊息：結果視窗裡會寫「已存到我的」
   if (!S.g.history().length) return;
   const o = S.over || outcome(S.g);
   if (S.clock && !S.over) { const c = S.g.turn(); S.clock[c] = remaining(c); S.tickAt = performance.now(); }   // 存的時候把正在跑的時間算進去
@@ -356,7 +398,7 @@ async function save(final) {
     moves: S.g.history().length,
     tc: S.tc ? S.tc.label : null, clock: S.clock ? { ...S.clock } : null,
   };
-  try { await db.put('games', rec); if (final) app.toast('棋譜已存到「我的」'); } catch (e) { /* 存不了不影響下棋 */ }
+  try { await db.put('games', rec); } catch (e) { /* 存不了不影響下棋 */ }
 }
 
 function onMove(m) {
@@ -372,6 +414,7 @@ function onMove(m) {
 }
 
 function undo() {
+  app.result(null);
   S.token++; app.engine.stop(); S.thinking = false; S.hint = null;
   if (S.over && S.resigned) { S.over = null; S.resigned = false; }
   else if (S.over) S.over = null;
@@ -391,7 +434,7 @@ async function hint() {
   const tok = S.token;
   const r = await app.engine.go({ fen: S.g.fen(), movetime: 800, skill: 20 });
   if (tok !== S.token || !r.best) return;
-  S.hint = r.best;
+  S.hint = r.best; S.hintsUsed = (S.hintsUsed || 0) + 1;
   const sc = r.lines[0] && whitePov(r.lines[0].score, S.g.turn());
   app.toast(`提示：箭頭是引擎建議的走法（評估 ${fmtScore(sc)}）`);
   sync();
@@ -418,8 +461,22 @@ async function exportPgn() {
   if (r) download(`jellyfish-chess-${today()}.pgn`, text, 'application/x-chess-pgn');
 }
 
+function stepView(d) {
+  const n = S.g.history().length, v = S.view === null ? n : S.view;
+  if (d < 0 ? v <= 0 : S.view === null) return;
+  S.view = v + d >= n ? null : v + d;
+  S.animNext = d > 0;                       // 往前看才用滑的
+  sync();
+}
+
 export default {
   id: 'play', title: '對弈',
+  key(e) {
+    if (e.key === 'ArrowLeft') { stepView(-1); return true; }
+    if (e.key === 'ArrowRight') { stepView(1); return true; }
+    if ((e.key === 'h' || e.key === 'H') && !ui.hintBtn.disabled) { hint(); return true; }
+    return false;
+  },
   mount(a, params) {
     app = a;
     const p = prefs();
@@ -428,14 +485,15 @@ export default {
     const panel = app.panel;
     // 設定卡
     const colorSeg = el('div', { class: 'seg', role: 'group', 'aria-label': '你執哪一色' });
-    for (const [c, t] of [['w', '白棋（先走）'], ['b', '黑棋']]) {
+    for (const [c, t] of [['w', '白棋（先走）'], ['b', '黑棋'], ['r', '隨機']]) {
       colorSeg.append(el('button', { type: 'button', 'data-color': c, 'aria-pressed': String(S.pick === c), onclick: () => {
-        S.pick = c; setPref('color', c);
-        colorSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === c)));
+        S.pick = c; setPref('color', c); showPick();
+        if (!applySetup()) app.toast('下一盤開始換');
       } }, t));
     }
     const lvl = el('input', { type: 'range', min: 1, max: 10, step: 1, value: S.level, id: 'lvl', 'aria-label': '電腦難度' });
     const lvlTxt = el('b', { text: LEVELS[S.level].label });
+    ui.lvl = lvl; ui.lvlTxt = lvlTxt;
     lvl.oninput = () => { S.level = +lvl.value; lvlTxt.textContent = LEVELS[S.level].label; setPref('level', S.level); sync(); };
     const tm = el('select', { id: 'movetime', 'aria-label': '電腦思考時間' });
     for (const [v, t] of [[200, '0.2 秒'], [500, '0.5 秒'], [1000, '1 秒'], [2000, '2 秒'], [3000, '3 秒'], [5000, '5 秒']])
@@ -444,7 +502,7 @@ export default {
     S.pickTc = p.tc || '';
     const tcSel = el('select', { id: 'time-control', 'aria-label': '時間控制' });
     for (const [v, t] of TIME_CONTROLS) tcSel.append(el('option', { value: v, selected: v === S.pickTc }, t));
-    tcSel.onchange = () => { S.pickTc = tcSel.value; setPref('tc', S.pickTc); app.toast('時間控制按「開新局」後生效'); };
+    tcSel.onchange = () => { S.pickTc = tcSel.value; setPref('tc', S.pickTc); if (!applySetup()) app.toast('下一盤開始套用這個時間'); };
 
     panel.append(el('div', { class: 'card' },
       el('h2', {}, '與電腦對弈 ', el('small', {}, 'Stockfish 18')),
@@ -453,52 +511,55 @@ export default {
       el('label', { class: 'field', style: 'margin-top:8px' }, '每步最多思考', tm),
       el('label', { class: 'field', style: 'margin-top:8px' }, '時間控制（棋鐘）', tcSel),
       el('div', { class: 'row', style: 'margin-top:12px' },
-        el('button', { type: 'button', class: 'btn primary', id: 'btn-new', onclick: () => newGame() }, '開新局'),
+        el('button', { type: 'button', class: 'btn primary', id: 'btn-new', onclick: askNew }, '開新局'),
         el('button', { type: 'button', class: 'btn', onclick: loadFen }, '從 FEN 開始'),
         el('button', { type: 'button', class: 'btn', onclick: loadPgn }, '匯入 PGN')),
-      el('p', { class: 'small muted', style: 'margin-top:8px' }, '難度是 Stockfish 的 Skill Level 加上搜尋深度上限；等級 10 是全力。有時間控制時，電腦也會照剩下的時間調整思考時間。換顏色、時間控制後按「開新局」生效。'),
+      el('p', { class: 'small muted', style: 'margin-top:8px' }, '難度是 Stockfish 的 Skill Level 加上搜尋深度上限；等級 10 是全力。有時間控制時，電腦也會照剩下的時間調整思考時間。下到一半改顏色、時間控制，從下一盤開始算。'),
     ));
     ui.status = el('div', { class: 'status', id: 'play-status' });
     ui.moves = el('div', { class: 'moves', id: 'play-moves' });
     ui.opening = el('p', { class: 'small muted', id: 'play-opening', style: 'margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' });
-    ui.undo = el('button', { type: 'button', class: 'btn', id: 'btn-undo', onclick: undo }, '↶ 悔棋');
-    ui.hintBtn = el('button', { type: 'button', class: 'btn', id: 'btn-hint', onclick: hint }, '💡 提示');
+    ui.undo = act('↶', '悔棋', { id: 'btn-undo', onclick: undo });
+    ui.hintBtn = act('💡', '提示', { id: 'btn-hint', onclick: hint });
     ui.resign = el('button', { type: 'button', class: 'btn danger', id: 'btn-resign', onclick: async () => {
       if (!(await app.confirm('確定要認輸嗎？', '這盤會記成輸棋。'))) return;
-      S.token++; app.engine.stop(); S.thinking = false; S.resigned = true; S.over = outcome(S.g); await save(true); sync(); startReview();
+      S.token++; app.engine.stop(); S.thinking = false; S.resigned = true; S.over = outcome(S.g); showResult(); await save(); sync(); startReview();
     } }, '🏳 認輸');
     S.coach = !!p.coach;
-    ui.coachBtn = el('button', { type: 'button', class: 'btn', id: 'btn-coach', 'aria-pressed': String(S.coach), title: '顯示評估；走出大錯時先提醒你', onclick: () => {
+    ui.coachBtn = act('🧑‍🏫', '教練', { id: 'btn-coach', 'aria-pressed': String(S.coach), title: '顯示評估；走出大錯時先提醒你', onclick: () => {
       S.coach = !S.coach; setPref('coach', S.coach); ui.coachBtn.setAttribute('aria-pressed', String(S.coach));
       if (!S.coach) { S.coachWarn = null; if (S.checking) { S.checking = false; maybeEngine(); } }
       sync(); coachEvalPosition();
-    } }, '🧑‍🏫 教練');
+    } });
+    const acts = el('div', { class: 'acts' }, ui.undo, ui.hintBtn, ui.coachBtn);
     ui.coach = el('div', { class: 'coach', id: 'play-coach', hidden: true });
     ui.live = el('button', { type: 'button', class: 'btn sm', onclick: () => { S.view = null; sync(); } }, '回到目前局面');
     panel.prepend(el('div', { class: 'card' },
       ui.status, ui.opening,
       ui.coach,
-      el('div', { class: 'row', style: 'margin:10px 0' }, ui.undo, ui.hintBtn, ui.coachBtn, ui.resign),
+      el('div', { class: 'row', style: 'margin:10px 0' }, acts, ui.resign),
       el('div', { class: 'row spread', style: 'margin-bottom:6px' }, el('b', { class: 'small' }, '棋譜'), ui.live),
       ui.moves,
       el('div', { class: 'row', style: 'margin-top:10px' },
         el('button', { type: 'button', class: 'btn sm', id: 'btn-export', onclick: exportPgn }, '匯出 PGN'),
-        el('button', { type: 'button', class: 'btn sm', id: 'btn-save', onclick: async () => { await save(false); app.toast('已存到「我的」'); } }, '儲存棋譜'),
+        el('button', { type: 'button', class: 'btn sm', id: 'btn-save', onclick: async () => { await save(); app.toast('已存到「我的」'); } }, '儲存棋譜'),
         el('button', { type: 'button', class: 'btn sm', onclick: () => app.go('analysis', { pgn: pgnText(), flip: S.my === 'b' }) }, '用引擎分析這盤 →')),
     ));
     ui.review = el('div', { class: 'card', id: 'play-review', hidden: true });
     panel.children[0].after(ui.review);
     app.tools.append(
-      el('button', { type: 'button', class: 'btn icon', id: 'btn-flip', title: '翻轉棋盤', 'aria-label': '翻轉棋盤', onclick: () => { app.board.flip(); sync(); } }, '⇅ 翻轉'),
-      el('button', { type: 'button', class: 'btn icon', title: '上一步', 'aria-label': '上一步', onclick: () => { const n = S.g.history().length; const v = S.view === null ? n : S.view; if (v > 0) { S.view = v - 1; sync(); } } }, '◀'),
-      el('button', { type: 'button', class: 'btn icon', title: '下一步', 'aria-label': '下一步', onclick: () => { const n = S.g.history().length; if (S.view !== null) { S.view = S.view + 1 >= n ? null : S.view + 1; sync(); } } }, '▶'),
+      act('⇅', '翻轉', { id: 'btn-flip', 'data-flip': '', title: '翻轉棋盤（F）', onclick: () => { app.board.flip(); sync(); } }),
+      act('◀', '上一步', { class: 'icon', title: '上一步（←）', 'aria-label': '上一步', onclick: () => stepView(-1) }),
+      act('▶', '下一步', { class: 'icon', title: '下一步（→）', 'aria-label': '下一步', onclick: () => stepView(1) }),
     );
-    app.use({ canMove: c => c === S.my && S.view === null && !S.thinking && !S.checking && !S.coachWarn && !S.over && !outcome(S.g), onMove });
+    app.dock({ cue: ui.status, acts });
+    app.use({ canMove: c => !!S.g && c === S.my && S.view === null && !S.thinking && !S.checking && !S.coachWarn && !S.over && !outcome(S.g), onMove });
     this._st = () => sync();
     this._tick = setInterval(tick, 200);
     app._play = S;   // 測試用：可以直接改剩下的時間
     app.engine.addEventListener('status', this._st);
-    if (params.fen) { S.pick = new Chess(params.fen).turn(); newGame(params.fen); }
+    if (params.resume) { const r = params.resume; if (S.g && S.id === r.id) sync(); else resumeGame(r, '接著下這一盤'); }
+    else if (params.fen) { S.pick = new Chess(params.fen).turn(); newGame(params.fen); }
     else if (S.g && !params.fresh) {
       app.board.setFlipped(S.my === 'b'); sync(); maybeEngine();
       if (S.over && (!S.review || S.review.state === 'running')) startReview();   // 復盤跑到一半離開了：回來重跑

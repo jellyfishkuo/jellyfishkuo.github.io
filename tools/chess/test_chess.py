@@ -112,7 +112,7 @@ def t_home(b):
     ch = sizes[idx]
     check('卡片寬度跟其他卡一樣', len(ws) == 1, str(ws))
     check('卡片高度沒有比其他卡大', ch[1] <= max(h for w, h in sizes), f'{ch} vs max {max(h for w, h in sizes)}')
-    n_stat = int(re.search(r'\d+', pg.locator('.stat', has_text='自己做的小工具與遊戲').inner_text()).group())
+    n_stat = int(re.search(r'\d+', pg.locator('a.stat[href="#projects"]').inner_text()).group())
     check('About 的作品數有算到西洋棋（≥ 15）', n_stat >= 15, str(n_stat))
     # 原有遊戲連結都還在、都打得開
     links = pg.evaluate("[...document.querySelectorAll('#tiles a.go')].map(a => a.getAttribute('href'))")
@@ -818,6 +818,127 @@ def t_new(b):
     check('沒有 JS 錯誤', not pg.errors, '; '.join(pg.errors[:2]))
     pg.context.close()
 
+def t_ux(b):
+    print('[ux] 操作體驗：手機一個畫面就能下、終局視窗、接回上一盤、設定、快捷鍵、音效')
+    # 手機：棋盤、狀態、按鈕、分頁列都在同一個畫面裡
+    pm = b.new_context(viewport={'width': 390, 'height': 664}, is_mobile=True, has_touch=True).new_page()
+    errs = []
+    pm.on('pageerror', lambda e: errs.append(str(e)))
+    pm.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+    for r in ['play', 'tactics', 'analysis', 'openings', 'endgames']:
+        open_chess(pm, r)
+        pm.wait_for_timeout(300)
+        q = pm.evaluate("""() => { const B = s => document.querySelector(s).getBoundingClientRect(); const c = B('#cue'), t = B('#tools'), n = B('.cx-nav'), b = B('#board');
+            return [b.bottom <= c.top, c.bottom <= t.top, t.bottom <= n.top + 1, Math.round(t.bottom), Math.round(n.top), Math.round(b.width)]; }""")
+        check(f'手機 390×664：{r} 不用捲就看得到棋盤、狀態、按鈕', all(q[:3]) and q[5] >= 340, str(q))
+    # 狀態文字再長，按鈕的位置都不能動
+    open_chess(pm, 'tactics')
+    y = pm.evaluate("""() => { const st = document.getElementById('pz-status'), y = () => document.getElementById('tools').getBoundingClientRect().top, a = y(); st.textContent = '很長的提示'.repeat(40); return [a, y()]; }""")
+    check('手機：狀態文字變長不會推動按鈕', y[0] == y[1], str(y))
+    pm.set_viewport_size({'width': 1280, 'height': 800})
+    pm.wait_for_timeout(200)
+    check('拉寬成電腦版：狀態和按鈕搬回卡片', pm.evaluate("document.getElementById('cue').hidden && !!document.querySelector('.card #pz-status') && !!document.querySelector('.card #pz-hint')"))
+    pm.set_viewport_size({'width': 390, 'height': 664})
+    pm.wait_for_timeout(200)
+    check('縮窄回手機版：又搬到棋盤下面', pm.evaluate("!!document.querySelector('#cue #pz-status') && !!document.querySelector('#tools #pz-hint')"))
+    check('手機沒有 JS 錯誤', not errs, '; '.join(errs[:2]))
+    pm.context.close()
+
+    pg = new_page(b)
+    pg.add_init_script("localStorage.getItem('jfk-chess-prefs-v1') || localStorage.setItem('jfk-chess-prefs-v1', JSON.stringify({movetime: 200, level: 4}))")
+    open_chess(pg, 'play')
+    nav, back = pg.locator('.cx-nav').bounding_box(), pg.locator('.cx-top .back').bounding_box()
+    check('電腦：選單跟回首頁在同一排', abs((nav['y'] + nav['height'] / 2) - (back['y'] + back['height'] / 2)) < 6)
+    # 還沒走棋就換顏色：直接重開
+    pg.click('.seg button[data-color="b"]')
+    pg.wait_for_function("window.jfkChess.board.flipped && window.jfkChess.game.history().length >= 1", timeout=20000)
+    check('還沒走棋時換顏色，馬上生效', True)
+    pg.click('.seg button[data-color="w"]')
+    check('換回白棋也馬上生效', pg.evaluate("!window.jfkChess.board.flipped && window.jfkChess.game.history().length === 0"))
+    # 誤按開新局 → 接回上一盤
+    click_move(pg, 'e2', 'e4')
+    pg.wait_for_function('window.jfkChess.game.history().length >= 2', timeout=20000)
+    pg.wait_for_timeout(300)
+    h = pg.evaluate('window.jfkChess.game.history()')
+    pg.click('#btn-new')
+    check('下到一半按開新局：可以接回上一盤', pg.evaluate('window.jfkChess.game.history().length') == 0 and '接回上一盤' in pg.inner_text('#toast'))
+    pg.click('#toast button')
+    pg.wait_for_timeout(300)
+    check('接回上一盤：棋步都在', pg.evaluate('window.jfkChess.game.history()') == h, str(h))
+    pg.wait_for_timeout(1500)
+    games = pg.evaluate("import('./js/store.js').then(({db}) => db.all('games')).then(g => g.map(x => [x.outcome, x.moves]))")
+    check('接回後紀錄裡只有這一盤，狀態是進行中', games == [['ongoing', 2]], str(games))
+    # 左右鍵看棋步（點過棋盤之後也要有用）
+    pg.keyboard.press('ArrowLeft'); pg.keyboard.press('ArrowLeft')
+    check('對弈：左鍵往前看棋步', pg.evaluate('window.jfkChess.game.history().length') == 0)
+    pg.keyboard.press('ArrowRight'); pg.keyboard.press('ArrowRight')
+    check('對弈：右鍵回到目前局面', pg.evaluate('window.jfkChess.game.history().length') == 2)
+    pg.keyboard.press('f')
+    check('F 翻轉棋盤', pg.evaluate('window.jfkChess.board.flipped'))
+    pg.keyboard.press('f')
+    # 拖曳時標出要放的格子
+    a, c = pg.locator('#board .sq[data-sq="d2"]').bounding_box(), pg.locator('#board .sq[data-sq="d4"]').bounding_box()
+    pg.mouse.move(a['x'] + 20, a['y'] + 20); pg.mouse.down(); pg.mouse.move(c['x'] + 20, c['y'] + 20, steps=5)
+    check('拖曳時標出要放的格子', pg.evaluate("[...document.querySelectorAll('.sq.over')].map(s => s.dataset.sq)") == ['d4'])
+    pg.mouse.move(a['x'] + 20, a['y'] + 20); pg.mouse.up()
+    check('放回原位不會走棋、標示清掉', pg.evaluate("window.jfkChess.game.history().length === 2 && !document.querySelector('.sq.over')"))
+    # 右鍵箭頭
+    pg.keyboard.press('Escape')
+    pg.mouse.move(a['x'] + 20, a['y'] + 20); pg.mouse.down(button='right'); pg.mouse.move(c['x'] + 20, c['y'] + 20); pg.mouse.up(button='right')
+    n1 = pg.locator('#board .arrows line').count()
+    e = pg.locator('#board .sq[data-sq="e5"]').bounding_box()
+    pg.mouse.click(e['x'] + 20, e['y'] + 20)
+    check('右鍵拖曳畫箭頭，左鍵點棋盤清掉', n1 == 1 and pg.locator('#board .arrows line').count() == 0, str(n1))
+    # 設定
+    pg.click('#btn-settings')
+    pg.click('[data-skin="blue"]')
+    pg.click('#set-coords')
+    pg.click('#set-sfx')
+    pg.click('#dlg button[value="ok"]')
+    st = pg.evaluate("[document.documentElement.dataset.skin, document.getElementById('board').classList.contains('no-coords'), JSON.parse(localStorage.getItem('jfk-chess-prefs-v1')).sfx]")
+    check('棋盤設定：顏色、座標、音效有存起來', st == ['blue', True, False], str(st))
+    pg.reload()
+    pg.wait_for_function("window.jfkChess && window.jfkChess.route === 'play'")
+    check('重新整理後設定還在', pg.evaluate("document.documentElement.dataset.skin") == 'blue')
+    pg.click('#btn-settings'); pg.click('#set-sfx'); pg.click('#dlg button[value="ok"]')
+    # 終局視窗
+    set_play_position(pg, '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1')
+    click_move(pg, 'a1', 'a8')
+    pg.wait_for_selector('.result-card', timeout=5000)
+    snd = pg.evaluate("import('./js/sfx.js').then(m => m.played)")
+    check('音效：將死有將軍聲＋獲勝聲', 'check' in snd and 'win' in snd, str(snd))
+    check('終局跳出結果視窗', '你贏了' in pg.inner_text('.result-card') and '挑戰等級 5' in pg.inner_text('.result-card'), pg.inner_text('.result-card').replace('\n', ' '))
+    pg.click('.result-x')
+    check('關掉視窗可以看最後的局面', not pg.locator('#result').is_visible())
+    pg.click('#btn-again')
+    check('狀態列的「再來一盤」', fen(pg).startswith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w'))
+    # 戰術：N 換下一題、解完按鈕變成下一題、連對
+    open_chess(pg, 'tactics')
+    pg.evaluate("import('./js/tactics.js').then(m => { window.__puzzles = m.PUZZLES; })")
+    pg.wait_for_function('window.__puzzles')
+    solve_current(pg)
+    check('戰術：解完後按鈕變成「下一題」', '下一題' in pg.inner_text('#pz-skip') and pg.is_disabled('#pz-hint'))
+    pg.keyboard.press('n')
+    solve_current(pg)
+    check('戰術：按 N 換下一題、顯示連對', '連對 2' in pg.inner_text('#pz-status') and '連對 2' in pg.inner_text('#pz-streak'), pg.inner_text('#pz-status'))
+    # 殘局：完成打勾、下一題
+    pg.evaluate("import('./js/store.js').then(({db}) => db.put('attempts', {id: 'e1', kind: 'endgame', ref: 'kqk-1', ok: true, date: new Date().toISOString()}))")
+    open_chess(pg, 'endgames')
+    pg.wait_for_selector('.done-tick')
+    check('殘局：完成過的打勾、顯示進度', pg.locator('[data-eg="kqk-1"] .done-tick').count() == 1 and '完成 1 /' in pg.inner_text('#eg-count'), pg.inner_text('#eg-count'))
+    pg.click('#eg-next')
+    check('殘局：下一題跳到還沒完成的', 'kqk-2' in (pg.get_attribute('#eg-list .item.on', 'data-eg') or ''))
+    # 我的：沒下完的可以接著下
+    pg.evaluate("import('./js/store.js').then(({db}) => db.put('games', {id: 'gold', date: new Date().toISOString(), pgn: '1. d4 d5 2. c4 e6 *', mode: 'play', level: 4, myColor: 'w', result: '*', outcome: 'unfinished', moves: 4}))")
+    open_chess(pg, 'my')
+    pg.click('[data-resume="gold"]')
+    pg.wait_for_function("window.jfkChess.route === 'play'")
+    pg.wait_for_timeout(300)
+    check('「我的」：沒下完的棋可以接著下', pg.evaluate('window.jfkChess.game.history()')[:4] == ['d4', 'd5', 'c4', 'e6'], str(pg.evaluate('window.jfkChess.game.history()')))
+    check('沒有 JS 錯誤', not pg.errors, '; '.join(pg.errors[:2]))
+    pg.context.close()
+
+
 INS_LICHESS = """[Event "Rated Blitz game"]
 [Site "https://lichess.org/aaaa0001"]
 [Date "2026.12.01"]
@@ -947,7 +1068,7 @@ def t_insights(browser):
 
 
 GROUPS = {'home': t_home, 'board': t_board, 'rules': t_rules, 'ai': t_ai, 'pgn': t_pgn, 'analysis': t_analysis,
-          'tactics': t_tactics, 'openings': t_openings, 'storage': t_storage, 'mobile': t_mobile, 'subpath': t_subpath, 'offline': t_offline, 'new': t_new, 'insights': t_insights}
+          'tactics': t_tactics, 'openings': t_openings, 'storage': t_storage, 'mobile': t_mobile, 'subpath': t_subpath, 'offline': t_offline, 'new': t_new, 'insights': t_insights, 'ux': t_ux}
 
 if __name__ == '__main__':
     want = sys.argv[1:] or list(GROUPS)

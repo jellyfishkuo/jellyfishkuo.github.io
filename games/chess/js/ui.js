@@ -55,6 +55,11 @@ export function el(tag, attrs = {}, ...kids) {
   for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
   return e;
 }
+/** 棋盤下方的動作按鈕：圖示＋文字。電腦並排；手機圖示在上、文字在下 */
+export function act(icon, label, attrs = {}) {
+  const { class: c = '', ...rest } = attrs;
+  return el('button', { type: 'button', class: ('btn act ' + c).trim(), ...rest }, el('i', { 'aria-hidden': 'true' }, icon), el('span', {}, label));
+}
 export function download(name, text, type = 'text/plain') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
