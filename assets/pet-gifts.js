@@ -32,7 +32,7 @@
         'infinite-tictactoe': { name: '無限井字棋', href: 'games/infinite-tictactoe.html', how: '贏電腦 1～3 瓶（看強度）', unit: '局' },
         'vertical-gomoku': { name: '立式五子棋', href: 'games/vertical-gomoku.html', how: '贏電腦 1～3 瓶（看強度）', unit: '局' },
         hanoi: { name: '河內塔', href: 'games/hanoi.html', how: '搬完 1 瓶；沒看提示又最少步數，再多（盤子數 − 3）瓶', unit: '次' },
-        'cube-f2l': { name: '魔術方塊教室', href: 'games/cube.html', how: '練習或計時每 5 次、空間感或認情況每答對 10 題各 1 瓶', unit: '次' },
+        'cube-f2l': { name: '魔術方塊教室', href: 'games/cube.html', how: '練習或計時每 5 次、空間感或認情況每答對 10 題、拼圖玩完一局（普通以上）各 1 瓶', unit: '次' },
         clock: { name: '魔錶', href: 'games/clock.html', how: '解謎每 5 題 1 瓶，完整打亂解完 2 瓶', unit: '次' },
         chess: { name: 'Jellyfish Chess', href: 'games/chess/', how: '贏電腦 3 瓶、和棋 2、下完 1；戰術題一次答對 1 瓶', unit: '次' }
     };

@@ -158,6 +158,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-000000-85: rgba(0, 0, 0, 0.85);
     --lt-0369a1: #146490;
     --lt-05050a: #f6fbef;
+    --lt-05050a-50: rgba(255, 255, 255, 0.75);
     --lt-05050a-85: rgba(255, 255, 255, 1);
     --lt-05050f: #e4e4f6;
     --lt-059669: #158461;

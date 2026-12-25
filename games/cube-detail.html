@@ -41,7 +41,7 @@
 
     <main>
         <div class="content">
-<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#model">I. 方塊在程式裡長什麼樣子</a></li><li><a href="#setup">II. 題目怎麼來：把解法倒著做</a></li><li><a href="#count">III. 為什麼剛好 41 種</a></li><li><a href="#search">IV. 公式是電腦找的：只用「積木」組合</a></li><li><a href="#view">V. 3D 方塊和箭頭用 canvas 自己畫</a></li><li><a href="#ll">VI. OLL 57 條、PLL 21 條怎麼驗證</a></li><li><a href="#cross">VII. 十字最少幾步：BFS 一次算完</a></li><li><a href="#solve">VIII. 帶我拼：四關都是查表</a></li><li><a href="#paint">IX. 塗自己的方塊：怎麼知道塗錯了</a></li><li><a href="#space">X. 空間感訓練：點一下貼紙</a></li><li><a href="#timer">XI. 計時、認情況、十字難度</a></li><li><a href="#layout">XII. 播放時版面不能跳</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#model">I. 方塊在程式裡長什麼樣子</a></li><li><a href="#setup">II. 題目怎麼來：把解法倒著做</a></li><li><a href="#count">III. 為什麼剛好 41 種</a></li><li><a href="#search">IV. 公式是電腦找的：只用「積木」組合</a></li><li><a href="#view">V. 3D 方塊和箭頭用 canvas 自己畫</a></li><li><a href="#ll">VI. OLL 57 條、PLL 21 條怎麼驗證</a></li><li><a href="#cross">VII. 十字最少幾步：BFS 一次算完</a></li><li><a href="#solve">VIII. 帶我拼：四關都是查表</a></li><li><a href="#paint">IX. 塗自己的方塊：怎麼知道塗錯了</a></li><li><a href="#space">X. 空間感訓練：點一下貼紙</a></li><li><a href="#timer">XI. 計時、認情況、十字難度</a></li><li><a href="#mosaic">XII. 拼圖：很多顆方塊拼成一張圖</a></li><li><a href="#layout">XIII. 播放時版面不能跳</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
 <ul>
 <li><strong>方塊怎麼存？</strong>26 顆小方塊，每顆記位置和一個 3×3 的旋轉矩陣；轉一面就是把那 9 顆乘上旋轉矩陣。</li>
 <li><strong>題目怎麼來？</strong>把解法倒著做在拼好的方塊上，得到的就是這個解法能解的情況。</li>
@@ -169,11 +169,17 @@ function draw() {
 <p>「拼出轉法」反過來：給起點和終點，自己點出步驟。答案不是跟某一條固定的公式比對，而是真的照你點的轉一次，粉紅點<strong>到得了就算對</strong>。一張貼紙只有 24 個可能的格子，所以從起點做一次 BFS，馬上知道每一格最少幾步；出題時就挑「剛好最少 2 步」這種終點，題目不會有一步就能到、答案卻寫兩步的情況。只准用 R、U 的那一級最多要 4 步，跟 F2L 在想的事很像。</p></section><section class="section-block" id="timer"><h2>XI. 計時、認情況、十字難度</h2>
 <p><strong>計時</strong>：按住 0.3 秒才算準備好，放開才開始，避免不小心碰到；計時中點畫面任何地方都是停，而且那一下不會按到底下的按鈕。ao5 是最近 5 次去掉最快和最慢再平均，沒拼完（DNF）當成最慢；兩次以上 DNF，平均就是 DNF。</p>
 <p><strong>認情況</strong>：題目的方向是隨機的，四個選項先從同一組裡挑（比較像、比較難）。答錯會記下來，那一種之後被抽到的機會變成 4 倍，再錯再加，答對就慢慢降回來。</p>
-<p><strong>十字難度</strong>：想要一題「剛好 3 步」的十字，先隨機打亂，再照最少步數解走到剩 3 步，把走過的接在打亂公式後面。這樣從打亂公式也看不出答案。</p></section><section class="section-block" id="layout"><h2>XII. 播放時版面不能跳</h2>
+<p><strong>十字難度</strong>：想要一題「剛好 3 步」的十字，先隨機打亂，再照最少步數解走到剩 3 步，把走過的接在打亂公式後面。這樣從打亂公式也看不出答案。</p></section><section class="section-block" id="mosaic"><h2>XII. 拼圖：很多顆方塊拼成一張圖</h2>
+<p>一顆 3×3 當成 9 個像素，10 × 10 顆就是一張 30 × 30 的圖，只是顏色只有六種。</p>
+<p><strong>照片怎麼變六色？</strong>先裁成一樣的比例，一次縮一半慢慢縮小（直接從大圖縮到 30 格會漏掉細節），再選顏色。「照顏色」是找色差最小的那一色；比較用的是 Lab 色彩空間，因為 RGB 的數字距離跟眼睛看到的差別不太一樣。「照亮暗」只看明暗，從暗到亮分成藍、紅、橘、黃、白五段，人臉用這種反而比較像，因為方塊的六色裡沒有膚色。</p>
+<p><strong>內建圖案怎麼每種大小都清楚？</strong>圖案是用曲線畫的，不是存好的小圖。每一格先放大成 6 × 6 個點來畫，看哪個顏色最多就用哪個，所以邊緣不會糊。</p>
+<p><strong>這一顆要怎麼轉？</strong>拼圖只看前面那一面，其他五面亂掉沒關係。從拼好的方塊開始，18 種轉法全部試一次，只留下「前面對最多格」的 600 種，再從這些繼續試，一直到 8 格全對。這種每一層只留最好的一批的做法叫 <strong>beam search</strong>。如果全部都留，第 7 轉就有上億種；只留一批就很快，找到的也夠短，隨機的面平均大約 8 轉。找不到時再把留下的數量加大重試。</p>
+<p>任何圖案都轉得出來嗎？可以。每種顏色都出現在 4 個角塊和 4 個邊塊上，一面只需要 4 個角和 4 個邊，所以就算 8 格都要同一色也夠用；中間那格不會動，換一面朝前就好。轉不出來的限制（翻邊、扭角）都可以留給看不到的那幾面。</p></section><section class="section-block" id="layout"><h2>XIII. 播放時版面不能跳</h2>
 <p>每一步的說明長短不一，公式在手機上可能排成一行或兩行。打開頁面時，程式先把 41 種情況（含其他做法）的每一步都放進去量一次，用最高的那次固定說明框和公式框的高度，播放時下面的按鈕不會上下跑。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
 <ul>
 <li><strong>只教右前方的槽。</strong>其他槽是把整顆方塊轉一下就好（帶我拼會寫 <code>y</code>），頁面不另外畫鏡像版。</li>
 <li><strong>帶我拼不是最短解。</strong>任何方塊其實 20 轉以內都拼得完，但那種解法是電腦用的，人看不懂也學不起來。這裡選的是跟教學一樣的四步。</li>
+<li><strong>拼圖裡 4×4 以上沒有一步一步的轉法。</strong>要顧的格子太多，同一套搜尋找不動，只寫了拼中間、拼邊、拼角的做法。</li>
 <li><strong>塗色要照固定配色。</strong>只支援最常見的配色（白對黃、綠對藍、紅對橘）。</li>
 <li><strong>F2L 公式跟常見的公式表不一定一樣。</strong>因為規定只用積木組合，有些情況會跟 J Perm 等人的表不同，但每一條都驗證過能解、不會弄亂其他槽。</li>
 <li><strong>OLL、PLL 的手指說明是通用的。</strong>每一轉寫的是常見握法（例如 U 用右手食指），沒有針對每條公式寫最順的換手方式。</li>

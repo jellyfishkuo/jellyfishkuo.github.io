@@ -8,12 +8,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/cube-32.png">
     <link rel="apple-touch-icon" href="../assets/icons/cube-180.png">
     <title>魔術方塊教室：十字、F2L、OLL、PLL</title>
-    <meta name="description" content="從零學會魔術方塊 CFOP：白色十字、F2L 41 種、OLL 57 條、PLL 21 條，3D 方塊一轉一轉播放。塗上手上那顆的顏色就一步一步教到拼完，還有抽考、認情況、空間感訓練和計時。">
+    <meta name="description" content="從零學會魔術方塊 CFOP：白色十字、F2L 41 種、OLL 57 條、PLL 21 條，3D 方塊一轉一轉播放。塗上手上那顆的顏色就一步一步教到拼完，還有抽考、空間感訓練、計時，以及用很多顆方塊（2×2～7×7）拼成圖案或照片。">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="果汁龍的網站">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:title" content="魔術方塊教室：十字、F2L、OLL、PLL">
-    <meta property="og:description" content="從零學會魔術方塊 CFOP：白色十字、F2L 41 種、OLL 57 條、PLL 21 條，3D 方塊一轉一轉播放。塗上手上那顆的顏色就一步一步教到拼完，還有抽考、認情況、空間感訓練和計時。">
+    <meta property="og:description" content="從零學會魔術方塊 CFOP：白色十字、F2L 41 種、OLL 57 條、PLL 21 條，3D 方塊一轉一轉播放。塗上手上那顆的顏色就一步一步教到拼完，還有抽考、空間感訓練、計時，以及用很多顆方塊（2×2～7×7）拼成圖案或照片。">
     <meta property="og:url" content="https://jellyfishkuo.github.io/games/cube.html">
     <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-cube.jpg">
     <meta property="og:image:width" content="1200">
@@ -61,15 +61,16 @@
             background: var(--lt-1c1c33, #1c1c33); border: 1px solid var(--lt-34345a, #34345a); border-radius: 5px; padding: 0 0.3em; white-space: nowrap;
         }
 
-        .tabs { display: grid; grid-template-columns: repeat(9, 1fr); gap: 0.4rem; margin: 1.1rem 0 1rem; }
+        .tabs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.4rem; margin: 1.1rem 0 1rem; }
         .tab {
             padding: 0.6rem 0.3rem; border: 1px solid var(--border); background: var(--panel);
             color: var(--muted); border-radius: 10px; font-size: 0.95rem; cursor: pointer; white-space: nowrap;
         }
         .tab.active { border-color: var(--accent); color: var(--text); background: var(--lt-7c3aed-15, rgba(124, 58, 237, 0.15)); }
         .pane[hidden] { display: none; }
-        /* 手機：第一排 5 個照學習順序，第二排 4 個是練習工具 */
-        @media (max-width: 860px) { .tabs { grid-template-columns: repeat(20, 1fr); } .tab { grid-column: span 4; } .tab.tool { grid-column: span 5; } }
+        /* 手機：第一排 5 個照學習順序，第二排 5 個是練習工具和拼圖 */
+        @media (max-width: 860px) { .tabs { grid-template-columns: repeat(5, 1fr); } }
+        @media (max-width: 480px) { .tab .em { display: none; } }
         .btn.mini { min-height: 28px; padding: 0.05rem 0.5rem; font-size: 0.8rem; margin-left: 0.4rem; }
         .intro { font-size: 0.9rem; margin-bottom: 0.7rem; padding: 0.8rem 0.9rem; }
         .intro p:last-child { margin-bottom: 0; }
@@ -292,6 +293,50 @@
         .rec-why { min-height: 8.4em; font-size: 0.9rem; color: var(--muted); }
         .q-why { font-size: 0.9rem; color: var(--muted); min-height: 8.2em; }
 
+        /* ── 拼圖 ── */
+        .ms-box { position: relative; width: min(100%, 560px); aspect-ratio: 1; margin: 0.6rem auto; }
+        .ms-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: pointer; }
+        .ms-box.draw canvas { touch-action: none; cursor: crosshair; }
+        .ms-tools { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 0.4rem; align-items: center; }
+        .ms-tools .btn { white-space: nowrap; padding-left: 0.6rem; padding-right: 0.6rem; }
+        .ms-pens { display: grid; grid-template-columns: repeat(6, minmax(0, 34px)); gap: 0.25rem; justify-content: center; }
+        .ms-pens button { aspect-ratio: 1; min-width: 0; border-radius: 7px; border: 2px solid var(--lt-34345a, #34345a); cursor: pointer; padding: 0; }
+        .ms-lv { display: grid; grid-template-columns: repeat(3, minmax(0, 90px)); gap: 0.35rem; justify-content: center; }
+        #ms-peek { user-select: none; -webkit-user-select: none; touch-action: none; }
+        .ms-pens button.on { outline: 3px solid var(--accent2); outline-offset: 1px; }
+        .ms-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; min-height: 3rem; font-size: 0.9rem; }
+        .ms-info .btn { white-space: nowrap; }
+        .ms-h { font-size: 1rem; margin: 1rem 0 0.4rem; } .ms-h:first-child { margin-top: 0; }
+        .ms-src { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
+        .ms-src .btn { padding-left: 0.1rem; padding-right: 0.1rem; white-space: nowrap; }
+        .ms-text { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.35rem; margin-top: 0.45rem; }
+        .ms-text input { min-width: 0; font-size: 16px; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+        .ms-text select { padding-left: 0.3rem; padding-right: 0.2rem; font-size: 0.85rem; }
+        .ms-n { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.3rem; }
+        .ms-n .btn { padding-left: 0; padding-right: 0; white-space: nowrap; font-weight: 700; }
+        .ms-size { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.9rem; }
+        .ms-size > div { display: grid; grid-template-columns: auto 40px minmax(0, 1fr) 40px; gap: 0.3rem; align-items: center; }
+        .ms-size b { text-align: center; font: 700 1.05rem 'Space Mono', monospace; }
+        .ms-size .btn { padding: 0; }
+        .ms-sl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 0.9rem; font-size: 0.85rem; margin-top: 0.5rem; }
+        .ms-sl label { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0.4rem; align-items: center; min-height: 32px; }
+        .ms-sl input { width: 100%; min-width: 0; accent-color: var(--accent); }
+        #ms-photo.off { opacity: 0.45; }
+        #ms-one { grid-column: 1 / -1; margin-top: 0 !important; }
+        .ms-one { display: grid; gap: 1rem; }
+        .ms-one > div { min-width: 0; }
+        .ms-face { width: min(100%, 260px); aspect-ratio: 1; display: block; margin: 0.5rem auto; }
+        .ms-nav { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 0.4rem; }
+        .ms-nav .btn { white-space: nowrap; padding-left: 0.2rem; padding-right: 0.2rem; }
+        #ms-how { min-height: 3.2em; }
+        @media (min-width: 900px) {
+            #pane-mosaic { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+            .ms-one { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+            .ms-one .stage { max-width: 320px; }
+        }
+        @media (max-width: 899px) { #pane-mosaic { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; } #pane-mosaic > .card + .card { margin-top: 0; } #pane-mosaic[hidden] { display: none; } }
+        @media (max-width: 420px) { .ms-tools { grid-template-columns: auto auto auto 1fr; } .ms-lv { grid-column: 1 / -1; grid-row: 2; } .ms-lv .btn { min-height: 32px; height: 32px; padding-top: 0; padding-bottom: 0; } .ms-tools .ms-pens { grid-column: 1 / -1; grid-row: 2; justify-content: stretch; grid-template-columns: repeat(6, 1fr); } .ms-pens button { aspect-ratio: auto; height: 32px; } .ms-tools #ms-undo, .ms-tools #ms-peek { justify-self: end; } }
+        @media (max-width: 350px) { .ms-tools .btn { font-size: 0.82rem; padding-left: 0.4rem; padding-right: 0.4rem; } .ms-text { grid-template-columns: 1fr 1fr 1fr; } .ms-text input { grid-column: 1 / -1; } .ms-src .btn { font-size: 0.8rem; } .ms-size > div { grid-template-columns: auto 34px minmax(0, 1fr) 34px; } }
         @media (min-width: 900px) {
             .learn { grid-template-columns: 400px 1fr; align-items: start; }
             .learn .viewer-card { position: sticky; top: 0.8rem; }
@@ -342,10 +387,11 @@
             <button class="tab" data-pane="f2l" role="tab">🧩 F2L</button>
             <button class="tab" data-pane="oll" role="tab">🟨 OLL</button>
             <button class="tab" data-pane="pll" role="tab">🔄 PLL</button>
-            <button class="tab tool" data-pane="solve" role="tab">🧭 帶我拼</button>
-            <button class="tab tool" data-pane="practice" role="tab">🎯 練習</button>
-            <button class="tab tool" data-pane="space" role="tab">🧠 空間感</button>
-            <button class="tab tool" data-pane="timer" role="tab">⏱️ 計時</button>
+            <button class="tab tool" data-pane="solve" role="tab"><span class="em">🧭 </span>帶我拼</button>
+            <button class="tab tool" data-pane="practice" role="tab"><span class="em">🎯 </span>練習</button>
+            <button class="tab tool" data-pane="space" role="tab"><span class="em">🧠 </span>空間感</button>
+            <button class="tab tool" data-pane="timer" role="tab"><span class="em">⏱️ </span>計時</button>
+            <button class="tab tool" data-pane="mosaic" role="tab"><span class="em">🖼️ </span>拼圖</button>
         </div>
 
         <!-- ───────── 入門 ───────── -->
@@ -591,6 +637,63 @@
                 <svg class="tm-chart" id="tm-chart" viewBox="0 0 300 130" preserveAspectRatio="none" role="img" aria-label="最近 50 次的時間"></svg>
                 <ol class="tm-list" id="tm-list"></ol>
                 <p class="muted" style="margin-top:0.6rem"><b>ao5</b>＝最近 5 次去掉最快和最慢，剩下 3 次的平均；<b>ao12</b> 是最近 12 次同樣算法。看平均比看單次準。打亂時綠色朝前、黃色朝上。成績只存在這台裝置。每 5 次送果汁龍 1 瓶蘋果汁。</p>
+            </div>
+        </section>
+
+        <!-- ───────── 拼圖 ───────── -->
+        <section class="pane cards2" id="pane-mosaic" hidden>
+            <div class="card">
+                <div class="ms-tools">
+                    <button class="btn on" data-mt="pick">選方塊</button><button class="btn" data-mt="draw">自己畫</button><button class="btn" data-mt="play">玩</button>
+                    <div class="ms-pens" id="ms-pens" data-keep-color></div><div class="ms-lv" id="ms-lv" hidden></div>
+                    <button class="btn" id="ms-undo">復原</button><button class="btn" id="ms-peek" hidden>按住看原圖</button>
+                </div>
+                <div class="ms-box" id="ms-box"><canvas id="ms-cv" data-keep-color aria-label="用很多顆方塊拼成的圖案"></canvas></div>
+                <div class="ms-info"><span id="ms-sel"></span><button class="btn" id="ms-go">看這顆怎麼轉 ↓</button></div>
+                <p class="muted" id="ms-count" style="min-height:4.8em"></p>
+                <div class="row"><button class="btn primary" id="ms-save">下載圖片</button><button class="btn" id="ms-flip">▶ 再翻一次</button><button class="btn" id="ms-clear">全部塗成同一色</button></div>
+            </div>
+            <div class="card">
+                <h2 class="ms-h">① 選一個圖案</h2>
+                <div class="ms-src" id="ms-src"></div>
+                <div class="ms-text"><input id="ms-txt" maxlength="8" placeholder="打字，最多 8 個字" aria-label="要拼的字"><select id="ms-fg" aria-label="字的顏色"></select><select id="ms-bg" aria-label="底色"></select><button class="btn" id="ms-txtgo">拼字</button></div>
+                <p class="muted" style="margin-top:0.5rem">也可以放照片：只在你的手機／電腦裡處理，不會上傳。</p>
+                <input type="file" id="ms-file" accept="image/*" hidden>
+                <button class="btn" id="ms-pick">📷 用照片</button>
+                <h2 class="ms-h">② 選方塊和大小</h2>
+                <div class="ms-n" id="ms-n"></div>
+                <div class="ms-size">
+                    <div>寬 <button class="btn" data-ms="w-">−</button><b id="ms-w"></b><button class="btn" data-ms="w+">＋</button></div>
+                    <div>高 <button class="btn" data-ms="h-">−</button><b id="ms-h"></b><button class="btn" data-ms="h+">＋</button></div>
+                </div>
+                <p class="muted" style="margin-top:0.5rem">數字是「幾顆方塊」。格子越多越清楚：頭像大約要 50 × 50 格以上才認得出來，例如 5×5 的方塊 10 × 10 顆。</p>
+                <div id="ms-photo">
+                    <h2 class="ms-h">③ 調整照片</h2>
+                    <div class="row"><button class="btn on" data-mk="tone">照亮暗（人像）</button><button class="btn" data-mk="color">照顏色</button><button class="btn" id="ms-dith">混色</button></div>
+                    <div class="ms-sl"><label>亮度<input type="range" data-ma="br" min="-60" max="60" value="0"></label><label>對比<input type="range" data-ma="ct" min="-60" max="60" value="0"></label><label>放大<input type="range" data-ma="zm" min="100" max="400" value="100"></label><label>左右<input type="range" data-ma="px" min="0" max="100" value="50"></label><label>上下<input type="range" data-ma="py" min="0" max="100" value="50"></label></div>
+                </div>
+            </div>
+            <div class="card" id="ms-one">
+                <div class="ms-one">
+                    <div>
+                        <h2 id="ms-title" style="min-height:1.6em"></h2>
+                        <canvas class="ms-face" id="ms-face" data-keep-color></canvas>
+                        <div class="ms-nav"><button class="btn" id="ms-prev">◀ 上一顆</button><button class="btn" id="ms-done">做好了</button><button class="btn" id="ms-next">下一顆 ▶</button></div>
+                    </div>
+                    <div>
+                        <p id="ms-how"></p>
+                        <div class="viewer" id="v-mosaic"></div>
+                        <div id="ms-big" hidden>
+                            <h3>4×4 以上怎麼拼出這一面</h3>
+                            <ol class="steps-list">
+                                <li><b>奇數的方塊（5×5、7×7）</b>先看正中間那格：它不會跑，所以要拿那個顏色的面朝前。4×4、6×6 沒有這個限制。</li>
+                                <li><b>先拼中間的格子</b>：要的顏色如果在右面同一排，就把<b>那一層往左轉</b>推進前面，<b>前面轉 90 度</b>讓它躲開，再把那一層<b>轉回去</b>。這樣只會換掉要的那一格。</li>
+                                <li><b>再拼邊</b>，最後<b>拼四個角</b>：角和邊跟 3×3 一樣，用 R U R' 這類「抬起來、放進去、轉回來」一個一個放。</li>
+                                <li>其他五面亂掉沒關係，拼圖只看前面。</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -938,11 +1041,12 @@
             const fast = this.queue.length > 2;
             const dur = (fast ? 0.45 : 1) * this.speed * (Math.abs(it.move.q) === 2 ? 1.5 : 1);
             const target = it.move.q * Math.PI / 2, t0 = performance.now();
-            this.anim = { move: it.move, ang: 0 };
+            const an = this.anim = { move: it.move, ang: 0 };
             this.arrow = this.showArrow ? it.move : null;
             const step = now => {
+                if (this.anim !== an) return;      // 轉到一半換了別的方塊（set），這次就不算
                 const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-                this.anim.ang = target * e;
+                an.ang = target * e;
                 if (k < 1) { this.draw(); requestAnimationFrame(step); return; }
                 applyMove(this.cs, it.move); this.anim = null; this.arrow = null;
                 if (it.done) it.done();
@@ -2430,6 +2534,350 @@
     tmState('idle'); tmRender();
     // #endregion
 
+    // #region mosaic —— 拼圖：很多顆 n×n 方塊（2～7）排在一起，每顆用一面，拼成一張圖
+    const MPAL = 'DURLBF', MNAME = [...MPAL].map(f => FACE_COLOR[f]);      // 0～5＝白黃橘紅藍綠
+    const msEl = id => document.getElementById('ms-' + id), MKEY = 'jfk-mosaic-v1';
+    const M = { n: 3, w: 10, h: 10, g: null, src: { kind: 'art', id: 'heart' }, sel: 0, done: {}, pen: 3, mode: 'pick', undo: [], img: null, kind: 'tone', dith: false, adj: { br: 0, ct: 0, zm: 100, px: 50, py: 50 } };
+    const msW = () => M.n * M.w, msH = () => M.n * M.h, msMax = n => Math.min(40, Math.floor(160 / n));
+    try {
+        const o = JSON.parse(localStorage.getItem(MKEY) || 'null');
+        if (o && o.n >= 2 && o.n <= 7 && o.w > 0 && o.h > 0 && o.w <= msMax(o.n) && o.h <= msMax(o.n) && /^[0-5]*$/.test(o.g) && o.g.length === o.n * o.n * o.w * o.h) {
+            Object.assign(M, { n: o.n, w: o.w, h: o.h, g: Uint8Array.from(o.g, Number), done: o.done && typeof o.done === 'object' ? o.done : {}, sel: Math.min(o.sel || 0, o.w * o.h - 1) });
+            M.src = o.src && ['art', 'text'].includes(o.src.kind) ? o.src : { kind: 'hand', w: msW(), h: msH(), g: M.g.slice() };
+        }
+    } catch (e) { /* 壞掉的資料就從預設開始 */ }
+    let msSaveT = 0;
+    const msSave = () => { clearTimeout(msSaveT); msSaveT = setTimeout(() => { try { localStorage.setItem(MKEY, JSON.stringify({ n: M.n, w: M.w, h: M.h, g: M.g.join(''), done: M.done, sel: M.sel, src: ['art', 'text'].includes(M.src.kind) ? M.src : null })); } catch (e) { /* 存不了照樣能用 */ } }, 250); };
+
+    // ── 顏色：Lab 色差最小的那一色 ──
+    const toLab = (r, g, b) => {
+        const f = v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; }, R = f(r), G = f(g), B = f(b), q = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+        const x = q((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), y = q(0.2126 * R + 0.7152 * G + 0.0722 * B), z = q((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+        return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    };
+    const MRGB = [...MPAL].map(f => [1, 3, 5].map(i => parseInt(COLORS[f].slice(i, i + 2), 16))), MLAB = MRGB.map(c => toLab(...c));
+    const nearest = (r, g, b) => { const l = toLab(r, g, b); let k = 0, best = Infinity; MLAB.forEach((c, i) => { const d = (l[0] - c[0]) ** 2 + (l[1] - c[1]) ** 2 + (l[2] - c[2]) ** 2; if (d < best) { best = d; k = i; } }); return k; };
+
+    // ── 內建圖案：用向量畫大張，再看每一格哪個顏色最多，所以幾格都清楚 ──
+    const MC = MPAL.split('').map(f => COLORS[f]);
+    const ART = {
+        heart: ['❤️ 愛心', g => { g.fillStyle = MC[0]; g.fillRect(0, 0, 100, 100); g.fillStyle = MC[3]; g.beginPath(); g.moveTo(50, 90); g.bezierCurveTo(-8, 52, 6, 8, 32, 10); g.bezierCurveTo(42, 11, 48, 18, 50, 25); g.bezierCurveTo(52, 18, 58, 11, 68, 10); g.bezierCurveTo(94, 8, 108, 52, 50, 90); g.fill(); g.fillStyle = MC[2]; g.beginPath(); g.ellipse(28, 28, 8, 6, -0.7, 0, 7); g.fill(); }],
+        smile: ['🙂 笑臉', g => { g.fillStyle = MC[4]; g.fillRect(0, 0, 100, 100); g.fillStyle = MC[1]; g.beginPath(); g.arc(50, 50, 43, 0, 7); g.fill(); g.fillStyle = MC[4]; for (const x of [35, 65]) { g.beginPath(); g.ellipse(x, 39, 5.5, 8.5, 0, 0, 7); g.fill(); } g.strokeStyle = MC[3]; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(50, 50, 25, 0.35, Math.PI - 0.35); g.stroke(); }],
+        apple: ['🍎 蘋果', g => { g.fillStyle = MC[1]; g.fillRect(0, 0, 100, 100); g.fillStyle = MC[3]; g.beginPath(); g.moveTo(50, 34); g.bezierCurveTo(30, 18, 8, 30, 10, 56); g.bezierCurveTo(12, 78, 30, 98, 50, 88); g.bezierCurveTo(70, 98, 88, 78, 90, 56); g.bezierCurveTo(92, 30, 70, 18, 50, 34); g.fill(); g.strokeStyle = MC[4]; g.lineWidth = 5; g.beginPath(); g.moveTo(50, 36); g.quadraticCurveTo(50, 20, 46, 12); g.stroke(); g.fillStyle = MC[5]; g.beginPath(); g.ellipse(65, 16, 15, 7, -0.45, 0, 7); g.fill(); g.fillStyle = MC[0]; g.beginPath(); g.ellipse(27, 50, 5, 10, 0.35, 0, 7); g.fill(); }],
+        dragon: ['🦖 果汁龍', null],
+        rainbow: ['🌈 彩虹', g => { g.fillStyle = MC[0]; g.fillRect(0, 0, 100, 100); [3, 2, 1, 5, 4].forEach((c, i) => { g.strokeStyle = MC[c]; g.lineWidth = 8.6; g.beginPath(); g.arc(50, 78, 44 - i * 8.2, Math.PI, 0); g.stroke(); }); g.fillStyle = MC[4]; g.fillRect(0, 78, 100, 22); }],
+        star: ['⭐ 星星', g => { g.fillStyle = MC[4]; g.fillRect(0, 0, 100, 100); const pts = (r1, r2) => { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? r2 : r1, a = i * Math.PI / 5; g.lineTo(50 + r * Math.sin(a), 54 - r * Math.cos(a)); } g.closePath(); g.fill(); }; g.fillStyle = MC[1]; pts(49, 22); g.fillStyle = MC[2]; pts(24, 11); }],
+        flower: ['🌼 小花', g => { g.fillStyle = MC[5]; g.fillRect(0, 0, 100, 100); g.fillStyle = MC[0]; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.ellipse(50 + 28 * Math.cos(a), 50 + 28 * Math.sin(a), 17, 9.5, a, 0, 7); g.fill(); } g.fillStyle = MC[1]; g.beginPath(); g.arc(50, 50, 15, 0, 7); g.fill(); }],
+        sunset: ['🌅 夕陽', g => { [[3, 0, 26], [2, 26, 24], [1, 50, 15], [4, 65, 35]].forEach(([c, y, h]) => { g.fillStyle = MC[c]; g.fillRect(0, y, 100, h + 1); }); g.fillStyle = MC[0]; g.beginPath(); g.arc(50, 65, 23, Math.PI, 0); g.fill(); [[72, 32], [81, 20], [90, 10]].forEach(([y, w]) => g.fillRect(50 - w, y, w * 2, 4.5)); }]
+    };
+    let dragonImg = null;
+    const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    // 畫在每格 6×6 的大畫布上，每格取最多的那個顏色
+    function majority(paint, W, H) {
+        const S = 6, c = canvasOf(W * S, H * S), g = c.getContext('2d', { willReadFrequently: true }); paint(g, W * S, H * S);
+        const d = g.getImageData(0, 0, W * S, H * S).data, out = new Uint8Array(W * H), memo = new Map();
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const n = [0, 0, 0, 0, 0, 0];
+            for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const o = ((y * S + j) * W * S + x * S + i) * 4, k = d[o] << 16 | d[o + 1] << 8 | d[o + 2]; if (!memo.has(k)) memo.set(k, nearest(d[o], d[o + 1], d[o + 2])); n[memo.get(k)]++; }
+            out[y * W + x] = n.indexOf(Math.max(...n));
+        }
+        return out;
+    }
+    const fit = (w, h) => { const k = Math.min(w, h) / 100; return [k, (w - 100 * k) / 2, (h - 100 * k) / 2]; };
+    function artGrid(id, W, H) {
+        return majority((g, w, h) => {
+            const [k, ox, oy] = fit(w, h);
+            if (id === 'dragon') {
+                g.fillStyle = MC[0]; g.fillRect(0, 0, w, h); const r = dragonImg.naturalWidth / dragonImg.naturalHeight, dw = Math.min(w, h * r) * 0.96, dh = dw / r;
+                g.drawImage(dragonImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+                const im = g.getImageData(0, 0, w, h), d = im.data;      // 果汁龍的嫩綠比較像黃色，直接指定成綠色；很深的線用藍色
+                for (let i = 0; i < d.length; i += 4) { const [R, G, B] = [d[i], d[i + 1], d[i + 2]]; const c = Math.max(R, G, B) < 90 ? 4 : G > R * 1.06 && G > B * 1.25 ? 5 : -1; if (c >= 0) [d[i], d[i + 1], d[i + 2]] = MRGB[c]; }
+                g.putImageData(im, 0, 0); return;
+            }
+            // 圖案畫在正中間 100×100，旁邊用最外圍的顏色延伸（彩虹、夕陽這種橫條也會接過去）
+            const t = canvasOf(100 * 6, 100 * 6), q = t.getContext('2d'); q.scale(6, 6); ART[id][1](q);
+            g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, 600, 600, ox, oy, 100 * k, 100 * k);
+            if (ox > 0) { g.drawImage(t, 0, 0, 1, 600, 0, oy, ox + 1, 100 * k); g.drawImage(t, 599, 0, 1, 600, ox + 100 * k - 1, oy, ox + 2, 100 * k); }
+            if (oy > 0) { g.drawImage(t, 0, 0, 600, 1, 0, 0, w, oy + 1); g.drawImage(t, 0, 599, 600, 1, 0, oy + 100 * k - 1, w, oy + 2); }
+        }, W, H);
+    }
+    function textGrid(o, W, H) {
+        return majority((g, w, h) => {
+            g.fillStyle = MC[o.bg]; g.fillRect(0, 0, w, h); g.fillStyle = MC[o.fg]; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+            const f = px => `900 ${px}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif`; g.font = f(100);
+            const m = g.measureText(o.t), tw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, th = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, k = Math.min(w * 0.94 / tw, h * 0.88 / th) * 100;
+            g.font = f(k); const z = g.measureText(o.t); g.fillText(o.t, w / 2 + (z.actualBoundingBoxLeft - z.actualBoundingBoxRight) / 2, h / 2 + (z.actualBoundingBoxAscent - z.actualBoundingBoxDescent) / 2);
+        }, W, H);
+    }
+    // ── 照片：裁成一樣的比例 → 縮到每格一點 → 換成六色 ──
+    function photoGrid(img, W, H) {
+        const A = M.adj, iw = img.width, ih = img.height, k = Math.min(iw / W, ih / H) * 100 / A.zm, sw = W * k, sh = H * k, sx = (iw - sw) * A.px / 100, sy = (ih - sh) * A.py / 100;
+        let c = canvasOf(Math.max(W, Math.round(sw)), Math.max(H, Math.round(sh))), g = c.getContext('2d'); g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+        while (c.width > W * 2) { const n = canvasOf(Math.max(W, c.width >> 1), Math.max(H, c.height >> 1)); n.getContext('2d').drawImage(c, 0, 0, n.width, n.height); c = n; }      // 一次縮一半，細節比較不會跳掉
+        const f = canvasOf(W, H), q = f.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#fff'; q.fillRect(0, 0, W, H); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, W, H);
+        const d = q.getImageData(0, 0, W, H).data, N = W * H, out = new Uint8Array(N), ct = Math.pow(1.02, A.ct), br = A.br;
+        const spread = (buf, ch, x, y, e) => { for (const [dx, dy, r] of [[1, 0, 7], [-1, 1, 3], [0, 1, 5], [1, 1, 1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && X < W && Y < H) for (let i = 0; i < ch; i++) buf[(Y * W + X) * ch + i] += e[i] * r / 16; } };
+        if (M.kind === 'tone') {
+            // 照亮暗：把最暗～最亮拉開，再分成 藍 → 紅 → 橘 → 黃 → 白 五段
+            const L = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+            const st = Float32Array.from(L).sort(), lo = st[Math.floor(N * 0.02)], hi = Math.max(lo + 1, st[Math.floor(N * 0.98)]), lev = [4, 3, 2, 1, 0];
+            for (let i = 0; i < N; i++) L[i] = ((L[i] - lo) / (hi - lo) - 0.5) * ct + 0.5 + br / 120;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, v = Math.max(0, Math.min(1, L[i])), b = Math.min(4, Math.floor(v * 5)); out[i] = lev[b]; if (M.dith) spread(L, 1, x, y, [v - (b + 0.5) / 5]); }
+        } else {
+            const C = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = (d[i * 4 + j] - 128) * ct + 128 + br * 1.6;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, v = [0, 1, 2].map(j => Math.max(0, Math.min(255, C[i * 3 + j]))), b = nearest(...v); out[i] = b; if (M.dith) spread(C, 3, x, y, v.map((t, j) => t - MRGB[b][j])); }
+        }
+        return out;
+    }
+    function msBuild() {      // 照來源重新產生格子（改大小、換方塊都走這裡）
+        const W = msW(), H = msH(), s = M.src;
+        if (s.kind === 'art') M.g = artGrid(s.id === 'dragon' && !dragonImg ? 'heart' : s.id, W, H);
+        else if (s.kind === 'text') M.g = textGrid(s, W, H);
+        else if (s.kind === 'photo' && M.img) M.g = photoGrid(M.img, W, H);
+        else { M.g = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) M.g[y * W + x] = s.g[Math.floor((y + 0.5) * s.h / H) * s.w + Math.floor((x + 0.5) * s.w / W)]; }
+        M.sel = Math.min(M.sel, M.w * M.h - 1);
+    }
+    const isFlat = p => /^(.)\1*$/.test(p), firstTurn = () => { for (let i = 0; i < M.w * M.h; i++) if (!isFlat(patOf(i))) return i; return 0; };
+    const msPush = () => { M.undo.push({ n: M.n, w: M.w, h: M.h, g: M.g.slice(), src: M.src }); if (M.undo.length > 20) M.undo.shift(); };
+    const patOf = i => { const cx = i % M.w, cy = Math.floor(i / M.w), n = M.n; let r = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) r += M.g[(cy * n + y) * n * M.w + cx * n + x]; return r; };
+    const turnPat = (p, n) => { let r = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) r += p[(n - 1 - x) * n + y]; return r; };      // 整顆轉 90 度
+
+    // ── 畫圖：一顆方塊一塊黑底，格子貼在上面 ──
+    const msGap = () => 0.16 * Math.sqrt(M.n);
+    function msCube(g, X, Y, u, pat, ang = 0, sx = 1) {      // ang：轉了幾度（玩的時候）；sx：左右壓扁（翻出圖案的動畫）
+        const n = M.n, w = n * u, pad = u > 5 ? 0.06 * u : 0, rr = u > 9 ? 0.14 * u : 0, moved = ang || sx !== 1;
+        if (moved) { g.save(); g.translate(X + w / 2, Y + w / 2); g.rotate(ang * Math.PI / 180); g.scale(sx, 1); X = Y = -w / 2; }
+        g.fillStyle = '#101018'; g.fillRect(X, Y, w, w);
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+            g.fillStyle = MC[pat[y * n + x]];
+            if (rr) { g.beginPath(); g.roundRect(X + x * u + pad, Y + y * u + pad, u - 2 * pad, u - 2 * pad, rr); g.fill(); } else g.fillRect(X + x * u + pad, Y + y * u + pad, u - 2 * pad, u - 2 * pad);
+        }
+        if (moved) g.restore();
+    }
+    // 現在第 i 個位置要畫什麼：玩的時候是打亂過的，動畫中先畫亂的再翻成圖案
+    function msShow(i, now) {
+        if (MF) { const k = (now - MF.t0 - MF.at[i]) / 320; return k >= 1 ? [patOf(i)] : k <= 0 ? [MF.from(i)] : [k < 0.5 ? MF.from(i) : patOf(i), 0, Math.max(0.03, Math.abs(1 - 2 * k))]; }
+        if (MG && !MG.peek) return [MG.pat[i], MG.spin && MG.spin.i === i ? -90 * (1 - Math.min(1, (now - MG.spin.t0) / 150)) : 0];
+        return [patOf(i)];
+    }
+    function msPaint(cv, size, full, now = 0) {
+        const g = cv.getContext('2d'), n = M.n, gap = msGap(), uw = M.w * (n + gap) - gap, uh = M.h * (n + gap) - gap, m = full ? 0 : size * 0.012, u = (size - 2 * m) / Math.max(uw, uh), ox = full ? 0 : (size - uw * u) / 2, oy = full ? 0 : (size - uh * u) / 2;
+        g.clearRect(0, 0, cv.width, cv.height); const last = [];
+        for (let i = 0; i < M.w * M.h; i++) { const a = [g, ox + (i % M.w) * (n + gap) * u, oy + Math.floor(i / M.w) * (n + gap) * u, u, ...(full ? [patOf(i)] : msShow(i, now))]; if (a[5]) last.push(a); else msCube(...a); }
+        last.forEach(a => msCube(...a));      // 正在轉的那顆會凸出來，最後才畫
+        return { u, gap, ox, oy };
+    }
+    const msCv = msEl('cv'); let msGeo = null, msFrame = 0, MF = null, MG = null;
+    function msDraw(now = performance.now()) {
+        const r = msCv.getBoundingClientRect(); if (!r.width) return; const dpr = Math.min(2.5, devicePixelRatio || 1), size = Math.round(r.width * dpr);
+        if (msCv.width !== size) { msCv.width = size; msCv.height = size; }
+        if (MF && now > MF.end) MF = null; if (MG && MG.spin && now > MG.spin.t0 + 150) MG.spin = null;
+        const G = msGeo = msPaint(msCv, size, false, now), g = msCv.getContext('2d'), n = M.n, box = i => [G.ox + (i % M.w) * (n + G.gap) * G.u, G.oy + Math.floor(i / M.w) * (n + G.gap) * G.u, n * G.u]; G.k = dpr;
+        const ring = i => { const [x, y, w] = box(i), a = 2.5 * dpr; g.lineWidth = a * 2.2; g.strokeStyle = '#0b0b14'; g.strokeRect(x - a / 2, y - a / 2, w + a, w + a); g.lineWidth = a; g.strokeStyle = '#22d3ee'; g.strokeRect(x - a / 2, y - a / 2, w + a, w + a); };
+        if (MG) { if (MG.sel >= 0 && !MG.over) ring(MG.sel); }
+        else if (!MF) {
+            for (const i in M.done) if (msIsDone(+i)) {
+                const [x, y, w] = box(+i), q = w * 0.3; g.fillStyle = 'rgba(5, 5, 10, 0.5)'; g.fillRect(x, y, w, w); g.strokeStyle = '#4ade80'; g.lineWidth = Math.max(2 * dpr, w * 0.09); g.lineCap = g.lineJoin = 'round';
+                g.beginPath(); g.moveTo(x + w / 2 - q, y + w / 2); g.lineTo(x + w / 2 - q * 0.25, y + w / 2 + q * 0.7); g.lineTo(x + w / 2 + q, y + w / 2 - q * 0.7); g.stroke();
+            }
+            if (M.mode === 'pick') ring(M.sel);
+        }
+        if (MF || (MG && MG.spin)) msDrawSoon();
+    }
+    // 一顆一顆翻出圖案（從左上往右下像波浪）
+    function msReveal() {
+        if (MG || !msGeo || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const N = M.w * M.h, seed = Math.floor(Math.random() * 1e6), at = Array.from({ length: N }, (_, i) => ((i % M.w) + Math.floor(i / M.w)) / (M.w + M.h) * 900 + Math.random() * 160);
+        const memo = {}; MF = { t0: performance.now(), at, end: performance.now() + 1500, from: i => memo[i] || (memo[i] = Array.from({ length: M.n * M.n }, (_, k) => ((seed + i * 7919 + k * 104729) >>> 3) % 6).join('')) }; msDrawSoon();
+    }
+    const msDrawSoon = () => { if (!msFrame) msFrame = requestAnimationFrame(t => { msFrame = 0; msDraw(t); }); };
+    const msIsDone = i => i < M.w * M.h && M.done[i] === M.n + patOf(i);      // 圖案改過的那顆，就不算做好了
+
+    // ── 這一面怎麼轉出來：從拼好的方塊開始，每一步留下最像的幾百種繼續試（beam search）──
+    const FT = []; for (const f of 'FRULDB') for (const x of ['', "'", '2']) FT.push(f + x);
+    let FCT = null; const FMEMO = new Map();
+    function faceTables() {
+        if (FCT) return FCT; const id = new Map(), spots = [];
+        for (const c of newCube()) for (const f of 'RLUDFB') if (dot(c.h, DVEC[f]) === 1) { id.set(c.h + '|' + DVEC[f], spots.length); spots.push([c.h, DVEC[f]]); }
+        const perm = FT.map(t => { const out = []; for (const c of applyAlg(newCube(), t)) for (const f of 'RLUDFB') if (dot(c.h, DVEC[f]) === 1) { const a = id.get(c.h + '|' + DVEC[f]), b = id.get(c.p + '|' + mv(c.m, DVEC[f])); if (a !== b) out.push(a, b); } return out; });
+        const front = []; for (let y = 1; y >= -1; y--) for (let x = -1; x <= 1; x++) front.push(id.get([x, y, 1] + '|' + DVEC.F));
+        return (FCT = { id, perm, front });
+    }
+    const TURN_TO = { F: '', U: "x'", D: 'x', R: 'y', L: "y'", B: 'y2' };      // 把哪一面轉到前面
+    const colorsOf = cs => { const { id } = faceTables(), a = new Uint8Array(54); for (const c of cs) for (const f of 'RLUDFB') if (dot(c.h, DVEC[f]) === 1) a[id.get(c.p + '|' + mv(c.m, DVEC[f]))] = MPAL.indexOf(f); return a; };
+    function faceSolve(pat, n) {      // pat：n*n 個顏色；回傳 { base, alg, front, up }
+        const key = n + pat; if (FMEMO.has(key)) return FMEMO.get(key);
+        const { perm, front } = faceTables(), cnt = [0, 0, 0, 0, 0, 0]; for (const c of pat) cnt[c]++;
+        const mid = n === 3 ? +pat[4] : cnt.indexOf(Math.max(...cnt)), base = newCube(); if (TURN_TO[MPAL[mid]]) applyAlg(base, TURN_TO[MPAL[mid]]);
+        const want = n === 3 ? [...pat].map((c, i) => [front[i], +c]).filter((_, i) => i !== 4) : [0, 2, 6, 8].map((f, i) => [front[f], +pat[i]]);
+        const start = colorsOf(base), score = a => { let k = 0; for (const [p, c] of want) if (a[p] === c) k++; return k; };
+        const run = K => {
+            let layer = [{ a: start, t: -1, prev: null }]; const seen = new Set(); if (score(start) === want.length) return [];
+            for (let d = 0; d < 14; d++) {
+                const by = want.map(() => []);
+                for (const e of layer) for (let t = 0; t < 18; t++) {
+                    if (e.t >= 0 && Math.floor(t / 3) === Math.floor(e.t / 3)) continue;
+                    const a = e.a.slice(), P = perm[t]; for (let i = 0; i < P.length; i += 2) a[P[i + 1]] = e.a[P[i]];
+                    const k = score(a); if (k === want.length) { const out = [FT[t]]; for (let q = e; q.prev; q = q.prev) out.unshift(FT[q.t]); return out; }
+                    let h = 0, h2 = 7; for (let i = 0; i < 54; i++) { h = (h * 31 + a[i]) | 0; h2 = (h2 * 37 + a[i]) % 1000003; } h = h * 1000003 + h2; if (seen.has(h)) continue; seen.add(h); by[k].push({ a, t, prev: e });
+                }
+                layer = []; for (let k = want.length - 1; k >= 0 && layer.length < K; k--) { const L = by[k], need = K - layer.length; if (L.length > need) { const st = L.length / need; for (let i = 0; i < need; i++) layer.push(L[Math.floor(i * st)]); } else layer.push(...L); }
+            }
+            return null;
+        };
+        const alg = run(600) || run(2500) || run(8000), at = d => MPAL.indexOf('RLUDFB'.split('').find(f => { const c = find(base, DVEC[f]); return c && c.p + '' === DVEC[d] + ''; }));
+        const res = { base, alg, front: MNAME[mid], up: MNAME[at('U')] }; FMEMO.set(key, res); return res;
+    }
+
+    // ── 下面那張：選到的這一顆 ──
+    const MP = makePlayer(document.getElementById('v-mosaic'), { noSay: true, noLL: true, gray: c => M.n === 2 && c.h.filter(v => v).length < 3, hold: '左右拖曳可以轉著看' });
+    let msJob = 0;
+    function msOne() {
+        const i = M.sel, n = M.n, pat = patOf(i), cv = msEl('face'), S = 520, u = S / n, g = cv.getContext('2d'); cv.width = cv.height = S;
+        g.fillStyle = '#101018'; g.beginPath(); g.roundRect(0, 0, S, S, 24); g.fill();
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.fillStyle = MC[pat[y * n + x]]; g.beginPath(); g.roundRect(x * u + u * 0.06, y * u + u * 0.06, u * 0.88, u * 0.88, u * 0.13); g.fill(); }
+        const row = Math.floor(i / M.w) + 1, col = i % M.w + 1, dn = msIsDone(i), flat = isFlat(pat);
+        msEl('title').textContent = `第 ${row} 排・第 ${col} 顆`; if (!MG) msEl('sel').textContent = `選到第 ${row} 排第 ${col} 顆`;
+        msEl('done').textContent = dn ? '✓ 做好了' : '標成做好了'; msEl('done').classList.toggle('good', dn); msEl('prev').disabled = msSkip(-1) < 0; msEl('next').disabled = msSkip(1) < 0;
+        const small = n <= 3; document.getElementById('v-mosaic').hidden = !small; msEl('big').hidden = small; MP.stop();
+        const how = msEl('how'), job = ++msJob;
+        if (flat) how.textContent = `整面都是${MNAME[pat[0]]}色：拿一顆拼好的方塊，${MNAME[pat[0]]}色朝前放上去就好，不用轉。`;
+        else if (!small) how.textContent = `這一面的顏色照左邊的圖拼，其他五面不用管。${n % 2 ? `正中間是${MNAME[pat[(n * n - 1) / 2]]}色，所以拿${MNAME[pat[(n * n - 1) / 2]]}色中心朝前。` : ''}`;
+        else how.textContent = '計算怎麼轉……';
+        if (!small) return;
+        setTimeout(() => {      // 先讓畫面更新再算
+            if (job !== msJob) return; const r = faceSolve(pat, n), segs = []; for (let k = 0; k < r.alg.length; k += 4) segs.push(r.alg.slice(k, k + 4));
+            if (!flat) how.textContent = `拿一顆拼好的方塊，${r.front}色朝前、${r.up}色朝上，照下面轉 ${r.alg.length} 轉，前面就是這個圖案。${n === 2 ? '灰色的格子 2×2 沒有，不用看。' : ''}`;
+            MP.loadStage({ base: r.base, segs, kinds: segs.map(() => 'demo') });
+        }, 20);
+    }
+    function msCount() {
+        const N = M.w * M.h, kinds = new Set(), flats = new Set(); let flat = 0, dn = 0;
+        for (let i = 0; i < N; i++) { let p = patOf(i), b = p; if (isFlat(p)) { flat++; flats.add(p); } if (msIsDone(i)) dn++; for (let r = 0; r < 3; r++) { p = turnPat(p, M.n); if (p < b) b = p; } kinds.add(b); }
+        msEl('count').textContent = `${M.w} × ${M.h} 顆 ${M.n}×${M.n}，共 ${N} 顆（${msW()} × ${msH()} 格）。${flat} 顆整面同色，不用轉；其他的轉個方向就一樣的算同一種，要拼 ${kinds.size - flats.size} 種。已經做好 ${dn} 顆。`;
+    }
+    function msAll() {
+        msEl('w').textContent = M.w; msEl('h').textContent = M.h; const cap = msMax(M.n);
+        document.querySelectorAll('[data-ms]').forEach(b => { const k = b.dataset.ms[0]; b.disabled = b.dataset.ms[1] === '+' ? M[k] >= cap : M[k] <= 1; });
+        document.querySelectorAll('#ms-n button').forEach(b => b.classList.toggle('on', +b.dataset.n === M.n));
+        document.querySelectorAll('#ms-src button').forEach(b => b.classList.toggle('on', M.src.kind === 'art' && M.src.id === b.dataset.id));
+        const ph = M.src.kind === 'photo'; msEl('photo').classList.toggle('off', !ph); msEl('photo').querySelectorAll('button, input').forEach(e => { e.disabled = !ph; }); msEl('pick').classList.toggle('on', ph);
+        msEl('undo').disabled = !M.undo.length; msDraw(); msOne(); msCount(); msSave();
+    }
+    const msFrom = src => {
+        msStop(); msPush(); if (src.kind !== 'text' && M.src.kind === 'text') M.w = M.h = Math.round(30 / M.n);      // 拼字會變成長條，換回圖案時恢復正方形
+        M.src = src; msBuild(); M.sel = firstTurn(); msAll(); msReveal(); };
+    function msOpen() {
+        if (!M.g) { msBuild(); M.sel = firstTurn(); } msAll();
+        if (!dragonImg) { const im = new Image(); im.onload = () => { dragonImg = im; if (M.src.kind === 'art' && M.src.id === 'dragon' && !M.undo.length) { msBuild(); M.sel = firstTurn(); msAll(); } }; im.src = '../assets/dragon.svg'; }
+    }
+
+    // ── 操作 ──
+    Object.entries(ART).forEach(([id, [name]]) => { const b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id; b.textContent = name; b.addEventListener('click', () => { if (id !== 'dragon' || dragonImg) msFrom({ kind: 'art', id }); }); msEl('src').appendChild(b); });
+    for (let n = 2; n <= 7; n++) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.n = n; b.textContent = `${n}×${n}`; b.addEventListener('click', () => msResize(n)); msEl('n').appendChild(b); }
+    // 換方塊時，讓整張圖的格數差不多（10×10 顆 3×3 → 6×6 顆 5×5）
+    function msResize(n) { if (n === M.n) return; msStop(); msPush(); const W = msW(), H = msH(), cap = msMax(n); M.n = n; M.w = Math.max(1, Math.min(cap, Math.round(W / n))); M.h = Math.max(1, Math.min(cap, Math.round(H / n))); msBuild(); M.sel = firstTurn(); msAll(); }
+    document.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.ms[0], v = M[k] + (b.dataset.ms[1] === '+' ? 1 : -1); if (v < 1 || v > msMax(M.n)) return; msStop(); msPush(); M[k] = v; msBuild(); M.sel = firstTurn(); msAll(); }));
+    MNAME.forEach((nm, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.style.background = MC[i]; b.setAttribute('aria-label', nm + '色'); b.addEventListener('click', () => { M.pen = i; msMode('draw'); }); msEl('pens').appendChild(b);
+        for (const id of ['fg', 'bg']) { const o = document.createElement('option'); o.value = i; o.textContent = (id === 'fg' ? '字' : '底') + nm; msEl(id).appendChild(o); }
+    });
+    msEl('fg').value = 4; msEl('bg').value = 0;
+function msMode(m) {
+        if (m !== 'play') msStop(); M.mode = m; document.querySelectorAll('[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === m)); msEl('box').classList.toggle('draw', m === 'draw');
+        [...msEl('pens').children].forEach((b, i) => b.classList.toggle('on', m === 'draw' && i === M.pen)); msEl('pens').hidden = m === 'play'; msEl('lv').hidden = m !== 'play'; msEl('undo').hidden = m === 'play'; msEl('peek').hidden = m !== 'play';
+        if (m === 'play') { if (!MG) msPlay(0); } else msDraw();
+    }
+
+    // ── 玩：把方塊轉歪、換位置，自己拼回去 ──
+    const MLV = [['簡單', '12 顆轉歪了'], ['普通', '每一顆都轉歪了'], ['困難', '全部轉歪，位置也對調了']];
+    MLV.forEach(([t], i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.addEventListener('click', () => msPlay(i)); msEl('lv').appendChild(b); });
+    function msStop() { if (!MG) return; clearInterval(MG.tick); MG = null; msEl('go').textContent = '看這顆怎麼轉 ↓'; if (M.mode === 'play') msMode('pick'); msOne(); msDraw(); }
+    function msPlay(lv) {
+        if (MG) clearInterval(MG.tick); MF = null; const N = M.w * M.h, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+        const goal = Array.from({ length: N }, (_, i) => patOf(i)), pat = goal.slice(), turns = shuffle(goal.map((p, i) => turnPat(p, M.n) !== p ? i : -1).filter(i => i >= 0)), pick = lv ? turns : turns.slice(0, 12);
+        if (!pick.length) { msMode('pick'); msEl('sel').textContent = '這張每顆都是整面同色，換一張圖再玩'; return; }
+        if (lv === 2) { const from = pick.slice(), to = shuffle(pick.slice()); from.forEach((a, k) => { pat[a] = goal[to[k]]; }); }
+        pick.forEach(i => { let p = pat[i], k = 1 + Math.floor(Math.random() * 3); do { p = turnPat(p, M.n); } while (--k > 0 || (lv < 2 && p === goal[i])); pat[i] = p; });
+        MG = { lv, goal, pat, sel: -1, moves: 0, t0: 0, t: 0, over: false, tick: 0, spin: null, peek: false };
+        [...msEl('lv').children].forEach((b, i) => b.classList.toggle('on', i === lv)); msEl('go').textContent = '再打亂一次'; msPlayInfo(); msDraw();
+    }
+    function msPlayInfo() {
+        if (!MG) return; const ok = MG.pat.filter((p, i) => p === MG.goal[i]).length, N = MG.pat.length, t = Math.floor((MG.over ? MG.t : MG.t0 ? Date.now() - MG.t0 : 0) / 1000);
+        msEl('sel').textContent = MG.over ? `拼好了！🎉 用了 ${MG.moves} 下、${t} 秒` : MG.moves ? `對了 ${ok}／${N} 顆・${MG.moves} 下・${t} 秒` : MG.lv === 2 ? '點兩顆互換；同一顆再點就會轉' : `${MLV[MG.lv][1]}，點一下轉 90 度`;
+    }
+    function msPlayTap(i) {
+        if (!MG || MG.over) return; if (!MG.t0) { MG.t0 = Date.now(); MG.tick = setInterval(msPlayInfo, 500); }
+        if (MG.lv === 2 && MG.sel !== i) {
+            if (MG.sel < 0 || MG.turned) { MG.sel = i; MG.turned = false; msDraw(); return; }      // 剛轉過的那顆不拿來互換，不然想轉下一顆會變成對調
+            [MG.pat[i], MG.pat[MG.sel]] = [MG.pat[MG.sel], MG.pat[i]]; MG.sel = -1; MG.moves++;
+        } else { MG.pat[i] = turnPat(MG.pat[i], M.n); MG.moves++; MG.turned = true; MG.spin = { i, t0: performance.now() }; }
+        if (MG.pat.every((p, k) => p === MG.goal[k])) {
+            MG.over = true; MG.t = Date.now() - MG.t0; clearInterval(MG.tick); store.mosaic = (store.mosaic || 0) + 1; save();
+            if (MG.lv && window.jfkReward) jfkReward('cube-f2l', 1, { key: 'mosaic-' + store.mosaic });
+            if (window.jfkPetCheer) jfkPetCheer('拼好了！好漂亮');
+        }
+        msPlayInfo(); msDraw();
+    }
+    const msPeek = on => e => { if (!MG) return; e.preventDefault(); MG.peek = on; msDraw(); };
+    msEl('peek').addEventListener('pointerdown', msPeek(true)); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) msEl('peek').addEventListener(t, msPeek(false)); msEl('peek').addEventListener('contextmenu', e => e.preventDefault());
+    document.querySelectorAll('[data-mt]').forEach(b => b.addEventListener('click', () => msMode(b.dataset.mt)));
+    msEl('undo').addEventListener('click', () => { const u = M.undo.pop(); if (!u) return; Object.assign(M, { n: u.n, w: u.w, h: u.h, g: u.g, src: u.src }); M.sel = Math.min(M.sel, M.w * M.h - 1); msAll(); });
+    msEl('flip').addEventListener('click', () => { msStop(); msReveal(); });
+    msEl('clear').addEventListener('click', () => { msStop(); msPush(); M.g = new Uint8Array(msW() * msH()).fill(M.pen); M.src = { kind: 'hand', w: msW(), h: msH(), g: M.g.slice() }; msMode('draw'); msAll(); });
+    msEl('txtgo').addEventListener('click', () => {
+        const t = msEl('txt').value.trim(); if (!t) { msEl('txt').focus(); return; } const fg = +msEl('fg').value, bg = +msEl('bg').value; msStop(); msPush();
+        // 一個字大約要 16 格高才看得清楚：高度不夠就加高，寬度照字數
+        const cap = msMax(M.n), wide = [...t].reduce((a, c) => a + (c.charCodeAt(0) < 256 ? 0.62 : 1), 0); M.h = Math.min(cap, Math.max(Math.ceil(18 / M.n), Math.min(M.h, Math.ceil(24 / M.n)))); M.w = Math.max(1, Math.min(cap, Math.round(M.h * Math.max(0.7, wide))));
+        M.src = { kind: 'text', t, fg, bg: fg === bg ? (fg ? 0 : 4) : bg }; msEl('bg').value = M.src.bg; msBuild(); M.sel = firstTurn(); msAll(); msReveal();
+    });
+    msEl('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); msEl('txtgo').click(); } });
+    msEl('pick').addEventListener('click', () => msEl('file').click());
+    msEl('file').addEventListener('change', () => {
+        const f = msEl('file').files[0]; msEl('file').value = ''; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
+        im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), c = canvasOf(Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k))); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); M.img = c; msFrom({ kind: 'photo' }); };
+        im.onerror = () => { URL.revokeObjectURL(url); msEl('sel').textContent = '這張圖打不開，換一張試試（JPG、PNG 都可以）'; };
+        im.src = url;
+    });
+    const msRedo = () => { if (M.src.kind !== 'photo') return; msBuild(); msDrawSoon(); };
+    document.querySelectorAll('[data-ma]').forEach(r => { r.addEventListener('input', () => { M.adj[r.dataset.ma] = +r.value; msRedo(); }); r.addEventListener('change', msAll); });
+    document.querySelectorAll('[data-mk]').forEach(b => b.addEventListener('click', () => { M.kind = b.dataset.mk; document.querySelectorAll('[data-mk]').forEach(x => x.classList.toggle('on', x === b)); msRedo(); msAll(); }));
+    msEl('dith').addEventListener('click', () => { M.dith = !M.dith; msEl('dith').classList.toggle('on', M.dith); msRedo(); msAll(); });
+    // 畫布：選方塊（點一下）或畫（按住拖）
+    const msAt = e => {
+        const r = msCv.getBoundingClientRect(), G = msGeo, x = ((e.clientX - r.left) * G.k - G.ox) / G.u, y = ((e.clientY - r.top) * G.k - G.oy) / G.u, s = M.n + G.gap, cx = Math.floor(x / s), cy = Math.floor(y / s);
+        if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h) return null; return { cube: cy * M.w + cx, x: cx * M.n + Math.min(M.n - 1, Math.floor(x - cx * s)), y: cy * M.n + Math.min(M.n - 1, Math.floor(y - cy * s)) };
+    };
+    let msPen = null, msDown = null;
+    const msDot = (x, y) => { M.g[y * msW() + x] = M.pen; };
+    msCv.addEventListener('pointerdown', e => {
+        msDown = [e.clientX, e.clientY]; if (M.mode !== 'draw') return; const a = msAt(e); if (!a) return; e.preventDefault(); try { msCv.setPointerCapture(e.pointerId); } catch (_) { /* 舊瀏覽器 */ }
+        msPush(); msPen = a; msDot(a.x, a.y); msDrawSoon();
+    });
+    msCv.addEventListener('pointermove', e => {
+        if (!msPen) return; const a = msAt(e); if (!a) return; const n = Math.max(Math.abs(a.x - msPen.x), Math.abs(a.y - msPen.y));
+        for (let i = 1; i <= n; i++) msDot(Math.round(msPen.x + (a.x - msPen.x) * i / n), Math.round(msPen.y + (a.y - msPen.y) * i / n)); msPen = a; msDrawSoon();
+    });
+    const msUp = e => {
+        if (msPen) { M.sel = msPen.cube; msPen = null; M.src = { kind: 'hand', w: msW(), h: msH(), g: M.g.slice() }; msAll(); }
+        else if (e.type === 'pointerup' && M.mode === 'pick' && msDown && Math.hypot(e.clientX - msDown[0], e.clientY - msDown[1]) < 8) { const a = msAt(e); if (a) msPick(a.cube); }
+        else if (e.type === 'pointerup' && MG && msDown && Math.hypot(e.clientX - msDown[0], e.clientY - msDown[1]) < 8) { const a = msAt(e); if (a) msPlayTap(a.cube); }
+        msDown = null;
+    };
+    msCv.addEventListener('pointerup', msUp); msCv.addEventListener('pointercancel', msUp);
+    function msPick(i) { M.sel = Math.max(0, Math.min(M.w * M.h - 1, i)); msDraw(); msOne(); msSave(); }
+    // 上一顆／下一顆：整面同色的不用轉，跳過
+    const msSkip = d => { for (let i = M.sel + d; i >= 0 && i < M.w * M.h; i += d) if (!isFlat(patOf(i))) return i; return -1; };
+    msEl('prev').addEventListener('click', () => { const i = msSkip(-1); if (i >= 0) msPick(i); }); msEl('next').addEventListener('click', () => { const i = msSkip(1); if (i >= 0) msPick(i); });
+    msEl('done').addEventListener('click', () => { if (msIsDone(M.sel)) delete M.done[M.sel]; else M.done[M.sel] = M.n + patOf(M.sel); msDraw(); msOne(); msCount(); msSave(); });
+    msEl('go').addEventListener('click', () => MG ? msPlay(MG.lv) : msEl('one').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    msEl('save').addEventListener('click', () => {
+        const n = M.n, gap = 0.16 * Math.sqrt(n), uw = M.w * (n + gap) - gap, uh = M.h * (n + gap) - gap, big = 1600, c = canvasOf(Math.round(big * uw / Math.max(uw, uh)), Math.round(big * uh / Math.max(uw, uh))); msPaint(c, big, true);
+        c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `rubiks-mosaic-${M.w}x${M.h}-${n}x${n}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
+    });
+    new ResizeObserver(() => { if (M.g) msDraw(); }).observe(msEl('box'));
+    // #endregion
+
     // #region keys —— 有「上一步／下一步」的分頁都可以用左右方向鍵
     document.addEventListener('keydown', e => {
         if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
@@ -2455,14 +2903,15 @@
         if (name === 'solve' && !SVP) svRandom();
         if (name === 'timer' && !TM.scr) tmScramble();
         if (name !== 'timer') tmCancel();
-        [L, CX, PR, SP, RC, SV, ...Object.values(LIB).map(l => l.P)].forEach(p => p.view.resize());
+        if (name === 'mosaic') msOpen();
+        [L, CX, PR, SP, RC, SV, MP, ...Object.values(LIB).map(l => l.P)].forEach(p => p.view.resize());
         try { history.replaceState(null, '', '#' + name); } catch (e) { /* 不影響 */ }
     }
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showPane(t.dataset.pane)));
     const h0 = location.hash.slice(1);
     if (/^case-\d+$/.test(h0)) { showPane('f2l'); LIB.f2l.open(Math.min(40, Math.max(0, +h0.slice(5) - 1))); }
     else if (h0 === 'cases') showPane('f2l');
-    else if (['learn', 'cross', 'f2l', 'oll', 'pll', 'solve', 'practice', 'space', 'timer'].includes(h0)) showPane(h0);
+    else if (['learn', 'cross', 'f2l', 'oll', 'pll', 'solve', 'practice', 'space', 'timer', 'mosaic'].includes(h0)) showPane(h0);
     // #endregion
     </script>
 </body>

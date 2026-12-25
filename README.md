@@ -27,7 +27,7 @@
 | 電費紀錄 | 工具 / Canvas 圖表 | [electricity-tracker/](electricity-tracker/) | [electricity-detail.html](games/electricity-detail.html) |
 | 賓果連線 Bingo | 多人連線（WebRTC＋MQTT 備援，最多 8 人）/ 電腦對手 | [bingo.html](games/bingo.html) | [bingo-detail.html](games/bingo-detail.html) |
 | 河內塔 | 遞迴教學 | [hanoi.html](games/hanoi.html) | [hanoi-detail.html](games/hanoi-detail.html) |
-| 魔術方塊教室 | 十字・F2L・OLL・PLL / 照手上的方塊教到拼完 / 計時 / 3D 方塊（Canvas） | [cube.html](games/cube.html) | [cube-detail.html](games/cube-detail.html) |
+| 魔術方塊教室 | 十字・F2L・OLL・PLL / 照手上的方塊教到拼完 / 計時 / 用很多顆方塊拼圖案（2×2～7×7，可放照片）/ 3D 方塊（Canvas） | [cube.html](games/cube.html) | [cube-detail.html](games/cube-detail.html) |
 | 魔錶 Rubik's Clock | 互動教學 / 1～4 步解謎（查表確認最少步）/ 完整打亂計時 / 照手上那顆教 / SVG | [clock.html](games/clock.html) | [clock-detail.html](games/clock-detail.html) |
 | 一筆畫 Zip | 隨機出題＋唯一解檢查 / SVG | [zip.html](games/zip.html) | [zip-detail.html](games/zip-detail.html) |
 | 數字方格 1→25 | 反應力 / 計時排行榜（全球排行榜：Supabase） | [schulte.html](games/schulte.html) | [leaderboard-detail.html](games/leaderboard-detail.html) |
