@@ -138,6 +138,8 @@
       gap: 10px;
     }
 
+    .brand-title h1 { font-size: clamp(21px, 6vw, 26px); }   /* 沒設的話瀏覽器預設 h1 是 2 倍字，手機會擠成兩行 */
+
     .brand-title .gem {
       color: var(--gold);
       font-size: 22px;
@@ -227,8 +229,12 @@
       display: flex;
       gap: 6px;
       margin-bottom: 22px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;   /* 手機放不下就左右滑，不要把「設定」擠到第二行 */
+      scrollbar-width: none;
     }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: none; white-space: nowrap; }
 
     .tab-btn {
       font-family: 'Cinzel', serif;
