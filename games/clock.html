@@ -115,6 +115,7 @@
         /* ── 玩 ── */
         .levels { display: grid; grid-template-columns: repeat(4, 1fr) 1.5fr; gap: 0.35rem; }
         .levels .btn { padding-left: 0.1rem; padding-right: 0.1rem; }
+        .levels .day { grid-column: 1 / -1; white-space: nowrap; }
         .info { display: grid; grid-template-columns: 1fr 1fr 1.2fr; margin: 0.55rem 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
         .info b { font: 700 1.05rem 'Space Mono', monospace; }
         .msg { margin-top: 0.6rem; min-height: 3.2em; font-weight: 700; font-size: 0.95rem; }
@@ -185,7 +186,7 @@
         <!-- ───────── 玩 ───────── -->
         <section class="two" id="pane-play" hidden>
             <div class="card">
-                <div class="levels" id="pl-levels"><button class="btn" data-lv="1">1 步</button><button class="btn" data-lv="2">2 步</button><button class="btn" data-lv="3">3 步</button><button class="btn" data-lv="4">4 步</button><button class="btn" data-lv="0">完整打亂</button></div>
+                <div class="levels" id="pl-levels"><button class="btn day" id="pl-day" data-lv="day">📅 每日一題</button><button class="btn" data-lv="1">1 步</button><button class="btn" data-lv="2">2 步</button><button class="btn" data-lv="3">3 步</button><button class="btn" data-lv="4">4 步</button><button class="btn" data-lv="0">完整打亂</button></div>
                 <div class="info"><span>你用了 <b id="pl-n">0</b> 步</span><span id="pl-minw">最少 <b id="pl-min">1</b> 步</span><span>時間 <b id="pl-t">0.0</b> 秒</span></div>
                 <div id="c-play"></div>
                 <p class="msg" id="pl-msg" aria-live="polite"></p>
@@ -203,7 +204,7 @@
                 <p class="muted">針設好之後，轉同一組不管轉幾格都算 1 步；換了針、或改轉另一面，才算下一步。「最少」是電腦算出來的，不會有更短的解法。</p>
                 <h2>紀錄</h2>
                 <table class="rec"><thead><tr><th>關卡</th><th>解開</th><th>最少步／最佳</th></tr></thead><tbody id="pl-rec"></tbody></table>
-                <p class="muted" style="margin-top:0.8rem">電腦快捷鍵：<kbd>Q</kbd> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> 是四根針，<kbd>←</kbd> <kbd>→</kbd> 轉動，<kbd>空白鍵</kbd> 翻面，<kbd>Enter</kbd> 下一題。解謎每 5 題 1 瓶、完整打亂每次 2 瓶蘋果汁給果汁龍。</p>
+                <p class="muted" style="margin-top:0.8rem">電腦快捷鍵：<kbd>Q</kbd> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> 是四根針，<kbd>←</kbd> <kbd>→</kbd> 轉動，<kbd>空白鍵</kbd> 翻面，<kbd>Enter</kbd> 下一題。解謎每 5 題 1 瓶、每日一題 1 瓶、完整打亂每次 2 瓶蘋果汁給果汁龍。</p>
                 <div id="pl-scrw"><h2>這題的打亂記號</h2><p class="scr" id="pl-scr"></p><p class="muted">手上有真的魔錶，可以照這串打亂，跟著一起解。看不懂記號的話，教學最後一課有寫。</p></div>
             </div>
         </section>
@@ -301,12 +302,19 @@
         return null;
     }
     // 剛好要 n 步的題目（一定比對過，不會有更短的解）
-    function makePuzzle(n) {
+    function makePuzzle(n, rnd = Math.random) {
         for (;;) {
             const s = newClock();
-            for (let i = 0; i < n; i++) applyStep(s, MOVES[Math.floor(Math.random() * MOVES.length)], 1 + Math.floor(Math.random() * 11));
+            for (let i = 0; i < n; i++) applyStep(s, MOVES[Math.floor(rnd() * MOVES.length)], 1 + Math.floor(rnd() * 11));
             const best = minSolve(s, n); if (best && best.length === n) { s.p = [true, true, true, true]; return { s, best }; }
         }
+    }
+    // 每日一題：日期（20261225）當亂數種子，每個人同一天拿到同一題；週一二 2 步、週三到週五 3 步、週末 4 步
+    const DAY_STEPS = [4, 2, 2, 3, 3, 3, 4];
+    function makeDaily(ymd, weekday) {
+        let a = ymd >>> 0;
+        const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+        return { lv: DAY_STEPS[weekday], ...makePuzzle(DAY_STEPS[weekday], rnd) };
     }
     // 完整打亂：照比賽的記號，正面 9 個動作、翻面（y2）、背面 5 個動作
     const WCA = [['UR', 2], ['DR', 8], ['DL', 4], ['UL', 1], ['U', 3], ['R', 10], ['D', 12], ['L', 5], ['ALL', 15]];
@@ -324,6 +332,7 @@
     try { store = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { store = {}; }
     if (typeof store !== 'object' || Array.isArray(store)) store = {};
     for (const k of ['done', 'pz', 'full']) if (!store[k] || typeof store[k] !== 'object') store[k] = {};
+    if (!Array.isArray(store.days)) store.days = [];
     const save = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* 存不了照樣能玩 */ } };
 
     const DIAL = ['左上', '上面', '右上', '左邊', '中間', '右邊', '左下', '下面', '右下'], PIN = ['左上', '右上', '左下', '右下'], SIDE = ['正面', '背面'];
@@ -603,19 +612,32 @@
     const lvName = lv => lv ? lv + ' 步' : '完整打亂';
     const plMsg = (t, cls = '') => { $('pl-msg').textContent = t; $('pl-msg').className = 'msg ' + cls; };
     const secs = t => (t / 1000).toFixed(1);
+    // 每日一題：store.days 記解開的日期，連續天數從今天（還沒解就從昨天）往前數
+    const ymdOf = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    function dayStreak() {
+        const has = new Set(store.days), d = new Date(); let n = 0; d.setHours(12, 0, 0, 0);
+        if (!has.has(ymdOf(d))) d.setDate(d.getDate() - 1);
+        while (has.has(ymdOf(d))) { n++; d.setDate(d.getDate() - 1); }
+        return n;
+    }
+    function dayBtn() {
+        const d = new Date(), done = store.days.includes(ymdOf(d)), n = dayStreak();
+        $('pl-day').textContent = `📅 ${d.getMonth() + 1}/${d.getDate()} 每日一題${done ? ' ✓' : `（${DAY_STEPS[d.getDay()]} 步）`}${n ? `・連續 ${n} 天` : ''}`;
+    }
     function plNew(lv, same) {
         clearInterval(tick);
         if (!same) {
-            if (lv) { const { s, best } = makePuzzle(lv); G = { lv, start: s, best }; }
+            if (lv === 'day') { const d = new Date(), { lv: n, s, best } = makeDaily(ymdOf(d), d.getDay()); G = { lv: n, start: s, best, day: ymdOf(d) }; }
+            else if (lv) { const { s, best } = makePuzzle(lv); G = { lv, start: s, best }; }
             else { const { s, text } = makeScramble(); G = { lv: 0, start: s, text }; if (isSolved(s)) return plNew(lv); }
         }
         Object.assign(G, { log: [], undo: [], t0: 0, t: 0, over: false, hint: same ? G.hint : 0, hintAt: '' });
-        store.lv = G.lv; save();
+        if (!G.day) store.lv = G.lv; save();
         if (window.jfkResultHide) jfkResultHide();
-        document.querySelectorAll('#pl-levels button').forEach(b => b.classList.toggle('on', +b.dataset.lv === G.lv));
+        document.querySelectorAll('#pl-levels button').forEach(b => b.classList.toggle('on', G.day ? b.dataset.lv === 'day' : +b.dataset.lv === G.lv)); dayBtn();
         $('pl-minw').style.visibility = G.lv ? '' : 'hidden'; if (G.lv) $('pl-min').textContent = G.lv;
         $('pl-scrw').hidden = !!G.lv; if (!G.lv) $('pl-scr').textContent = G.text;
-        CP.marks = null; CP.set(G.start, 0); plMsg(G.lv ? `最少 ${G.lv} 步就能讓 18 個全部回到 12 點。先翻面看看哪些亂了。` : '兩面都亂了。照教學的三關來解，一開始動就計時。'); plInfo();
+        CP.marks = null; CP.set(G.start, 0); plMsg(G.day ? `今天這題，每個人拿到的都一樣。最少 ${G.lv} 步，先翻面看看哪些亂了。` : G.lv ? `最少 ${G.lv} 步就能讓 18 個全部回到 12 點。先翻面看看哪些亂了。` : '兩面都亂了。照教學的三關來解，一開始動就計時。'); plInfo();
     }
     function plInfo() {
         $('pl-n').textContent = G.log.length; $('pl-t').textContent = secs(G.t0 && !G.over ? Date.now() - G.t0 : G.t);
@@ -642,8 +664,10 @@
             const r = store.pz[G.lv] = store.pz[G.lv] || { n: 0, best: 0 }, min = n === G.lv && !G.hint; r.n++; if (min) r.best++;
             store.solved = (store.solved || 0) + 1; save();
             if (store.solved % 5 === 0 && window.jfkReward) jfkReward('clock', 1, { key: 'clock-pz-' + store.solved });
+            const first = G.day && !store.days.includes(G.day);
+            if (first) { store.days = [...store.days, G.day].slice(-800); save(); dayBtn(); if (window.jfkReward) jfkReward('clock', 1, { key: 'clock-day-' + G.day }); }
             plMsg(n > G.lv ? `解開了，用了 ${n} 步。最少 ${G.lv} 步可以這樣：${G.best.map(say).join('；')}。` : G.hint ? `解開了！${n} 步，有看提示。` : `解開了，而且是最少的 ${n} 步！🎉`, 'good');
-            if (window.jfkPetCheer) jfkPetCheer(min ? '最少步數！你好厲害' : '解開了！');
+            if (window.jfkPetCheer) jfkPetCheer(first ? `今天的解開了！連續 ${dayStreak()} 天` : min ? '最少步數！你好厲害' : '解開了！');
         } else {
             const F = store.full, rec = !G.hint && (!F.best || G.t < F.best); F.n = (F.n || 0) + 1; if (!G.hint) { if (rec) F.best = G.t; F.steps = Math.min(F.steps || 99, n); } save();
             if (window.jfkReward) jfkReward('clock', 2, { key: 'clock-full-' + F.n, gift: G.hint ? undefined : 'clock' });
@@ -671,7 +695,8 @@
             [lvName(lv), `${r.n || 0} 次`, lv ? `${r.best || 0} 次最少步` : r.best ? `${secs(r.best)} 秒／${r.steps} 步` : '還沒有'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); tb.appendChild(tr);
         });
     }
-    document.querySelectorAll('#pl-levels button').forEach(b => b.addEventListener('click', () => plNew(+b.dataset.lv)));
+    document.querySelectorAll('#pl-levels button').forEach(b => b.addEventListener('click', () => plNew(b.dataset.lv === 'day' ? 'day' : +b.dataset.lv)));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) dayBtn(); });      // 開著放到隔天，日期要跟著換
     $('pl-next').addEventListener('click', () => plNew(G.lv)); $('pl-again').addEventListener('click', () => plNew(G.lv, true)); $('pl-hint').addEventListener('click', plHint);
     $('pl-undo').addEventListener('click', () => { const u = G.undo.pop(); if (!u || CP.busy()) return; G.log = u.log; CP.marks = null; CP.set(u.s, u.side); plInfo(); });
 

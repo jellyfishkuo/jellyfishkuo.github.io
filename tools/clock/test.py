@@ -80,6 +80,21 @@ async def one(b, w, h, theme):
         if '最少的' not in await pg.text_content('#pl-msg'): bad(f'{lv} 步題沒有說最少步')
         if await pos(P) != p0: bad(f'{lv} 步題版面移動 {p0} {await pos(P)}')
         if lv == 2 and w != 320: await pg.screenshot(path=f'/tmp/clk/play_{name}.png')
+    # 每日一題：固定題目、解開打勾、連續天數、重新整理還在，下一題回到一般題目
+    y = await pg.evaluate("(() => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - 1); const a = ymdOf(d); d.setDate(d.getDate() - 1); store.days = [ymdOf(d), a]; save(); dayBtn(); return dayStreak(); })()")
+    if y != 2: bad(f'連續天數不對 {y}')
+    await pg.click('#pl-day'); p0 = await pos(P); s1 = await pg.evaluate('JSON.stringify(G.start)'); await pg.click('#pl-again')
+    for _ in range(4):
+        if await pg.evaluate('G.over'): break
+        await pg.evaluate('CP.perform(G.best[G.log.length])')
+    k = await pg.evaluate("[G.over, store.days.length, dayStreak(), document.getElementById('pl-day').textContent, document.getElementById('pl-day').scrollWidth <= document.getElementById('pl-day').clientWidth]")
+    if k[:3] != [True, 3, 3] or '✓' not in k[3] or '連續 3 天' not in k[3] or not k[4]: bad(f'每日一題不對 {k}')
+    if await pos(P) != p0: bad(f'每日一題版面移動 {p0} {await pos(P)}')
+    if w == 375: await pg.screenshot(path=f'/tmp/clk/day_{name}.png')
+    await pg.click('#pl-day')
+    if await pg.evaluate('JSON.stringify(G.start)') != s1: bad('每日一題換了題目')
+    await pg.click('[data-lv="4"]')
+    if await pg.evaluate('!!G.day'): bad('一般題目被當成每日一題')
     # 繞遠路也算解開，會列出最少步
     await pg.click('#pl-next'); p0 = await pos(P)
     await pg.evaluate("(async () => { const x = { side: 0, up: 9 }; await CP.perform(x, 1); for (const m of G.best) await CP.perform(m); await CP.perform(x, -1); })()")
@@ -91,7 +106,7 @@ async def one(b, w, h, theme):
     if not same: bad('打亂記號跟題目不一樣')
     await pg.evaluate("(async () => { for (const st of planClock(CP.s).filter(x => x.k)) await CP.perform(st); })()"); await pg.wait_for_timeout(750)
     got = await pg.evaluate("[G.over, store.full.n, store.full.best > 0, !!document.querySelector('.jfk-result.show'), JSON.parse(localStorage.getItem('jfk-gifts-v1')).juice.clock, !!JSON.parse(localStorage.getItem('jfk-gifts-v1')).gifts.clock]")
-    if got != [True, 1, True, True, 3, True]: bad(f'完整打亂解完不對 {got}')      # 解謎滿 5 題 1 瓶＋完整打亂 2 瓶
+    if got != [True, 1, True, True, 4, True]: bad(f'完整打亂解完不對 {got}')      # 解謎滿 5 題 1 瓶＋每日一題 1 瓶＋完整打亂 2 瓶
     if w != 320: await pg.screenshot(path=f'/tmp/clk/done_{name}.png')
     if await pg.evaluate(ov): bad('玩的頁面太寬')
 

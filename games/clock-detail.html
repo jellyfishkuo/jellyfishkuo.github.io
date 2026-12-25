@@ -114,7 +114,8 @@ function nextStep(s) {
 <li>4 步：先試 51,651 種前兩步，剩下的再查一次「兩步表」。</li>
 </ul>
 <p>從 1 步開始往上查，第一個查到的就是最少步。這招叫<strong>中間相遇</strong>：不用真的試 330⁴ ≈ 119 億種。</p>
-<p>14 個 0～11 的數字怎麼當表格的 key？把它們當成 12 進位，12<sup>14</sup> 比 JavaScript 能精確表示的整數上限 2<sup>53</sup> 小，所以一個普通數字就放得下，比接成字串快很多。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">出「剛好 n 步」的題目</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 出一題「剛好 n 步」的：先隨機做 n 步，再確認沒有更短的解（這裡只檢查 1 步，正式版用查表檢查到 4 步）</span>
+<p>14 個 0～11 的數字怎麼當表格的 key？把它們當成 12 進位，12<sup>14</sup> 比 JavaScript 能精確表示的整數上限 2<sup>53</sup> 小，所以一個普通數字就放得下，比接成字串快很多。</p>
+<p><strong>每日一題怎麼讓大家都一樣？</strong>沒有伺服器，也沒有事先存好的題庫。日期（例如 20261225）當成亂數的<strong>種子</strong>，同一個種子產生的亂數順序永遠一樣，所以每個人的手機各自算出來的題目也一樣。<code>Math.random()</code> 不能指定種子，所以另外寫了幾行小的亂數產生器。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">出「剛好 n 步」的題目</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 出一題「剛好 n 步」的：先隨機做 n 步，再確認沒有更短的解（這裡只檢查 1 步，正式版用查表檢查到 4 步）</span>
 const MOVES = [];
 for (const side of [0, 1]) for (let bits = 1; bits &lt; 16; bits++) MOVES.push({ side, up: [0, 1, 2, 3].filter(i =&gt; bits &gt;&gt; i &amp; 1) });
 const doMove = (s, m, k) =&gt; { setPins(s, m.side, m.up); turnUp(s, m.side, k); return s; };

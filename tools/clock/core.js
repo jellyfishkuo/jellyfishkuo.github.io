@@ -70,12 +70,19 @@ function minSolve(s, lim = 4) {
     return null;
 }
 // 剛好要 n 步的題目（一定比對過，不會有更短的解）
-function makePuzzle(n) {
+function makePuzzle(n, rnd = Math.random) {
     for (;;) {
         const s = newClock();
-        for (let i = 0; i < n; i++) applyStep(s, MOVES[Math.floor(Math.random() * MOVES.length)], 1 + Math.floor(Math.random() * 11));
+        for (let i = 0; i < n; i++) applyStep(s, MOVES[Math.floor(rnd() * MOVES.length)], 1 + Math.floor(rnd() * 11));
         const best = minSolve(s, n); if (best && best.length === n) { s.p = [true, true, true, true]; return { s, best }; }
     }
+}
+// 每日一題：日期（20261225）當亂數種子，每個人同一天拿到同一題；週一二 2 步、週三到週五 3 步、週末 4 步
+const DAY_STEPS = [4, 2, 2, 3, 3, 3, 4];
+function makeDaily(ymd, weekday) {
+    let a = ymd >>> 0;
+    const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    return { lv: DAY_STEPS[weekday], ...makePuzzle(DAY_STEPS[weekday], rnd) };
 }
 // 完整打亂：照比賽的記號，正面 9 個動作、翻面（y2）、背面 5 個動作
 const WCA = [['UR', 2], ['DR', 8], ['DL', 4], ['UL', 1], ['U', 3], ['R', 10], ['D', 12], ['L', 5], ['ALL', 15]];

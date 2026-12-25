@@ -42,6 +42,13 @@ for (let n = 1; n <= 4; n++) for (let i = 0; i < (n < 4 ? 60 : 25); i++) {
     if (n === 2) ok(!MOVES.some(m => { for (let k = 1; k < 12; k++) if (isSolved(applyStep(cloneClock(s), m, k))) return true; }), '2 步題其實 1 步就好');
     if (n === 3 && i < 6) ok(!MOVES.some(m => { for (let k = 1; k < 12; k++) { const a = applyStep(cloneClock(s), m, k); if (MOVES.some(q => { for (let j = 1; j < 12; j++) if (isSolved(applyStep(cloneClock(a), q, j))) return true; })) return true; } }), '3 步題其實 2 步就好');
 }
+// 每日一題：同一天每次都一樣、步數照星期幾、一年裡不會一直重複
+const seen = new Set();
+for (let i = 0; i < 60; i++) {
+    const d = new Date(2026, 11, 25 + i * 6), ymd = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), x = makeDaily(ymd, d.getDay()), y = makeDaily(ymd, d.getDay());
+    ok(JSON.stringify(x) === JSON.stringify(y), '同一天的題目不一樣 ' + ymd); ok(x.lv === DAY_STEPS[d.getDay()] && x.best.length === x.lv, '每日一題步數不對 ' + ymd); seen.add(JSON.stringify(x.s));
+}
+ok(seen.size > 57, '每日一題重複太多 ' + seen.size);
 console.log('新手解法平均', (sum / 20000).toFixed(2), '步，最多', mx, '步；行列式', String(d), String(dm), '；T1', T1.size, 'T2', T2.size, '建表', tb, 'ms；狀態數', String(12n ** 14n));
 `);
 console.log(bad.length ? 'FAIL ' + [...new Set(bad)].join('；') : 'OK');
