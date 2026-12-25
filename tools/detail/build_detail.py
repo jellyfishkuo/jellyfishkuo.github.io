@@ -27,6 +27,7 @@ GAMES = [
     ('bingo', 'bingo', '賓果連線'),
     ('hanoi', 'hanoi', '河內塔'),
     ('cube', 'cube', '魔術方塊教室'),
+    ('clock', 'clock', '魔錶'),
     ('store-manager', 'store-manager', '超商店長'),
     ('lab-life', 'lab-life', '碩一生模擬器'),
     ('pet', 'pet', '養一隻果汁龍'),

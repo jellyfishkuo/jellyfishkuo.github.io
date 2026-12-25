@@ -210,10 +210,12 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-12121c: #f2f7ee;
     --lt-12121f: #f1f6ed;
     --lt-121228-96: rgba(255, 255, 255, 1);
+    --lt-121840: #e3e6f7;
     --lt-122046: #e3e8f8;
     --lt-123424: #ebf2e5;
     --lt-13a538: #158431;
     --lt-14142a: #edf4e8;
+    --lt-141b47: #e3e6f7;
     --lt-150f22: #f1f6ed;
     --lt-15151b: #f1f6ed;
     --lt-151527: #eef4e9;
@@ -231,6 +233,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-1a1a2e: #eaf2e4;
     --lt-1b1b28: #ecf3e6;
     --lt-1b1b30: #e9f2e3;
+    --lt-1b2356: #e4e6f6;
     --lt-1c1730: #eaf2e5;
     --lt-1c1836: #e8f1e2;
     --lt-1c1c30: #e9f1e3;
@@ -278,10 +281,13 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-262638: #e4eedc;
     --lt-262640: #e1edd9;
     --lt-27c93f: #158426;
+    --lt-28337a: #13248f;
     --lt-2a1c14: #edf4e8;
     --lt-2a2a40: #e0ecd8;
     --lt-2a2a48: #cbd2c6;
+    --lt-2a3052: #c5cdbf;
     --lt-2b2318: #ecf3e6;
+    --lt-2b3680: #152596;
     --lt-2c2c3c: #e1ecd8;
     --lt-2c2c44: #deebd5;
     --lt-2c2c48: #cad1c5;
@@ -319,6 +325,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-4ade80: #15843e;
     --lt-4b5563: #a5b19c;
     --lt-4c1d95: #4c1b97;
+    --lt-4c5ab4: #1c33ca;
     --lt-4d8dff: #1c5aca;
     --lt-4d8dff-22: rgba(0, 92, 255, 0.297);
     --lt-4fc6b8: #0e9081;
@@ -329,6 +336,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-5bbfe8: #0e6a90;
     --lt-5c5c7c: #8a9a7f;
     --lt-5cc98f: #158449;
+    --lt-5d4a12: #f8f2e2;
     --lt-5f5a53: #a2af99;
     --lt-5fe0ac: #158457;
     --lt-60a5fa: #1c6aca;
@@ -392,7 +400,10 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-8b7cf6: #3c26d9;
     --lt-8b7cf6-10: rgba(44, 16, 239, 0.135);
     --lt-8b949e: #6c8659;
+    --lt-8b95c9: #1c38ca;
+    --lt-8f7420: #a07b08;
     --lt-8f86f0: #3526d9;
+    --lt-8f99cf: #1c37ca;
     --lt-92400e: #983f08;
     --lt-94a3b8: #5b714b;
     --lt-94a3b8-35: rgba(102, 123, 153, 0.472);
@@ -400,6 +411,8 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-9a9ab4: #5a704a;
     --lt-9a9ab5: #5a6f4a;
     --lt-9aa0ac: #5e754e;
+    --lt-9aa3c7: #1c3eca;
+    --lt-9aa3cf: #1c39ca;
     --lt-9ca3af: #5b724c;
     --lt-a3266b: #b0196c;
     --lt-a3e635: #5a8415;
@@ -410,9 +423,11 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-a78bfa-35: rgba(70, 11, 244, 0.472);
     --lt-a78bfa-42: rgba(70, 11, 244, 0.567);
     --lt-a78bfa-75: rgba(70, 11, 244, 1);
+    --lt-a86a00: #a06808;
     --lt-a89bc9: #5926d9;
     --lt-a8a29e: #5e754e;
     --lt-a97f2f: #b37909;
+    --lt-a9b2dd: #3f4e34;
     --lt-b07cf0: #7626d9;
     --lt-b4b4c8: #445438;
     --lt-b91c1c: #b91c1c;
@@ -455,6 +470,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-e3e6ec: #1e2518;
     --lt-e5e2d8: #242d1e;
     --lt-e6e6f0: #1d2b12;
+    --lt-e6e9fb: #1c34ca;
     --lt-e7e4dc: #212a1c;
     --lt-e879f9: #a61bbb;
     --lt-e8b34c: #b37a09;
@@ -507,6 +523,7 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-f5a25d: #b35709;
     --lt-f5d08a: #b37909;
     --lt-f6f5f0: #1e2518;
+    --lt-f6f7ff: #1c2fca;
     --lt-f78c6c: #c2410c;
     --lt-f7f8fb: #1e2518;
     --lt-f87171: #ba1c1c;
@@ -552,14 +569,18 @@ html[data-theme="light"] a.jfk-back.jfk-back:focus-visible { outline-color: #1d2
     --lt-fef2f2: #ba1c1c;
     --lt-fef3c7: #a08208;
     --lt-ff2bd6: #bb1b9c;
+    --lt-ff4d3d: #ba291c;
     --lt-ff5c5c: #ba1c1c;
     --lt-ff5f56: #ba241c;
     --lt-ff7a00: #b35b09;
     --lt-ff7b72: #ba261c;
+    --lt-ff9f1c: #b36b09;
     --lt-ffb02e: #b37309;
     --lt-ffbd2e: #a07008;
     --lt-ffcb6b: #9a5b00;
+    --lt-ffcf33: #a07c08;
     --lt-ffd500: #a08708;
+    --lt-fff3c0: #a08308;
     --lt-ffffff: #1d2b12;
     --lt-ffffff-0: rgba(29, 43, 18, 0.0);
     --lt-ffffff-10: rgba(29, 43, 18, 0.14);

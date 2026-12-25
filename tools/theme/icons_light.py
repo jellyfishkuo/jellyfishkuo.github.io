@@ -52,6 +52,7 @@ PROJECTS = {
     'electricity': [('stroke="#12121c"', f'stroke="{INK}"'),
                     ('fill="#06b6d4"', f'fill="#22d3ee" stroke="{INK}" stroke-width="2"'),
                     ('fill="#facc15"', 'fill="#ffb02e"')],
+    'clock': [('fill="#8b93b8"', f'fill="#c9d6bb" stroke="{INK}" stroke-width="2"'), ('rx="13" fill="#2f3d94"', f'rx="13" fill="#2f3d94" stroke="{INK}" stroke-width="2"')],
     'cube': [('fill="#0b0b10"', f'fill="{INK}"'), ('fill="#5b5b66"', 'fill="#c9d6bb"')],
     'hanoi': [('fill="#4a4a6a"', 'fill="#8a9580"'),
               ('rx="3.5" fill="', f'rx="3.5" stroke="{INK}" stroke-width="1.8" fill="')],

@@ -28,11 +28,12 @@
 | 賓果連線 Bingo | 多人連線（WebRTC＋MQTT 備援，最多 8 人）/ 電腦對手 | [bingo.html](games/bingo.html) | [bingo-detail.html](games/bingo-detail.html) |
 | 河內塔 | 遞迴教學 | [hanoi.html](games/hanoi.html) | [hanoi-detail.html](games/hanoi-detail.html) |
 | 魔術方塊教室 | 十字・F2L・OLL・PLL / 照手上的方塊教到拼完 / 計時 / 3D 方塊（Canvas） | [cube.html](games/cube.html) | [cube-detail.html](games/cube-detail.html) |
+| 魔錶 Rubik's Clock | 互動教學 / 1～4 步解謎（查表確認最少步）/ 完整打亂計時 / 照手上那顆教 / SVG | [clock.html](games/clock.html) | [clock-detail.html](games/clock-detail.html) |
 | 一筆畫 Zip | 隨機出題＋唯一解檢查 / SVG | [zip.html](games/zip.html) | [zip-detail.html](games/zip-detail.html) |
 | 數字方格 1→25 | 反應力 / 計時排行榜（全球排行榜：Supabase） | [schulte.html](games/schulte.html) | [leaderboard-detail.html](games/leaderboard-detail.html) |
 | 超商店長 | 關聯規則（支持度、信賴度、提升度）/ 模擬 | [store-manager.html](games/store-manager.html) | [store-manager-detail.html](games/store-manager-detail.html) |
 | 碩一生模擬器 | 文字冒險 / 數值平衡 | [lab-life.html](games/lab-life.html) | [lab-life-detail.html](games/lab-life-detail.html) |
-| 養一隻果汁龍 | 養成 / 串起其他遊戲的獎勵（果汁＋16 個小禮物） | [pet.html](games/pet.html) | [pet-detail.html](games/pet-detail.html) |
+| 養一隻果汁龍 | 養成 / 串起其他遊戲的獎勵（果汁＋17 個小禮物） | [pet.html](games/pet.html) | [pet-detail.html](games/pet-detail.html) |
 | 果汁龍跑酷 | Canvas 跑酷 / 按住跳高（全球排行榜） | [runner.html](games/runner.html) | [leaderboard-detail.html](games/leaderboard-detail.html) |
 | 晚餐吃什麼？ | 轉盤 / Canvas | [dinner-wheel.html](games/dinner-wheel.html) | [dinner-wheel-detail.html](games/dinner-wheel-detail.html) |
 
@@ -94,6 +95,7 @@
     ├── electricity-detail.html
     ├── hanoi.html
     ├── cube.html
+    ├── clock.html
     ├── zip.html
     ├── schulte.html
     ├── bingo.html

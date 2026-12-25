@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做魔錶（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  #view { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  svg { width: 100%; }
+  button { font-size: 15px; padding: 6px 12px; margin: 2px; }
+  #msg { min-height: 3.2em; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>魔錶小練習</h1>
+<p>左邊是正面、右邊是背面（翻過去看到的樣子）。點黃色的針切換凸起或按下，再按按鈕轉左上角的輪子。</p>
+<div id="view"></div>
+<button id="ccw">逆轉</button> <button id="cw">順轉</button> <button id="step">幫我做下一步</button> <button id="new">換一題</button>
+<p id="msg"></p>
+
+<script>
+// #region model
+// 每一面 9 個小鐘，編號 0 1 2／3 4 5／6 7 8，數字 0～11（0 就是 12 點）。針 0～3＝左上、右上、左下、右下。
+const QUAD = [[0, 1, 3, 4], [1, 2, 4, 5], [3, 4, 6, 7], [4, 5, 7, 8]];   // 每根針旁邊的 4 個小鐘
+const CORNER = [0, 2, 6, 8];                                             // 每個輪子那一角的小鐘
+const MIRP = [1, 0, 3, 2], MIRC = [2, 1, 0, 5, 4, 3, 8, 7, 6];           // 翻面之後左右對調
+const m12 = v => ((v % 12) + 12) % 12;
+const newClock = () => ({ f: Array(9).fill(0), b: Array(9).fill(0), p: [true, true, true, true] });
+
+// 從某一面看，四根針有沒有凸起（這面凸起，另一面就凹下去）
+const pinsOf = (s, side) => side ? MIRP.map(i => !s.p[i]) : s.p.slice();
+
+// 轉「凸起的那一組」：凸起的針旁邊的小鐘一起走 k 格；角落跟背面同一根軸，所以背面反方向走
+function turnUp(s, side, k) {
+  const up = pinsOf(s, side), here = side ? s.b : s.f, there = side ? s.f : s.b, move = new Set();
+  up.forEach((on, i) => { if (on) QUAD[i].forEach(d => move.add(d)); });
+  move.forEach(d => { here[d] = m12(here[d] + k); });
+  up.forEach((on, i) => { if (on) { const c = MIRC[CORNER[i]]; there[c] = m12(there[c] - k); } });
+}
+// 轉第 i 個輪子：針凸著就是轉這一面，針按下去其實是在轉另一面
+function turnWheel(s, side, i, k) { if (pinsOf(s, side)[i]) turnUp(s, side, k); else turnUp(s, 1 - side, -k); }
+const isSolved = s => [...s.f, ...s.b].every(v => v === 0);
+// #endregion
+
+// #region plan
+// 14 步的新手解法。to 是中間要去追的小鐘（12＝轉到 12 點），up 是要凸起的針。
+// 想讓誰不動，就按下它旁邊的針：例如追「下面」（7 號）時，下面兩根針按下去，上面兩根凸起。
+const CROSS = [[7, [0, 1]], [5, [0, 2]], [1, [2, 3]], [3, [1, 3]]];       // 下、右、上、左
+const CORNERS = [[0, [1, 2, 3]], [2, [0, 2, 3]], [8, [0, 1, 2]], [6, [0, 1, 3]]];
+const METHOD = [
+  ...CROSS.map(([to, up]) => ({ side: 0, to, up })),                      // 正面十字
+  ...CROSS.map(([to, up]) => ({ side: 1, to, up })), { side: 1, to: 12, up: [0, 1, 2, 3] },   // 背面十字，轉到 12
+  ...CORNERS.map(([to, up]) => ({ side: 0, to, up })), { side: 0, to: 12, up: [0, 1, 2, 3] }  // 四個角，全部轉到 12
+];
+function setPins(s, side, up) {
+  const on = [0, 1, 2, 3].map(i => up.includes(i));
+  s.p = side ? MIRP.map(i => !on[i]) : on;
+}
+// 下一個還沒對齊的步驟；k 是中間要走幾格才追得到
+function nextStep(s) {
+  const t = { f: s.f.slice(), b: s.b.slice(), p: s.p.slice() };
+  for (const m of METHOD) {
+    const a = m.side ? t.b : t.f, k = m12((m.to === 12 ? 0 : a[m.to]) - a[4]);
+    if (k) return { ...m, k };
+  }
+  return null;
+}
+// #endregion
+
+// #region puzzle
+// 出一題「剛好 n 步」的：先隨機做 n 步，再確認沒有更短的解（這裡只檢查 1 步，正式版用查表檢查到 4 步）
+const MOVES = [];
+for (const side of [0, 1]) for (let bits = 1; bits < 16; bits++) MOVES.push({ side, up: [0, 1, 2, 3].filter(i => bits >> i & 1) });
+const doMove = (s, m, k) => { setPins(s, m.side, m.up); turnUp(s, m.side, k); return s; };
+const copy = s => ({ f: s.f.slice(), b: s.b.slice(), p: s.p.slice() });
+const oneMove = s => MOVES.some(m => { for (let k = 1; k < 12; k++) if (isSolved(doMove(copy(s), m, k))) return true; return false; });
+function makePuzzle(n) {
+  for (;;) {
+    const s = newClock();
+    for (let i = 0; i < n; i++) doMove(s, MOVES[Math.floor(Math.random() * 30)], 1 + Math.floor(Math.random() * 11));
+    if (!isSolved(s) && (n === 1 || !oneMove(s))) { s.p = [true, true, true, true]; return s; }
+  }
+}
+// #endregion
+
+// 畫面
+let S = makePuzzle(2);
+const say = t => { document.getElementById('msg').textContent = t; };
+function draw() {
+  document.getElementById('view').innerHTML = [0, 1].map(side => {
+    const v = side ? S.b : S.f, up = pinsOf(S, side), at = i => `${50 + i % 3 * 100} ${50 + Math.floor(i / 3) * 100}`;
+    return `<svg viewBox="0 0 300 300"><rect width="300" height="300" rx="50" fill="${side ? '#cfd6f5' : '#28337a'}"/>` +
+      v.map((h, i) => `<g transform="translate(${at(i)})"><circle r="40" fill="#fff" stroke="${h ? '#f59e0b' : '#22c55e'}" stroke-width="5"/><path d="M0 0V-30" stroke="#1b2356" stroke-width="6" stroke-linecap="round" transform="rotate(${h * 30})"/></g>`).join('') +
+      up.map((on, i) => `<circle data-side="${side}" data-pin="${i}" cx="${100 + i % 2 * 100}" cy="${100 + (i >> 1) * 100}" r="15" fill="${on ? '#ffcf33' : '#5d4a12'}" style="cursor:pointer"/>`).join('') + '</svg>';
+  }).join('');
+  if (isSolved(S)) say('18 個全部 12 點，解開了！');
+}
+document.getElementById('view').addEventListener('click', e => {
+  const c = e.target.closest('[data-pin]'); if (!c) return;
+  const side = +c.dataset.side, i = +c.dataset.pin, front = side ? MIRP[i] : i;
+  S.p[front] = !S.p[front]; draw();
+});
+document.getElementById('cw').onclick = () => { say(''); turnWheel(S, 0, 0, 1); draw(); };
+document.getElementById('ccw').onclick = () => { say(''); turnWheel(S, 0, 0, -1); draw(); };
+document.getElementById('step').onclick = () => {
+  const st = nextStep(S); if (!st) return;
+  setPins(S, st.side, st.up); turnUp(S, st.side, st.k);
+  say(`${st.side ? '背面' : '正面'}：${st.up.map(i => ['左上', '右上', '左下', '右下'][i]).join('、')}的針凸起，順時針轉 ${st.k} 格`); draw();
+};
+document.getElementById('new').onclick = () => { S = makePuzzle(2); say('這題最少 2 步'); draw(); };
+say('這題最少 2 步'); draw();
+</script>
+</body>
+</html>

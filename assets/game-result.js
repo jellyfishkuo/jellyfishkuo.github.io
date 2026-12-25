@@ -34,7 +34,7 @@
         '[data-theme="light"] .jfk-result .r-x{color:#4f5d44}' +
         '@media (prefers-reduced-motion:reduce){.jfk-result{transition:none}}';
 
-    var box = null, lastFocus = null;
+    var box = null, lastFocus = null, showT = 0;
     function build() {
         var st = document.createElement('style');
         st.textContent = css;
@@ -48,6 +48,7 @@
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
     }
     function hide() {
+        clearTimeout(showT);      // 還沒滑出來就換畫面，不要再跳出來
         if (!box || !box.classList.contains('show')) return;
         box.classList.remove('show');
         box.setAttribute('aria-hidden', 'true');
@@ -106,7 +107,8 @@
         box.appendChild(btns);
         box.setAttribute('aria-hidden', 'false');
         // 先讓彩帶、最後一步的畫面跑一下再滑上來
-        setTimeout(function () {
+        clearTimeout(showT);
+        showT = setTimeout(function () {
             box.classList.add('show');
             try { again.focus({ preventScroll: true }); } catch (e) { /* 不重要 */ }
         }, o.delay == null ? 600 : o.delay);

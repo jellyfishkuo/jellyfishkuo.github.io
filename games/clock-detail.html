@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/clock.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/clock-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/clock-180.png">
+    <title>技術剖析 | 魔錶 Rubik's Clock</title>
+    <meta name="description" content="魔錶（Rubik&#x27;s Clock）的技術剖析：18 個小鐘和四根針怎麼存、為什麼轉的順序不影響結果、14 步的新手解法怎麼驗證、怎麼出「剛好最少 N 步」的題目、教學怎麼知道你做到哪，以及兩面翻轉和拖輪子的做法。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 魔錶 Rubik&#x27;s Clock">
+    <meta property="og:description" content="魔錶（Rubik&#x27;s Clock）的技術剖析：18 個小鐘和四根針怎麼存、為什麼轉的順序不影響結果、14 步的新手解法怎麼驗證、怎麼出「剛好最少 N 步」的題目、教學怎麼知道你做到哪，以及兩面翻轉和拖輪子的做法。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/clock-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-clock-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>魔錶 Rubik's Clock</h1>
+        <div class="subtitle">只有加法和餘數：一句口訣，14 步解完任何一顆</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">狀態：<b>12¹⁴</b> 種</span><span class="meta-chip">新手解法：最多 <b>14</b> 步</span><span class="meta-chip">出題：<b>查表</b>確認最少步</span><span class="meta-chip">畫面：<b>SVG</b>＋CSS 3D 翻面</span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">🕛 模型與解法</button><button class="tab-btn" aria-controls="ui">🖐️ 畫面與操作</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#model">I. 魔錶在程式裡長什麼樣子</a></li><li><a href="#order">II. 為什麼順序不影響結果</a></li><li><a href="#plan">III. 新手解法：中間去追一個小鐘</a></li><li><a href="#puzzle">IV. 出題：保證「最少就是這麼多步」</a></li><li><a href="#count">V. 玩家的步數怎麼算</a></li><li><a href="#guide">VI. 教學怎麼知道你做到哪了</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>魔錶怎麼存？</strong>18 個 0～11 的數字，加上 4 根針有沒有凸起。</li>
+<li><strong>轉一下發生什麼事？</strong>凸起的針旁邊的小鐘，全部加上同樣的格數（超過 12 就繞回來）；角落會帶著背面反方向走。</li>
+<li><strong>怎麼解？</strong>想讓誰不動，就按下它旁邊的針，然後讓中間去追它。正面十字 4 步、背面十字 5 步、角落 5 步，最多 14 步。</li>
+<li><strong>怎麼知道一題最少幾步？</strong>把一步、兩步做得到的樣子全部存成表，3、4 步就是兩張表互相湊。</li>
+<li><strong>想自己做一個？</strong>下面附的程式碼拼起來，就是一個能轉、能出題、會自己解的小魔錶。</li>
+</ul></div></section><section class="section-block" id="model"><h2>I. 魔錶在程式裡長什麼樣子</h2>
+<p>一顆魔錶只要記 <strong>18 個數字</strong>和 <strong>4 根針</strong>：正面 9 個小鐘、背面 9 個小鐘（用翻過去看到的樣子記），每個是 0～11，0 就是 12 點；四根針記「從正面看有沒有凸起」。</p>
+<p>轉輪子時誰會動，規則只有三條：</p>
+<ul>
+<li>凸起的針，旁邊 4 個小鐘會動。好幾根針凸起時，它們旁邊的小鐘合成<strong>一整組</strong>，走一樣的格數。</li>
+<li>四個角的小鐘，正面和背面在<strong>同一根軸</strong>上。正面順時針走 2 格，從背面看就是逆時針走 2 格。</li>
+<li>針在正面凸起，在背面就是凹下去。所以轉一個「針按下去」的輪子，其實是在轉背面那一組。</li>
+</ul>
+<p>第三條很好用：程式只要寫一個「轉凸起的那一組」，按下去的情況就是換一面、方向相反再呼叫一次。</p>
+<div class="callout good"><span class="callout-title">怎麼確定規則沒寫錯</span><p>隨機轉 4,000 次，每次都檢查：角落兩面加起來永遠是 12 的倍數；同一個輪子，從正面轉和翻過去從背面轉，結果要完全一樣。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">18 個小鐘、4 根針，和轉一個輪子</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 每一面 9 個小鐘，編號 0 1 2／3 4 5／6 7 8，數字 0～11（0 就是 12 點）。針 0～3＝左上、右上、左下、右下。</span>
+const QUAD = [[0, 1, 3, 4], [1, 2, 4, 5], [3, 4, 6, 7], [4, 5, 7, 8]];   <span class="cm">// 每根針旁邊的 4 個小鐘</span>
+const CORNER = [0, 2, 6, 8];                                             <span class="cm">// 每個輪子那一角的小鐘</span>
+const MIRP = [1, 0, 3, 2], MIRC = [2, 1, 0, 5, 4, 3, 8, 7, 6];           <span class="cm">// 翻面之後左右對調</span>
+const m12 = v =&gt; ((v % 12) + 12) % 12;
+const newClock = () =&gt; ({ f: Array(9).fill(0), b: Array(9).fill(0), p: [true, true, true, true] });
+
+<span class="cm">// 從某一面看，四根針有沒有凸起（這面凸起，另一面就凹下去）</span>
+const pinsOf = (s, side) =&gt; side ? MIRP.map(i =&gt; !s.p[i]) : s.p.slice();
+
+<span class="cm">// 轉「凸起的那一組」：凸起的針旁邊的小鐘一起走 k 格；角落跟背面同一根軸，所以背面反方向走</span>
+function turnUp(s, side, k) {
+  const up = pinsOf(s, side), here = side ? s.b : s.f, there = side ? s.f : s.b, move = new Set();
+  up.forEach((on, i) =&gt; { if (on) QUAD[i].forEach(d =&gt; move.add(d)); });
+  move.forEach(d =&gt; { here[d] = m12(here[d] + k); });
+  up.forEach((on, i) =&gt; { if (on) { const c = MIRC[CORNER[i]]; there[c] = m12(there[c] - k); } });
+}
+<span class="cm">// 轉第 i 個輪子：針凸著就是轉這一面，針按下去其實是在轉另一面</span>
+function turnWheel(s, side, i, k) { if (pinsOf(s, side)[i]) turnUp(s, side, k); else turnUp(s, 1 - side, -k); }
+const isSolved = s =&gt; [...s.f, ...s.b].every(v =&gt; v === 0);</code></pre></div></div></section><section class="section-block" id="order"><h2>II. 為什麼順序不影響結果</h2>
+<p>魔術方塊先轉 R 再轉 U，跟先 U 再 R 不一樣。魔錶不會：每個動作都只是「某幾個小鐘各加 k」，加法的順序可以隨便換。所以轉錯了不用緊張，之後任何時候轉回來都行。</p>
+<p>角落的背面跟著正面走，所以 18 個小鐘裡真正獨立的是 9 + 5 = <strong>14 個</strong>，所有樣子就是 12<sup>14</sup> ≈ 1,284 兆種。</p>
+<p>比賽打亂用 14 個動作（正面 UR、DR、DL、UL、U、R、D、L、ALL，翻面後 U、R、D、L、ALL）。把這 14 個動作各會讓誰走一格排成 14×14 的表，算出來的行列式是 1，代表<strong>每一種樣子剛好對應一組格數</strong>。所以每個動作隨機挑 −5～6 格，就能公平地打亂到任何一種樣子。</p></section><section class="section-block" id="plan"><h2>III. 新手解法：中間去追一個小鐘</h2>
+<p>整個解法只有一句話：<strong>想讓誰不動，就按下它旁邊的針</strong>。每一步都挑一個目標，把它旁邊的針按下去，其他凸起來，然後轉到中間跟它一樣。</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>關卡</th><th>中間要追誰</th><th>凸起的針</th></tr></thead><tbody><tr><td>① 正面十字</td><td>下面 → 右邊 → 上面 → 左邊</td><td>目標對面的那兩根</td></tr><tr><td>② 背面十字</td><td>翻面做一樣的事，最後全部轉到 12 點</td><td>對面兩根；最後四根都凸起</td></tr><tr><td>③ 四個角落</td><td>左上 → 右上 → 右下 → 左下，最後全部轉到 12 點</td><td>目標那一根按下，其他三根凸起</td></tr></tbody></table></div>
+<p>為什麼前面對好的不會散？因為按下兩根針時，不會動的只有目標那一整排，十字的其他幾個都在會動的那一組裡，跟著中間走一樣的格數。追「右邊」的時候，剛剛對好的「下面」就跟著中間一起走。</p>
+<p>第三關只在正面轉，背面只有角落會被帶動，所以背面的十字完全不受影響。等正面 9 個都一樣，全部轉到 12 點，背面的角落因為是相反的數字，也剛好都是 12 點。</p>
+<div class="callout good"><span class="callout-title">實際跑過</span><p>隨機產生 20,000 種樣子，全部解得完，而且每一步之後都檢查前面做好的沒有散掉。平均 12.8 步、最多 14 步（有時候剛好本來就一樣，可以跳過）。</p></div><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">14 步的新手解法</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 14 步的新手解法。to 是中間要去追的小鐘（12＝轉到 12 點），up 是要凸起的針。</span>
+<span class="cm">// 想讓誰不動，就按下它旁邊的針：例如追「下面」（7 號）時，下面兩根針按下去，上面兩根凸起。</span>
+const CROSS = [[7, [0, 1]], [5, [0, 2]], [1, [2, 3]], [3, [1, 3]]];       <span class="cm">// 下、右、上、左</span>
+const CORNERS = [[0, [1, 2, 3]], [2, [0, 2, 3]], [8, [0, 1, 2]], [6, [0, 1, 3]]];
+const METHOD = [
+  ...CROSS.map(([to, up]) =&gt; ({ side: 0, to, up })),                      <span class="cm">// 正面十字</span>
+  ...CROSS.map(([to, up]) =&gt; ({ side: 1, to, up })), { side: 1, to: 12, up: [0, 1, 2, 3] },   <span class="cm">// 背面十字，轉到 12</span>
+  ...CORNERS.map(([to, up]) =&gt; ({ side: 0, to, up })), { side: 0, to: 12, up: [0, 1, 2, 3] }  <span class="cm">// 四個角，全部轉到 12</span>
+];
+function setPins(s, side, up) {
+  const on = [0, 1, 2, 3].map(i =&gt; up.includes(i));
+  s.p = side ? MIRP.map(i =&gt; !on[i]) : on;
+}
+<span class="cm">// 下一個還沒對齊的步驟；k 是中間要走幾格才追得到</span>
+function nextStep(s) {
+  const t = { f: s.f.slice(), b: s.b.slice(), p: s.p.slice() };
+  for (const m of METHOD) {
+    const a = m.side ? t.b : t.f, k = m12((m.to === 12 ? 0 : a[m.to]) - a[4]);
+    if (k) return { ...m, k };
+  }
+  return null;
+}</code></pre></div></div></section><section class="section-block" id="puzzle"><h2>IV. 出題：保證「最少就是這麼多步」</h2>
+<p>隨便做 3 個動作當成「3 步題」是不行的，因為可能碰巧 2 步就解得開。所以出題後要真的算一次最少步數。</p>
+<p>一步＝選一面、選哪幾根針凸起、轉幾格，一共 2 × 15 × 11 = <strong>330 種</strong>。因為順序沒差，兩步的組合也只有 <strong>51,651 種</strong>不同的結果，全部先存進表格（約 0.1 秒）。之後：</p>
+<ul>
+<li>1 步、2 步：直接查表。</li>
+<li>3 步：先試 330 種第一步，剩下的查「兩步表」。</li>
+<li>4 步：先試 51,651 種前兩步，剩下的再查一次「兩步表」。</li>
+</ul>
+<p>從 1 步開始往上查，第一個查到的就是最少步。這招叫<strong>中間相遇</strong>：不用真的試 330⁴ ≈ 119 億種。</p>
+<p>14 個 0～11 的數字怎麼當表格的 key？把它們當成 12 進位，12<sup>14</sup> 比 JavaScript 能精確表示的整數上限 2<sup>53</sup> 小，所以一個普通數字就放得下，比接成字串快很多。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">出「剛好 n 步」的題目</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 出一題「剛好 n 步」的：先隨機做 n 步，再確認沒有更短的解（這裡只檢查 1 步，正式版用查表檢查到 4 步）</span>
+const MOVES = [];
+for (const side of [0, 1]) for (let bits = 1; bits &lt; 16; bits++) MOVES.push({ side, up: [0, 1, 2, 3].filter(i =&gt; bits &gt;&gt; i &amp; 1) });
+const doMove = (s, m, k) =&gt; { setPins(s, m.side, m.up); turnUp(s, m.side, k); return s; };
+const copy = s =&gt; ({ f: s.f.slice(), b: s.b.slice(), p: s.p.slice() });
+const oneMove = s =&gt; MOVES.some(m =&gt; { for (let k = 1; k &lt; 12; k++) if (isSolved(doMove(copy(s), m, k))) return true; return false; });
+function makePuzzle(n) {
+  for (;;) {
+    const s = newClock();
+    for (let i = 0; i &lt; n; i++) doMove(s, MOVES[Math.floor(Math.random() * 30)], 1 + Math.floor(Math.random() * 11));
+    if (!isSolved(s) &amp;&amp; (n === 1 || !oneMove(s))) { s.p = [true, true, true, true]; return s; }
+  }
+}</code></pre></div></div></section><section class="section-block" id="count"><h2>V. 玩家的步數怎麼算</h2>
+<p>按「順轉」三下不能算三步。所以每次轉動時看兩件事：<strong>針跟上次一樣嗎？轉的是同一組嗎？</strong>都一樣就併進同一步，轉來轉去抵銷成 0 格的話，那一步還會消失。針改了，或改轉另一面那一組，才算新的一步。這樣「你用了幾步」跟「最少幾步」是同一種算法，可以直接比。</p>
+<p>「復原」也是以一步為單位：每開新的一步，就先存一份當時的樣子，按復原就整份拿回來。</p></section><section class="section-block" id="guide"><h2>VI. 教學怎麼知道你做到哪了</h2>
+<p>教學和「帶我解」的每一步，都知道開頭的樣子和要做的動作。你每動一下，程式就拿「開頭的樣子轉 0～11 格」共 12 種來比：</p>
+<ul>
+<li>跟其中一種一樣：在對的路上，剩幾格也就知道了，會寫「中間現在 7 點，要到 10 點，順時針轉 3 格」。</li>
+<li>都不一樣：表示轉到別的小鐘了，提醒你重來這一步。</li>
+</ul>
+<p>還沒轉之前，會先看面對不對、針對不對，要按的針會閃。所以提示永遠是現在最該做的那一件事，不是一長串說明。</p></section></div><div class="tab-content" id="ui" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#view">I. 兩面和翻面</a></li><li><a href="#drag">II. 用手指轉輪子</a></li><li><a href="#jump">III. 換一步，魔錶不能跳</a></li></ol></div><section class="section-block" id="view"><h2>I. 兩面和翻面</h2>
+<p>正面、背面各是一張 SVG，疊在同一個位置，背面先轉 180 度，外層用 CSS 的 <code>rotateY</code> 翻過去，<code>backface-visibility: hidden</code> 讓背對你的那張看不到。左下角的小圖是同一段程式再畫一次的另一面，所以不用一直翻來翻去。</p>
+<p>指針用「一直往上加」的角度，不是 0～360。從 11 點走到 12 點，角度是 330 → 360；如果直接寫 0，指針會倒著繞一大圈回去。</p></section><section class="section-block" id="drag"><h2>II. 用手指轉輪子</h2>
+<p>手指按在輪子上，用 <code>atan2</code> 算手指在輪子中心的哪個方向，移動時把角度差加起來，累積滿 24 度就走一格（扣掉 30 度）。門檻比 30 度小一點，手感比較跟手；扣 30 度是為了不要在邊界來回跳。</p>
+<p>角落的小鐘跟輪子同一根軸，所以按在小鐘上轉也算，手機上比較好按。只有這些地方設 <code>touch-action: none</code>，其他地方手指往上滑還是捲頁面。</p></section><section class="section-block" id="jump"><h2>III. 換一步，魔錶不能跳</h2>
+<p>每一步的說明有長有短。打開頁面時，先把所有說明（和標題）都放進一個看不見的同寬框裡量高度，用最高的當最小高度，所以換步驟時下面的魔錶不會上下跳，手指可以一直放在同一個地方按。</p>
+<div class="case"><div class="case-head"><span class="case-no">#1</span><h3>切到別的分頁，結算卡還是跳出來</h3></div><div class="case-body"><div class="case-row"><div class="case-label symptom">症狀</div><div><p>解完整顆後馬上點「帶我解」，過一下結算卡從底部滑出來，把按鈕蓋住了。</p></div></div><div class="case-row"><div class="case-label cause">原因</div><div><p>結算卡會等 0.6 秒才滑出來（先讓最後一步的動畫跑完）。換分頁時有叫它收起來，但那時它還沒出現，「收起來」什麼都沒做，0.6 秒到了照樣跳出來。</p></div></div><div class="case-row"><div class="case-label fix">修法</div><div><p>收起來的時候，也把還在等的計時器取消。這張卡是好幾個遊戲共用的，改一次全部都修好。</p></div></div><div class="case-row"><div class="case-label check">驗證</div><div><p>自動測試解完後切分頁，把 14 步都按完，中間不能有東西擋住。</p></div></div></div></div></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>帶我解不是最少步。</strong>查表只查得到 4 步以內，完整打亂走的是 14 步的新手解法。好處是每一步都看得懂。</li>
+<li><strong>沒有教比賽的快速解法。</strong>選手會兩手同時轉正背兩面的輪子，一步做兩件事。這裡先把觀念學會。</li>
+<li><strong>步數把兩面分開算。</strong>真的魔錶可以同時轉凸起和按下的兩組，這裡算兩步。</li>
+<li><strong>真的魔錶針會不小心按錯、指針會停在兩格中間</strong>，畫面上不會有這種問題，所以計時成績不能跟真的比。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/clock.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">先到「教學」邊看邊動手，學會後去「玩」解 1～4 步的題目；手上有真的魔錶，用「帶我解」填上每個小鐘的時刻，會一步一步教到全部 12 點。</p>
+                <a href="clock.html" class="btn">去玩魔錶</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>小鐘</span><span>正背兩面共 18 個</span></li><li><span>真正獨立的</span><span>14 個（角落兩面相連）</span></li><li><span>所有樣子</span><span>1,283,918,464,548,864 種</span></li><li><span>新手解法</span><span>平均 12.8 步、最多 14 步</span></li><li><span>一步做得到的</span><span>330 種</span></li><li><span>兩步做得到的</span><span>51,651 種</span></li><li><span>外部依賴</span><span>無</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="hanoi-detail.html" class="other-link"><img src="../assets/icons/hanoi.svg" alt="" width="20" height="20">河內塔</a></li><li><a href="cube-detail.html" class="other-link"><img src="../assets/icons/cube.svg" alt="" width="20" height="20">魔術方塊教室</a></li><li><a href="store-manager-detail.html" class="other-link"><img src="../assets/icons/store-manager.svg" alt="" width="20" height="20">超商店長</a></li><li><a href="lab-life-detail.html" class="other-link"><img src="../assets/icons/lab-life.svg" alt="" width="20" height="20">碩一生模擬器</a></li><li><a href="pet-detail.html" class="other-link"><img src="../assets/icons/pet.svg" alt="" width="20" height="20">養一隻果汁龍</a></li><li><a href="dinner-wheel-detail.html" class="other-link"><img src="../assets/icons/dinner-wheel.svg" alt="" width="20" height="20">晚餐轉盤</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

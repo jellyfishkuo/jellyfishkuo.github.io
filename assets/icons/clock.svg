@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#12121c" stroke="#3a3a52" stroke-width="2"/>
+  <!-- 魔錶：四角的輪子、四個小鐘、中間凸起的黃色針 -->
+  <g fill="#8b93b8"><circle cx="14" cy="14" r="7.5"/><circle cx="50" cy="14" r="7.5"/><circle cx="14" cy="50" r="7.5"/><circle cx="50" cy="50" r="7.5"/></g>
+  <rect x="9.5" y="9.5" width="45" height="45" rx="13" fill="#2f3d94"/>
+  <g fill="#f6f7ff"><circle cx="21.5" cy="21.5" r="9"/><circle cx="42.5" cy="21.5" r="9"/><circle cx="21.5" cy="42.5" r="9"/><circle cx="42.5" cy="42.5" r="9"/></g>
+  <g stroke="#1b2356" stroke-width="3" stroke-linecap="round"><path d="M21.5 21.5V15.5"/><path d="M42.5 21.5L47.2 18.4"/><path d="M21.5 42.5L17 46.5"/></g>
+  <path d="M42.5 42.5V36.5" stroke="#ff4d3d" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="5.5" fill="#ffcf33"/>
+</svg>

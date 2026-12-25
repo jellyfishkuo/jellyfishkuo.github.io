@@ -98,3 +98,10 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `ll.js`：OLL 57 條、PLL 21 條（跟頁面的 `OLL_ALGS`、`PLL_ALGS` 同一份）：檢查每條不弄亂前兩層、中心回原位、PLL 不改頂面方向，並確認 57／21 種彼此不同（OLL 看頂層黃色朝向、轉 U 取最小；PLL 看前後各轉 0～3 次 U 的置換取最小）。`node ll.js`。
 - `test.py`：先開 `python3 -m http.server 8770`。檢查 F2L 41 種、OLL、PLL（公式解得開、彼此不同）、十字最少步數解真的拼好、播放時區塊不動、練習模式照答案按會判定轉好、空間感、帶我拼（隨機打亂 200 顆都拼得完、查表數量、塗色來回與三種錯誤）、認情況、計時、手機寬度與 JS 錯誤；三種螢幕同時跑，約 1 分鐘；截圖在 `/tmp/f2l/`。
 - `icon.py`：從 `assets/icons/cube.svg` 產生 32／180 px 的 PNG。
+
+## clock/：魔錶
+
+- `core.js`：魔錶模型、14 步解法、最少步查表（跟 `games/clock.html` 的 `#region core` 同一份，改了兩邊都要改）。
+- `check.js`：`node tools/clock/check.js`（約 3 秒）。檢查頁面和 `core.js` 一致、兩面角落互相對應、從哪一面轉結果都一樣、順序不影響結果、隨機 2 萬種 14 步內都解得完而且前面做好的不會散、打亂用的 14 個動作互相獨立（行列式是 1）、題目真的沒有更短的解。
+- `test.py`：先開 `python3 -m http.server 8770`。三種螢幕同時跑（約半分鐘）：教學每一頁、拖輪子、點針、解謎步數與復原、提示、完整打亂記號與獎勵、帶我解走到底、輸入自己的魔錶、鍵盤、版面不動；截圖在 `/tmp/clk/`。
+- `icon.py`：從 `assets/icons/clock.svg` 產生 32／180 px 的 PNG。

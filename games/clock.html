@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/clock.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/clock-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/clock-180.png">
+    <title>魔錶 Rubik's Clock：教學、解謎、帶我解</title>
+    <meta name="description" content="沒玩過魔錶（Rubik's Clock）也能從零學會：正背兩面 18 個小鐘、四根針、四個輪子，邊看邊操作學到整個解完。還有 1～4 步的無限解謎、完整打亂計時，以及照你手上那顆一步一步教的「帶我解」。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="魔錶 Rubik&#x27;s Clock：教學、解謎、帶我解">
+    <meta property="og:description" content="沒玩過魔錶（Rubik&#x27;s Clock）也能從零學會：正背兩面 18 個小鐘、四根針、四個輪子，邊看邊操作學到整個解完。還有 1～4 步的無限解謎、完整打亂計時，以及照你手上那顆一步一步教的「帶我解」。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/clock.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-clock.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁 -->
+    <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
+    <script src="../assets/game-result.js" defer></script><!-- 結算卡 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: var(--lt-05050a, #05050a);
+            --panel: var(--lt-0f0f1a, #0f0f1a);
+            --panel-2: var(--lt-151527, #151527);
+            --border: var(--lt-262640, #262640);
+            --text: var(--lt-e6e6f0, #e6e6f0);
+            --muted: var(--lt-8a8aa3, #8a8aa3);
+            --accent: var(--lt-7c3aed, #7c3aed);
+            --accent2: var(--lt-06b6d4, #06b6d4);
+            --good: var(--lt-22c55e, #22c55e);
+            --warn: var(--lt-f59e0b, #f59e0b);
+            --bad: var(--lt-ef4444, #ef4444);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .wrap { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+        .back { display: inline-block; color: var(--muted); font: 0.8rem 'Space Mono', monospace; text-decoration: none; margin-bottom: 1rem; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 6vw, 2.3rem); line-height: 1.15; }
+        h1 small { display: block; font-size: 0.45em; color: var(--muted); font-weight: 400; margin-top: 0.35rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+        h2 { font-size: 1.1rem; }
+        b { color: var(--lt-ffffff, #fff); }
+        kbd, .mv { font: 700 0.92em 'Space Mono', monospace; background: var(--lt-1c1c33, #1c1c33); border: 1px solid var(--lt-34345a, #34345a); border-radius: 5px; padding: 0 0.3em; white-space: nowrap; }
+        [hidden] { display: none !important; }
+
+        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin: 1rem 0; }
+        .tab { padding: 0.55rem 0.3rem; border: 1px solid var(--border); background: var(--panel); color: var(--muted); border-radius: 10px; font-size: 0.95rem; cursor: pointer; white-space: nowrap; }
+        .tab.active { border-color: var(--accent); color: var(--text); background: var(--lt-7c3aed-15, rgba(124, 58, 237, 0.15)); }
+
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; min-width: 0; }
+        .muted { color: var(--muted); font-size: 0.9rem; }
+        button.btn {
+            background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+            padding: 0.4rem 0.7rem; font-size: 0.92rem; cursor: pointer; min-height: 38px; white-space: nowrap;
+        }
+        button.btn:hover:not(:disabled) { border-color: var(--accent2); }
+        button.btn:disabled { opacity: 0.4; cursor: default; }
+        button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--lt-ffffff, #fff); }
+        button.btn.on { border-color: var(--accent2); background: var(--lt-06b6d4-14, rgba(6, 182, 212, 0.14)); }
+        .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+        .two { display: grid; gap: 0.8rem; grid-template-columns: minmax(0, 1fr); }
+
+        /* ── 魔錶 ── */
+        .clk { position: relative; width: min(100%, 400px, max(250px, 52vh)); aspect-ratio: 1; margin: 0 auto; perspective: 1100px; user-select: none; -webkit-user-select: none; }
+        .clk-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.45s ease; }
+        .clk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none; }
+        .clk-face.show { pointer-events: auto; }
+        .clk-face.behind { transform: rotateY(180deg); }
+        .clk svg, .mini svg { width: 100%; height: 100%; display: block; overflow: visible; }
+        .hand, .gear { transition: transform 0.16s ease-out; }
+        .hit { cursor: pointer; }
+        .hit.wheel, .hit.dial { touch-action: none; cursor: grab; }
+        .hit:focus { outline: none; }
+        .hit:focus-visible { stroke: var(--lt-22d3ee, #22d3ee); stroke-width: 3; }
+        .blink { animation: blink 0.9s ease-in-out infinite; }
+        @keyframes blink { 50% { opacity: 0.25; } }
+        .side-tag { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+        .clk-ctl { display: grid; grid-template-columns: 96px 1fr 1fr; grid-template-rows: 2.5rem auto; gap: 0.35rem 0.5rem; margin-top: 0.7rem; }
+        .clk-ctl .mini { grid-row: 1 / 3; padding: 0.25rem; display: grid; justify-items: center; align-content: center; gap: 0.1rem; font-size: 0.8rem; }
+        .mini-box { width: 72px; height: 72px; display: block; }
+        .clk-st { grid-column: 2 / 4; font-size: 0.83rem; line-height: 1.45; color: var(--muted); display: flex; align-items: center; }
+        .clk-ctl .spin { min-height: 54px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0 0.3rem; }
+        .clk-ctl .spin svg { width: 24px; height: 24px; flex: none; }
+
+        /* ── 教學 ── */
+        .ls-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; margin-bottom: 0.5rem; }
+        .ls-top .t { min-width: 0; min-height: 3.1rem; }
+        .ls-chap { font-size: 0.78rem; color: var(--accent2); font-weight: 700; }
+        .ls-top h2 { line-height: 1.3; }
+        .ls-text { font-size: 0.95rem; }
+        .ls-text .key { color: var(--warn); font-weight: 700; }
+        .todo { margin-top: 0.5rem; padding: 0.45rem 0.7rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); font-size: 0.93rem; font-weight: 700; min-height: 3.9em; display: flex; align-items: center; }
+        .todo.good { border-color: var(--good); color: var(--good); }
+        .todo.bad { border-color: var(--bad); color: var(--bad); }
+        .chaps { display: grid; gap: 0.35rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .chaps button.btn { text-align: left; font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; padding: 0.3rem 0.6rem; }
+        .act { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.4rem; margin-top: 0.6rem; }
+        .act .btn { padding-left: 0.2rem; padding-right: 0.2rem; }
+
+        /* ── 玩 ── */
+        .levels { display: grid; grid-template-columns: repeat(4, 1fr) 1.5fr; gap: 0.35rem; }
+        .levels .btn { padding-left: 0.1rem; padding-right: 0.1rem; }
+        .info { display: grid; grid-template-columns: 1fr 1fr 1.2fr; margin: 0.55rem 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
+        .info b { font: 700 1.05rem 'Space Mono', monospace; }
+        .msg { margin-top: 0.6rem; min-height: 3.2em; font-weight: 700; font-size: 0.95rem; }
+        .msg.good { color: var(--good); }
+        .msg.bad { color: var(--bad); }
+        table.rec { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.4rem; }
+        .rec th, .rec td { text-align: left; padding: 0.3rem 0.4rem 0.3rem 0; border-bottom: 1px solid var(--border); }
+        .rec th { color: var(--muted); font-weight: 400; font-size: 0.82rem; }
+        .scr { font: 0.9rem 'Space Mono', monospace; word-spacing: 0.25em; overflow-wrap: break-word; min-height: 4.8em; }
+        .side h2 { margin: 0.9rem 0 0.3rem; } .side h2:first-child { margin-top: 0; }
+        .side ul { padding-left: 1.2rem; font-size: 0.92rem; } .side li { margin-bottom: 0.3rem; }
+
+        /* ── 帶我解 ── */
+        .chips { display: grid; grid-template-columns: repeat(14, 1fr); gap: 0.2rem; margin: 0.5rem 0; }
+        .chips button { min-width: 0; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); font: 700 0.72rem 'Space Mono', monospace; padding: 0; cursor: pointer; }
+        .chips .ok { border-color: var(--good); color: var(--good); }
+        .chips .cur { background: var(--accent); border-color: var(--accent); color: var(--lt-ffffff, #fff); }
+
+        @media (min-width: 860px) {
+            .two { grid-template-columns: 430px minmax(0, 1fr); align-items: start; }
+            #pane-walk .txt { order: 2; }
+            #pane-learn { grid-template-rows: auto 1fr; }      /* 左邊魔錶，右邊說明、下面課程 */
+            #pane-learn .txt { grid-column: 2; } #pane-learn .txt + .card:not(.txt) { grid-column: 1; grid-row: 1 / 3; }
+            .clk { width: min(100%, 400px, max(300px, 58vh)); }
+        }
+        @media (max-width: 859px) {
+            .txt + .card { margin-top: 0; }
+            .todo { min-height: 3.6em; }
+        }
+        @media (max-width: 350px) {
+            .tab { font-size: 0.85rem; } .levels .btn { font-size: 0.8rem; } .act .btn { font-size: 0.82rem; }
+            .clk-ctl { grid-template-columns: 82px 1fr 1fr; } .mini-box { width: 60px; height: 60px; } .clk-ctl .spin { font-size: 0.9rem; }
+            .info { font-size: 0.76rem; } .info b { font-size: 0.95rem; } .clk-st { font-size: 0.78rem; }
+        }
+        @media (prefers-reduced-motion: reduce) { .hand, .gear, .clk-in { transition: none; } .blink { animation: none; } }
+    </style>
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <main class="wrap">
+        <a class="back" href="../index.html#projects">回果汁龍首頁</a>
+        <h1>魔錶 Rubik's Clock<small>正背兩面 18 個小鐘，全部轉到 12 點就贏了</small></h1>
+        <nav class="tabs" aria-label="分頁">
+            <button class="tab" data-tab="learn">教學</button>
+            <button class="tab" data-tab="play">玩</button>
+            <button class="tab" data-tab="walk">帶我解</button>
+        </nav>
+
+        <!-- ───────── 教學 ───────── -->
+        <section class="two" id="pane-learn" hidden>
+            <div class="card txt">
+                <div class="ls-top">
+                    <button class="btn" id="ls-prev" aria-label="上一步">◀</button>
+                    <div class="t" id="ls-t"><div class="ls-chap" id="ls-chap"></div><h2 id="ls-title"></h2></div>
+                    <button class="btn" id="ls-next">下一步 ▶</button>
+                </div>
+                <div class="ls-text" id="ls-text"></div>
+                <div class="todo" id="ls-todo" aria-live="polite"></div>
+            </div>
+            <div class="card">
+                <div id="c-learn"></div>
+                <div class="act"><button class="btn" id="ls-again">重來這一步</button><button class="btn" id="ls-auto">幫我做這一步</button></div>
+            </div>
+            <div class="card txt" id="ls-list"><h2 style="margin-bottom:0.5rem">課程</h2><div class="chaps" id="ls-chaps"></div></div>
+        </section>
+
+        <!-- ───────── 玩 ───────── -->
+        <section class="two" id="pane-play" hidden>
+            <div class="card">
+                <div class="levels" id="pl-levels"><button class="btn" data-lv="1">1 步</button><button class="btn" data-lv="2">2 步</button><button class="btn" data-lv="3">3 步</button><button class="btn" data-lv="4">4 步</button><button class="btn" data-lv="0">完整打亂</button></div>
+                <div class="info"><span>你用了 <b id="pl-n">0</b> 步</span><span id="pl-minw">最少 <b id="pl-min">1</b> 步</span><span>時間 <b id="pl-t">0.0</b> 秒</span></div>
+                <div id="c-play"></div>
+                <p class="msg" id="pl-msg" aria-live="polite"></p>
+                <div class="act"><button class="btn" id="pl-undo">復原</button><button class="btn" id="pl-again">重來</button><button class="btn" id="pl-hint">提示</button><button class="btn" id="pl-next">下一題 ▶</button></div>
+            </div>
+            <div class="card side">
+                <h2>怎麼玩</h2>
+                <ul>
+                    <li>點<b>黃色的針</b>：凸起或按下去。</li>
+                    <li>用手指繞著<b>角落的輪子</b>轉，或先點一個輪子，再按「逆轉／順轉」。</li>
+                    <li>有<b>藍圈</b>的小鐘，就是現在會一起動的。</li>
+                    <li>兩面 18 個全部指向 12 點就過關。第一次玩先去看「教學」。</li>
+                </ul>
+                <h2>步數怎麼算</h2>
+                <p class="muted">針設好之後，轉同一組不管轉幾格都算 1 步；換了針、或改轉另一面，才算下一步。「最少」是電腦算出來的，不會有更短的解法。</p>
+                <h2>紀錄</h2>
+                <table class="rec"><thead><tr><th>關卡</th><th>解開</th><th>最少步／最佳</th></tr></thead><tbody id="pl-rec"></tbody></table>
+                <p class="muted" style="margin-top:0.8rem">電腦快捷鍵：<kbd>Q</kbd> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> 是四根針，<kbd>←</kbd> <kbd>→</kbd> 轉動，<kbd>空白鍵</kbd> 翻面，<kbd>Enter</kbd> 下一題。解謎每 5 題 1 瓶、完整打亂每次 2 瓶蘋果汁給果汁龍。</p>
+                <div id="pl-scrw"><h2>這題的打亂記號</h2><p class="scr" id="pl-scr"></p><p class="muted">手上有真的魔錶，可以照這串打亂，跟著一起解。看不懂記號的話，教學最後一課有寫。</p></div>
+            </div>
+        </section>
+
+        <!-- ───────── 帶我解 ───────── -->
+        <section class="two" id="pane-walk" hidden>
+            <div class="card txt">
+                <div class="row" style="margin-bottom:0.6rem"><button class="btn" id="wk-rand">隨機打亂一顆</button><button class="btn" id="wk-edit">輸入我手上的魔錶</button></div>
+                <div class="ls-top" style="grid-template-columns:minmax(0,1fr) auto">
+                    <div class="t" id="wk-t"><div class="ls-chap" id="wk-chap"></div><h2 id="wk-title"></h2></div>
+                    <button class="btn" id="wk-next">下一步 ▶</button>
+                </div>
+                <div class="ls-text" id="wk-text"></div>
+                <div class="todo" id="wk-todo" aria-live="polite"></div>
+            </div>
+            <div class="card">
+                <div id="c-walk"></div>
+                <div class="chips" id="wk-chips" aria-label="14 步"></div>
+                <div class="act"><button class="btn" id="wk-prev">◀ 上一步</button><button class="btn" id="wk-again">重來這步</button><button class="btn" id="wk-auto">幫我做</button></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+    // #region core
+    // 魔錶模型（跟 games/clock.html 的 #region core 同一份）
+    // 每一面 9 個小鐘，編號照九宮格：0 1 2／3 4 5／6 7 8。數字 0～11，0 就是 12 點。
+    // 針 0～3＝左上、右上、左下、右下。狀態 { f: 正面, b: 背面（翻過去看到的樣子）, p: 四根針從正面看有沒有凸起 }
+    const QUAD = [[0, 1, 3, 4], [1, 2, 4, 5], [3, 4, 6, 7], [4, 5, 7, 8]];   // 每根針旁邊的 4 個小鐘
+    const CORNER = [0, 2, 6, 8];                                             // 每根針（輪子）那一角的小鐘
+    const MIRP = [1, 0, 3, 2], MIRC = [2, 1, 0, 5, 4, 3, 8, 7, 6];           // 翻面之後左右對調
+    const m12 = v => ((v % 12) + 12) % 12;
+    const newClock = () => ({ f: Array(9).fill(0), b: Array(9).fill(0), p: [true, true, true, true] });
+    const cloneClock = s => ({ f: s.f.slice(), b: s.b.slice(), p: s.p.slice() });
+    // 從某一面看，四根針的樣子；另一面看到的剛好相反（這面凸起，那面就凹下去）
+    const pinsOf = (s, side) => side ? MIRP.map(i => !s.p[i]) : s.p.slice();
+    const setPins = (s, side, up) => { s.p = side ? MIRP.map(i => !up[i]) : up.slice(); };
+    // 從某一面看：凸起的針旁邊的小鐘全部一起動，角落那幾個會帶著另一面反方向走
+    function unionOf(up) { const u = new Set(); up.forEach((on, i) => { if (on) QUAD[i].forEach(d => u.add(d)); }); return u; }
+    function turnUp(s, side, k) {
+        const up = pinsOf(s, side), a = side ? s.b : s.f, o = side ? s.f : s.b;
+        unionOf(up).forEach(d => { a[d] = m12(a[d] + k); });
+        up.forEach((on, i) => { if (on) o[MIRC[CORNER[i]]] = m12(o[MIRC[CORNER[i]]] - k); });
+    }
+    // 轉某一個輪子：它的針凸著就是轉這一面；針按下去的，其實是在轉另一面
+    function turnWheel(s, side, i, k) { if (pinsOf(s, side)[i]) turnUp(s, side, k); else turnUp(s, 1 - side, -k); }
+    const isSolved = s => s.f.every(v => !v) && s.b.every(v => !v);
+    const sameDials = (a, b) => a.f.every((v, i) => v === b.f[i]) && a.b.every((v, i) => v === b.b[i]);
+    const bitsOf = m => [0, 1, 2, 3].map(i => !!(m >> i & 1));
+    function applyStep(s, st, k = st.k) { setPins(s, st.side, bitsOf(st.up)); turnUp(s, st.side, k); return s; }
+
+    // ── 新手解法：每一步都是「中間去追一個小鐘」──
+    // up 是凸起的針（二進位：1 左上、2 右上、4 左下、8 右下），to 是要追的小鐘（'12'＝轉到 12 點）
+    const CROSS = [{ to: 7, up: 3 }, { to: 5, up: 5 }, { to: 1, up: 12 }, { to: 3, up: 10 }];
+    const CORNERS = [{ to: 0, up: 14 }, { to: 2, up: 13 }, { to: 8, up: 7 }, { to: 6, up: 11 }];
+    const METHOD = [
+        ...CROSS.map(c => ({ part: 0, side: 0, ...c })),
+        ...CROSS.map(c => ({ part: 1, side: 1, ...c })), { part: 1, side: 1, to: '12', up: 15 },
+        ...CORNERS.map(c => ({ part: 2, side: 0, ...c })), { part: 2, side: 0, to: '12', up: 15 }
+    ];
+    // 把任何狀態解成 14 步（k＝要轉幾格，−5～6；0 就是本來就對齊了，可以跳過）
+    function planClock(st) {
+        const s = cloneClock(st);
+        return METHOD.map(m => {
+            const a = m.side ? s.b : s.f, d = m12((m.to === '12' ? 0 : a[m.to]) - a[4]), step = { ...m, k: d > 6 ? d - 12 : d };
+            applyStep(s, step); return step;
+        });
+    }
+
+    // ── 最少幾步：一步＝選一面、選哪幾根針凸起、轉幾格。順序不影響結果，所以可以用查表湊 ──
+    const MOVES = [];
+    for (const side of [0, 1]) for (let up = 1; up < 16; up++) MOVES.push({ side, up });
+    const vecOf = s => [...s.f, s.b[1], s.b[3], s.b[4], s.b[5], s.b[7]];      // 背面四個角跟著正面，只要記 14 個數字
+    const keyOf = v => v.reduce((a, x) => a * 12 + x, 0);                     // 12^14 < 2^53，一個數字就放得下
+    let T1 = null, T2 = null;
+    function buildTables() {      // T1：一步做得到的 330 種；T2：兩步做得到的約 5 萬種
+        if (T2) return;
+        T1 = new Map(); T2 = new Map();
+        const one = [];
+        MOVES.forEach(m => { for (let k = 1; k < 12; k++) { const v = vecOf(applyStep(newClock(), m, k)), e = { v, ms: [{ ...m, k: k > 6 ? k - 12 : k }] }; one.push(e); T1.set(keyOf(v), e); } });
+        for (let i = 0; i < one.length; i++) for (let j = i + 1; j < one.length; j++) {
+            if (one[i].ms[0].side === one[j].ms[0].side && one[i].ms[0].up === one[j].ms[0].up) continue;
+            const v = one[i].v.map((x, n) => (x + one[j].v[n]) % 12), k = keyOf(v);
+            if (!T2.has(k)) T2.set(k, { v, ms: [one[i].ms[0], one[j].ms[0]] });
+        }
+    }
+    // 4 步以內的最少步解；超過 lim 步回傳 null
+    function minSolve(s, lim = 4) {
+        buildTables();
+        const need = vecOf(s).map(x => (12 - x) % 12), k = keyOf(need), left = e => need.map((x, i) => (x - e.v[i] + 12) % 12);
+        if (!k) return [];
+        if (T1.has(k)) return T1.get(k).ms;
+        if (lim >= 2 && T2.has(k)) return T2.get(k).ms;
+        for (const [n, T] of [[3, T1], [4, T2]]) if (lim >= n) for (const e of T.values()) { const r = T2.get(keyOf(left(e))); if (r) return [...e.ms, ...r.ms]; }
+        return null;
+    }
+    // 剛好要 n 步的題目（一定比對過，不會有更短的解）
+    function makePuzzle(n) {
+        for (;;) {
+            const s = newClock();
+            for (let i = 0; i < n; i++) applyStep(s, MOVES[Math.floor(Math.random() * MOVES.length)], 1 + Math.floor(Math.random() * 11));
+            const best = minSolve(s, n); if (best && best.length === n) { s.p = [true, true, true, true]; return { s, best }; }
+        }
+    }
+    // 完整打亂：照比賽的記號，正面 9 個動作、翻面（y2）、背面 5 個動作
+    const WCA = [['UR', 2], ['DR', 8], ['DL', 4], ['UL', 1], ['U', 3], ['R', 10], ['D', 12], ['L', 5], ['ALL', 15]];
+    function makeScramble() {
+        const s = newClock(), out = [], go = (side, [n, up]) => { const k = Math.floor(Math.random() * 12) - 5; applyStep(s, { side, up }, k); out.push(n + Math.abs(k) + (k < 0 ? '-' : '+')); };
+        WCA.forEach(w => go(0, w)); out.push('y2'); WCA.slice(4).forEach(w => go(1, w));
+        s.p = [true, true, true, true];
+        return { s, text: out.join(' ') };
+    }
+    // #endregion
+
+    const $ = id => document.getElementById(id);
+    const STORE = 'jfk-clock-v1';
+    let store = {};
+    try { store = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { store = {}; }
+    if (typeof store !== 'object' || Array.isArray(store)) store = {};
+    for (const k of ['done', 'pz', 'full']) if (!store[k] || typeof store[k] !== 'object') store[k] = {};
+    const save = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* 存不了照樣能玩 */ } };
+
+    const DIAL = ['左上', '上面', '右上', '左邊', '中間', '右邊', '左下', '下面', '右下'], PIN = ['左上', '右上', '左下', '右下'], SIDE = ['正面', '背面'];
+    const hour = v => (v || 12) + ' 點';
+    const pinList = (mask, on = true) => PIN.filter((_, i) => bitsOf(mask)[i] === on).join('、');
+    const turnTxt = k => `${k > 0 ? '順時針' : '逆時針'}轉 ${Math.abs(k)} 格`;
+    const signed = v => { v = m12(v); return v > 6 ? v - 12 : v; };
+
+    // ── 畫一面（SVG，400×400；小鐘在 100／200／300，針在 150／250）──
+    const NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs, box) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (box) box.appendChild(e); return e; }
+    const SKIN = [
+        { body: '#28337a', edge: '#4c5ab4', dial: '#f6f7ff', rim: '#141b47', dot: '#8b95c9', hand: '#1b2356', tip: '#ff4d3d', num: '#28337a' },
+        { body: '#e6e9fb', edge: '#a9b2dd', dial: '#2b3680', rim: '#8f99cf', dot: '#8b95c9', hand: '#ffffff', tip: '#ffb02e', num: '#ffffff' }
+    ];
+    const CXY = i => [100 + (i % 3) * 100, 100 + Math.floor(i / 3) * 100];
+    const PXY = [[150, 150], [250, 150], [150, 250], [250, 250]], WXY = [[45, 45], [355, 45], [45, 355], [355, 355]];
+    const GEAR = (() => { let d = ''; for (let i = 0; i < 18; i++) for (const [r, o] of [[36, 0], [43, 0.25], [43, 0.6], [36, 0.85]]) { const a = (i + o) / 18 * 2 * Math.PI; d += (d ? 'L' : 'M') + (r * Math.sin(a)).toFixed(1) + ' ' + (-r * Math.cos(a)).toFixed(1); } return d + 'Z'; })();
+    function drawFace(side) {
+        const K = SKIN[side], svg = el('svg', { viewBox: '0 0 400 400', 'aria-hidden': 'true' }), F = { svg, hands: [], tick: [], ring: [], rim: [], gears: [], gearFill: [], pins: [], need: [] };
+        WXY.forEach(([x, y]) => { const g = el('g', { transform: `translate(${x} ${y})` }, svg), r = el('g', { class: 'gear' }, g); F.gearFill.push(el('path', { d: GEAR, stroke: '#2a3052', 'stroke-width': 2, 'stroke-linejoin': 'round' }, r)); el('path', { d: 'M0 -40V-26', stroke: '#2a3052', 'stroke-width': 5, 'stroke-linecap': 'round' }, r); F.gears.push(r); });
+        el('rect', { x: 27, y: 27, width: 346, height: 346, rx: 96, fill: K.body, stroke: K.edge, 'stroke-width': 5 }, svg);
+        for (let i = 0; i < 9; i++) {
+            const [x, y] = CXY(i), g = el('g', { transform: `translate(${x} ${y})` }, svg);
+            F.ring.push(el('circle', { r: 46, fill: 'none', 'stroke-width': 5, stroke: 'none' }, g));
+            F.rim.push(el('circle', { r: 41, fill: K.dial, stroke: K.rim, 'stroke-width': 3 }, g));
+            for (let h = 1; h < 12; h++) { const a = h * Math.PI / 6; el('circle', { cx: (33 * Math.sin(a)).toFixed(1), cy: (-33 * Math.cos(a)).toFixed(1), r: h % 3 ? 1.7 : 3, fill: K.dot }, g); }
+            F.tick.push(el('path', { d: 'M-6.5 -39.5H6.5L0 -28Z', fill: '#ff9f1c' }, g));
+            const h = el('g', { class: 'hand' }, g); el('path', { d: 'M-6 7L0 -31L6 7Z', fill: K.hand, stroke: K.hand, 'stroke-width': 2, 'stroke-linejoin': 'round' }, h); el('path', { d: 'M-2.4 -15L0 -31L2.4 -15Z', fill: K.tip, stroke: K.tip, 'stroke-width': 2, 'stroke-linejoin': 'round' }, h);
+            el('circle', { r: 6.5, fill: K.hand }, h); el('circle', { r: 2.5, fill: K.tip }, h);
+            F.hands.push(h);
+        }
+        PXY.forEach(([x, y]) => {
+            const g = el('g', { transform: `translate(${x} ${y})` }, svg);
+            F.need.push(el('circle', { r: 23, fill: 'none', stroke: 'none', 'stroke-width': 5 }, g));
+            el('circle', { r: 17, fill: side ? '#9aa3cf' : '#121840' }, g);
+            const up = el('g', {}, g), dn = el('g', {}, g);
+            el('circle', { cy: 2, r: 16, fill: '#a86a00' }, up); el('circle', { cy: -3, r: 16, fill: '#ffcf33' }, up); el('ellipse', { cx: -4, cy: -9, rx: 6, ry: 3.6, fill: '#fff3c0' }, up);
+            el('circle', { r: 10.5, fill: '#8f7420' }, dn); el('path', { d: 'M-10.5 0A10.5 10.5 0 0 1 10.5 0', fill: '#5d4a12' }, dn);
+            F.pins.push([up, dn]);
+        });
+        return F;
+    }
+
+    // ── 可以操作的魔錶。marks = { target: 要追的小鐘, need: 針該有的樣子（[bool×4]）, side } ──
+    const ARROW = cw => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g${cw ? '' : ' transform="matrix(-1 0 0 1 24 0)"'}><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 2.8v4.6h-4.6"/></g></svg>`;
+    let pace = 1;      // 自動示範的快慢（測試時調快）
+    function makeClock(root, on = {}) {
+        root.innerHTML = `<div class="clk" data-keep-color><div class="clk-in"><div class="clk-face"></div><div class="clk-face behind"></div></div></div>
+            <div class="clk-ctl"><button class="btn mini" data-keep-color aria-label="翻面"><span class="mini-box"></span><span class="mini-lab"></span></button><div class="clk-st"></div>
+            <button class="btn spin" data-k="-1">${ARROW(false)}逆轉</button><button class="btn spin" data-k="1">順轉${ARROW(true)}</button></div>`;
+        const inner = root.querySelector('.clk-in'), boxes = [...root.querySelectorAll('.clk-face')], faces = [0, 1].map(drawFace), minis = [0, 1].map(drawFace), miniBox = root.querySelector('.mini-box');
+        faces.forEach((F, i) => boxes[i].appendChild(F.svg));
+        const C = { root, s: newClock(), side: 0, act: 0, marks: null, edit: false, locked: false, faces };
+        const ang = [Array(9).fill(0), Array(9).fill(0)]; let flipDeg = 0, job = 0;
+        C.pins = () => pinsOf(C.s, C.side);
+        C.moving = () => {      // 現在這個輪子會帶動的小鐘：[正面, 背面]
+            const a = cloneClock(C.s); turnWheel(a, C.side, C.act, 1);
+            return [a.f.map((v, i) => v !== C.s.f[i]), a.b.map((v, i) => v !== C.s.b[i])];
+        };
+        function paint(F, side, mini) {
+            const v = side ? C.s.b : C.s.f, up = pinsOf(C.s, side), mv = C.moving()[side], M = C.marks, isT = M && M.side === side;
+            for (let i = 0; i < 9; i++) {
+                F.hands[i].style.transform = `rotate(${ang[side][i] * 30}deg)`;
+                F.tick[i].setAttribute('fill', v[i] ? '#ff9f1c' : '#22c55e');
+                const t = isT && M.target === i, look = isT && M.look && M.look.includes(i);
+                F.ring[i].setAttribute('stroke', t ? '#ff9f1c' : look ? '#c084fc' : mv[i] && !C.edit ? '#22d3ee' : 'none');
+                F.ring[i].setAttribute('stroke-width', t ? 8 : mini ? 7 : 5);
+            }
+            CORNER.forEach((c, i) => { F.gears[i].style.transform = `rotate(${ang[side][c] * 30}deg)`; F.gearFill[i].setAttribute('fill', !C.edit && side === C.side && i === C.act ? '#22d3ee' : '#9aa3c7'); });
+            up.forEach((u, i) => {
+                F.pins[i][0].style.display = u ? '' : 'none'; F.pins[i][1].style.display = u ? 'none' : '';
+                const n = !mini && isT && M.need && M.need[i] !== u;
+                F.need[i].setAttribute('stroke', n ? '#ff9f1c' : 'none'); F.need[i].setAttribute('class', n ? 'blink' : '');
+            });
+        }
+        C.draw = () => {
+            [0, 1].forEach(sd => { paint(faces[sd], sd, false); paint(minis[sd], sd, true); boxes[sd].classList.toggle('show', sd === C.side); });
+            inner.style.transform = `rotateY(${flipDeg}deg)`;
+            const other = minis[1 - C.side].svg; if (miniBox.firstChild !== other) miniBox.replaceChildren(other);
+            root.querySelector('.mini-lab').textContent = '翻到' + SIDE[1 - C.side];
+            const up = C.pins()[C.act], n = C.moving().map(a => a.filter(Boolean).length), st = root.querySelector('.clk-st');
+            st.textContent = C.edit ? `${SIDE[C.side]}：點小鐘上的時刻，指針就會轉過去${C.side ? '（角落跟著正面，不用填）' : ''}`
+                : `${SIDE[C.side]}・${PIN[C.act]}的輪子，針${up ? '凸起' : '按下'}：${SIDE[C.side]}動 ${n[C.side]} 個、${SIDE[1 - C.side]}動 ${n[1 - C.side]} 個`;
+            hits.forEach(h => { const sd = +h.dataset.side; if (h.dataset.pin) h.setAttribute('aria-label', `${PIN[h.dataset.pin]}的針，${pinsOf(C.s, sd)[h.dataset.pin] ? '凸起' : '按下'}`); });
+        };
+        const sync = () => [C.s.f, C.s.b].forEach((a, sd) => a.forEach((v, i) => { ang[sd][i] += signed(v - ang[sd][i]); }));
+        const tell = (type, more) => { if (on.change) on.change({ type, ...more }); };
+        const fixAct = () => { const u = C.pins(); if (!u[C.act] && u.some(Boolean)) C.act = u.indexOf(true); };      // 選到的輪子針被按下去，就換到一個還凸著的
+        C.set = (s, side = 0) => { job++; C.locked = false; C.s = cloneClock(s); if (side !== C.side) { C.side = side; flipDeg += 180; } sync(); fixAct(); C.draw(); };
+        C.turn = k => {
+            if (C.edit) return; const before = cloneClock(C.s), g = C.pins()[C.act] ? C.side : 1 - C.side;
+            if (on.before) on.before(g);
+            turnWheel(C.s, C.side, C.act, k);
+            [C.s.f, C.s.b].forEach((a, sd) => a.forEach((v, i) => { ang[sd][i] += signed(v - (sd ? before.b : before.f)[i]); }));
+            C.draw(); tell('turn', { k, g });
+        };
+        C.pin = i => { if (C.edit) return; const u = C.pins(); u[i] = !u[i]; setPins(C.s, C.side, u); if (u[i]) C.act = i; else fixAct(); C.draw(); tell('pin'); tell('settle'); };
+        C.flip = () => { C.side = 1 - C.side; C.act = MIRP[C.act]; flipDeg += 180; if (!C.edit) fixAct(); C.draw(); tell('flip'); tell('settle'); };
+        C.setMarks = m => { C.marks = m; C.draw(); };
+        // 自動做一步：翻面 → 設針 → 一格一格轉
+        C.perform = async (st, k = st.k) => {
+            const my = ++job, wait = ms => new Promise(r => setTimeout(r, ms * pace)), dead = () => my !== job; C.locked = true;
+            if (C.side !== st.side) { C.flip(); await wait(520); if (dead()) return; }
+            const need = bitsOf(st.up);
+            for (let i = 0; i < 4; i++) if (C.pins()[i] !== need[i]) { C.pin(i); await wait(230); if (dead()) return; }
+            if (!need[C.act]) { C.act = need.indexOf(true); C.draw(); }
+            for (let i = 0; i < Math.abs(k); i++) { C.turn(Math.sign(k)); await wait(190); if (dead()) return; }
+            C.locked = false; tell('settle');
+        };
+        C.busy = () => C.locked;
+
+        // 點得到的地方：針、輪子（連同角落的小鐘）、輸入模式的 9 個小鐘
+        const hits = [];
+        const angleAt = (e, F, [x, y]) => { const r = F.svg.getBoundingClientRect(), z = r.width / 400; return Math.atan2(e.clientX - r.left - x * z, -(e.clientY - r.top - y * z)) * 180 / Math.PI; };
+        faces.forEach((F, side) => {
+            WXY.forEach((xy, i) => [[xy, 48], [CXY(CORNER[i]), 42]].forEach(([c, r]) => {
+                const h = el('circle', { cx: c[0], cy: c[1], r, fill: 'transparent', class: 'hit wheel' }, F.svg); h.dataset.side = side; hits.push(h);
+                let last = 0, acc = 0, live = false;
+                h.addEventListener('pointerdown', e => { if (C.locked || C.edit) return; live = true; acc = 0; last = angleAt(e, F, c); C.act = i; C.draw(); tell('pick'); try { h.setPointerCapture(e.pointerId); } catch (_) { /* 舊瀏覽器 */ } });
+                h.addEventListener('pointermove', e => {
+                    if (!live) return; const a = angleAt(e, F, c); let d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; acc += d;
+                    while (Math.abs(acc) >= 24) { const k = Math.sign(acc); acc -= k * 30; C.turn(k); }
+                });
+                const end = () => { if (live) { live = false; tell('settle'); } };
+                h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+            }));
+            PXY.forEach(([x, y], i) => {
+                const h = el('circle', { cx: x, cy: y, r: 27, fill: 'transparent', class: 'hit', role: 'button', tabindex: 0 }, F.svg); h.dataset.side = side; h.dataset.pin = i; hits.push(h);
+                h.addEventListener('click', () => { if (!C.locked) C.pin(i); });
+                h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!C.locked) C.pin(i); } });
+            });
+            F.editHits = Array.from({ length: 9 }, (_, i) => {
+                const h = el('circle', { cx: CXY(i)[0], cy: CXY(i)[1], r: 48, fill: 'transparent', class: 'hit dial' }, F.svg); h.style.display = 'none'; let live = false;
+                const put = e => {
+                    const v = m12(Math.round(angleAt(e, F, CXY(i)) / 30)), a = side ? C.s.b : C.s.f; if (a[i] === v) return;
+                    a[i] = v; if (CORNER.includes(i)) (side ? C.s.f : C.s.b)[MIRC[i]] = m12(-v); sync(); C.draw(); tell('edit');
+                };
+                h.addEventListener('pointerdown', e => { live = true; try { h.setPointerCapture(e.pointerId); } catch (_) { /* 舊瀏覽器 */ } put(e); });
+                h.addEventListener('pointermove', e => { if (live) put(e); });
+                h.addEventListener('pointerup', () => { live = false; }); h.addEventListener('pointercancel', () => { live = false; });
+                return h;
+            });
+        });
+        C.setEdit = yes => {
+            C.edit = yes; faces.forEach((F, side) => F.editHits.forEach((h, i) => { h.style.display = yes && !(side && CORNER.includes(i)) ? '' : 'none'; }));
+            root.querySelectorAll('.spin').forEach(b => { b.disabled = yes; }); C.draw();
+        };
+        root.querySelector('.mini').addEventListener('click', () => { if (!C.locked) C.flip(); });
+        root.querySelectorAll('.spin').forEach(b => b.addEventListener('click', () => { if (C.locked) return; C.turn(+b.dataset.k); tell('settle'); }));
+        C.draw();
+        return C;
+    }
+
+    // ── 一步的說明與進度（教學、帶我解共用）──
+    const PARTS = ['正面十字', '背面十字', '四個角落'];
+    const stepTitle = st => st.to === '12' ? (st.part === 1 ? '背面十字轉到 12 點' : '最後：全部轉到 12 點') : st.part === 2 ? `中間追「${DIAL[st.to]}角」` : `中間追「${DIAL[st.to]}」`;
+    function stepWhy(st, idx) {
+        if (st.to === '12') return st.part === 1
+            ? '背面的十字都一樣了。四根針全部凸起來，整面一起轉到 <b>12 點</b>。角落現在亂亂的沒關係，最後再處理。'
+            : '正面 9 個都一樣了。四根針全部凸起來，一起轉到 <b>12 點</b>，背面的角落會自己歸位。';
+        const pins = pinList(st.up, false), side = SIDE[st.side], got = (st.part === 2 ? CORNERS : CROSS).slice(0, idx).map(c => `「${DIAL[c.to]}」`).join('');
+        if (st.part === 2) return `<span class="key">${DIAL[st.to]}角不要動</span>，所以只按下${pins}那根針，其他三根凸起來。轉到中間跟${DIAL[st.to]}角指一樣的方向。${got ? `前面對好的${got}會跟著走。` : '背面的十字不會被動到，放心轉。'}`;
+        return `<span class="key">${DIAL[st.to]}那個不要動</span>，所以按下它旁邊的兩根針（${pins}），另外兩根凸起來。轉凸起那邊的輪子，讓${side}的中間去追它。${got ? `前面對好的${got}會跟著中間走，不會散掉。` : ''}`;
+    }
+    // 照現在的樣子，這一步做到哪了：{ done, lost, html }
+    function stepState(C, st, base) {
+        const A = st.side ? C.s.b : C.s.f; let j = 0;
+        while (j < 12 && !sameDials(C.s, applyStep(cloneClock(base), st, j))) j++;
+        if (j === 12) return { lost: true, html: '動到別的小鐘了。按「重來」回到這一步開頭。' };
+        const left = signed(st.k - j), done = !left, goal = st.to === '12' ? 0 : A[st.to];
+        if (done) return { done: true, html: st.to === '12' ? '✓ 都到 12 點了！' : `✓ 追到了，都是 ${hour(goal)}！` };
+        if (C.side !== st.side) return { html: `① 先翻到${SIDE[st.side]}（按左下角的小圖）` };
+        if (C.pins().some((u, i) => u !== bitsOf(st.up)[i])) return { html: `② 設針：點一下閃爍的針，讓${st.up === 15 ? '四根都' : pinList(st.up)}凸起` };
+        return { html: `③ 轉亮著的輪子：中間現在 ${hour(A[4])}，要到 ${hour(goal)}，${turnTxt(left)}` };
+    }
+    const stepMarks = (st, done) => ({ side: st.side, target: st.to === '12' ? -1 : st.to, need: done ? null : bitsOf(st.up) });
+
+    // ───────── 教學 ─────────
+    const PAGES = [], CHAPS = [];
+    const chap = name => { CHAPS.push({ name, at: PAGES.length }); };
+    const page = p => PAGES.push({ chap: CHAPS.length - 1, ...p });
+    const from = (...steps) => { const s = newClock(); steps.forEach(([side, up, k]) => applyStep(s, { side, up }, k)); s.p = [true, true, true, true]; return s; };
+    const allPins = (s, up) => { setPins(s, 0, up); return s; };
+
+    chap('認識魔錶');
+    page({ title: '兩面，18 個小鐘', text: '魔錶有正面和背面，每面 9 個小鐘。目標只有一個：<b>18 個全部指向 12 點</b>（每個小鐘上面的橘色三角形，指到就會變綠色）。', todo: '按左下角的小圖，翻到背面看看。',
+        init: () => from([0, 1, 3], [0, 6, -2], [1, 9, 4]), ok: (C, w) => w.flips > 0, good: '✓ 背面也有 9 個小鐘。左下角的小圖永遠是另外一面。', auto: C => C.flip() });
+    page({ title: '輪子：轉一格是 1 小時', text: '四個角落各有一個輪子。用手指<b>繞著輪子轉</b>，或按下面的「逆轉／順轉」。現在四根黃色的針都凸起來，不管轉哪個輪子，9 個都會一起動。', todo: '把正面 9 個都轉到 12 點。',
+        init: () => from([0, 15, -3]), ok: C => isSolved(C.s), good: '✓ 全部到 12 點了！', auto: C => C.perform({ side: 0, up: 15, k: signed(-C.s.f[4]) }) });
+
+    chap('針：決定誰會動');
+    page({ title: '凸起的針，旁邊 4 個會動', text: '黃色的針點一下會<b>按下去</b>，再點一下又<b>凸起來</b>。只要針凸著，它旁邊的 4 個小鐘就會一起動，用<b>藍圈</b>標出來。現在只有左上那根凸起。', todo: '轉左上的輪子，把那 4 個轉回 12 點。',
+        init: () => allPins(from([0, 1, -2]), [true, false, false, false]), ok: C => isSolved(C.s), good: '✓ 只動了 4 個，其他都沒事。', auto: C => C.perform({ side: 0, up: 1, k: signed(-C.s.f[4]) }) });
+    page({ title: '兩根針，兩塊合在一起', text: '左上和右上的針都凸起來，它們旁邊的小鐘就<b>連成一組</b>，上面兩排 6 個一起動。針自己點點看，藍圈會跟著變。', todo: '讓左上、右上凸起，下面兩根按下去，把上面兩排轉到 12 點。',
+        init: () => from([0, 3, 4]), ok: C => isSolved(C.s), good: '✓ 6 個一起動，下面那排完全沒動。', auto: C => C.perform({ side: 0, up: 3, k: signed(-C.s.f[4]) }) });
+
+    chap('最重要的一句話');
+    page({ title: '想讓誰不動，就按它旁邊的針', text: '<span class="key">想讓哪個小鐘不動，就把它旁邊的針按下去。</span>整個魔錶只要會這一句就能解。現在右邊那一排已經好了，不要動到它。', todo: '按下右邊那一排旁邊的針，把其他 6 個轉到 12 點。',
+        init: () => from([0, 5, -4]), ok: C => isSolved(C.s), good: '✓ 右邊那排旁邊的針是右上、右下，按下去它就不會動。', auto: C => C.perform({ side: 0, up: 5, k: signed(-C.s.f[4]) }) });
+
+    chap('角落的祕密');
+    page({ title: '角落是正背面連在一起的', text: '四個角的小鐘，正面和背面裝在<b>同一根軸</b>上：正面順時針走 2 格，背面那個角就逆時針走 2 格。上、下、左、右和中間則是兩面各轉各的。', todo: '轉 2 格以上，看左下角的小圖：背面只有四個角在動。',
+        init: () => newClock(), ok: (C, w) => w.turns > 1, good: '✓ 看到了嗎？所以角落留到最後再處理就好。', auto: C => C.perform({ side: 0, up: 15, k: 2 }) });
+
+    chap('解法總覽');
+    page({ title: '三關，都在做同一件事', text: '① <b>正面十字</b>：上、下、左、右都跟中間一樣。② 翻面，<b>背面十字</b>也做一次。③ <b>四個角落</b>一個一個對齊，最後全部轉到 12 點。每一步都是「中間去追一個小鐘」。', todo: '紫圈就是十字。按「下一步」，我們拿一顆打亂的來解。',
+        init: s0 => s0, look: [1, 3, 4, 5, 7], ok: () => true, good: '紫圈就是十字。按「下一步」，我們拿這顆打亂的來解。' });
+
+    // 示範用的打亂：14 步都不是 0，而且格數不大
+    const DEMO = (() => { const s = newClock(); METHOD.forEach((m, i) => applyStep(s, m, -[2, -3, 4, -2, 3, -2, 2, -4, 3, 2, -3, 3, -2, -4][i])); s.p = [true, true, true, true]; return s; })();
+    const DEMO_PLAN = planClock(DEMO), DEMO_AT = [DEMO];
+    DEMO_PLAN.forEach((st, i) => { DEMO_AT.push(applyStep(cloneClock(DEMO_AT[i]), st)); });
+    PAGES[PAGES.length - 1].init = () => DEMO;
+    ['正面十字', '背面十字', '四個角落'].forEach((nm, part) => {
+        chap(nm);
+        DEMO_PLAN.forEach((st, i) => { if (st.part === part) page({ title: stepTitle(st), text: stepWhy(st, i - [0, 4, 9][part]), step: st, base: DEMO_AT[i], side: i && DEMO_PLAN[i - 1].side, init: () => DEMO_AT[i] }); });
+    });
+
+    chap('比賽用的記號');
+    page({ title: '看懂打亂記號', text: '<span class="mv">UR</span> <span class="mv">DR</span> <span class="mv">DL</span> <span class="mv">UL</span>：只有那一角的針凸起（U 上、D 下、R 右、L 左）。<span class="mv">U</span> <span class="mv">R</span> <span class="mv">D</span> <span class="mv">L</span>：那一邊兩根凸起。<span class="mv">ALL</span>：四根都凸起。後面是轉幾格，<b>+</b> 順時針、<b>-</b> 逆時針。<span class="mv">y2</span>：左右翻面。', todo: '做做看 U3-：上面兩根針凸起，逆時針轉 3 格。',
+        init: () => newClock(), ok: C => sameDials(C.s, from([0, 3, -3])), good: '✓ 就是這樣！「玩 → 完整打亂」會列出整串記號。', auto: C => { C.set(newClock()); C.perform({ side: 0, up: 3, k: -3 }); } });
+    page({ title: '換你了！', text: '解法就這些，沒有公式要背。先去「玩」從 1 步的題目開始，再挑戰完整打亂。卡住的話，「帶我解」會照著那一顆一步一步教。', todo: '按「去玩」開始第一題。', init: () => newClock(), ok: () => true, good: '按「去玩」開始第一題。', last: true });
+
+    let LP = 0, LW = { flips: 0, turns: 0 }, lsOk = false;
+    const CL = makeClock($('c-learn'), { change: e => { if (e.type === 'flip') LW.flips++; if (e.type === 'turn') LW.turns++; lsCheck(e.type); } });
+    function lsCheck(type) {
+        const p = PAGES[LP], box = $('ls-todo'); let html = p.todo, cls = '';
+        if (p.step) {
+            const r = stepState(CL, p.step, p.base); html = r.html; cls = r.done ? 'good' : r.lost ? 'bad' : ''; lsOk = !!r.done;
+            CL.marks = stepMarks(p.step, r.done);
+        } else {
+            if (type === 'settle' || type === 'init') lsOk = p.ok(CL, LW); else if (type !== 'pick') lsOk = lsOk && p.ok(CL, LW);
+            if (lsOk) { html = p.good; cls = 'good'; }
+            CL.marks = p.look ? { side: 0, target: -1, look: p.look } : null;
+        }
+        CL.draw();
+        box.innerHTML = '<span>' + html + '</span>'; box.className = 'todo ' + cls;
+        $('ls-next').classList.toggle('primary', lsOk);
+        if (lsOk && !store.done[LP]) { store.done[LP] = 1; save(); lsChaps(); }
+    }
+    function lsShow(i) {
+        LP = Math.max(0, Math.min(PAGES.length - 1, i)); const p = PAGES[LP];
+        $('ls-chap').textContent = chapOf(LP);
+        $('ls-title').textContent = p.title; $('ls-text').innerHTML = p.text;
+        $('ls-prev').disabled = !LP; $('ls-next').textContent = p.last ? '去玩 ▶' : '下一步 ▶';
+        $('ls-auto').disabled = !p.step && !p.auto;
+        store.at = LP; save(); lsReset(); lsChaps();
+    }
+    function lsReset() { const p = PAGES[LP]; LW = { flips: 0, turns: 0 }; lsOk = false; CL.set(p.init(), p.side || 0); lsCheck('init'); }
+    function lsChaps() {
+        const box = $('ls-chaps'); box.textContent = '';
+        CHAPS.forEach((c, i) => {
+            const ids = PAGES.map((p, j) => p.chap === i ? j : -1).filter(j => j >= 0), b = document.createElement('button');
+            b.className = 'btn' + (PAGES[LP].chap === i ? ' on' : ''); b.textContent = `${ids.every(j => store.done[j]) ? '✓' : i + 1} ${c.name}`; b.addEventListener('click', () => lsShow(c.at)); box.appendChild(b);
+        });
+    }
+    $('ls-prev').addEventListener('click', () => lsShow(LP - 1));
+    $('ls-next').addEventListener('click', () => { if (PAGES[LP].last) openTab('play'); else lsShow(LP + 1); });
+    $('ls-again').addEventListener('click', lsReset);
+    $('ls-auto').addEventListener('click', () => { const p = PAGES[LP]; if (CL.busy()) return; if (p.step) { if (stepState(CL, p.step, p.base).done) return; lsReset(); CL.perform(p.step); } else if (p.auto && !lsOk) { if (p.chap !== 0) lsReset(); p.auto(CL); } });
+    // 說明長短不一：用最長的那一頁固定高度，換頁時魔錶不會上下跳
+    function reserve(box, htmls) {
+        const w = box.clientWidth; if (!w || box.dataset.w === String(w)) return; box.dataset.w = w;
+        const t = document.createElement('div'); t.className = box.className; t.style.cssText = `position:absolute;visibility:hidden;width:${w}px`; box.parentNode.appendChild(t); let h = 0;
+        htmls.forEach(x => { t.innerHTML = x; h = Math.max(h, t.getBoundingClientRect().height); }); t.remove(); box.style.minHeight = Math.ceil(h) + 'px';
+    }
+    const chapOf = i => { const p = PAGES[i], c = CHAPS[p.chap], n = PAGES.filter(x => x.chap === p.chap).length; return `第 ${p.chap + 1} 課・${c.name}${n > 1 ? ` ${i - c.at + 1}/${n}` : ''}`; };
+    new ResizeObserver(() => {
+        reserve($('ls-text'), PAGES.map(p => p.text)); reserve($('ls-t'), PAGES.map((p, i) => `<div class="ls-chap">${chapOf(i)}</div><h2>${p.title}</h2>`));
+        reserve($('ls-todo'), PAGES.flatMap(p => p.step ? ['① 先翻到背面（按左下角的小圖）', '② 設針：點一下閃爍的針，讓左上、左下、右下凸起', '③ 轉亮著的輪子：中間現在 11 點，要到 12 點，順時針轉 6 格'] : [p.todo, p.good]).map(t => `<span>${t}</span>`));
+    }).observe($('ls-text'));
+
+    // ───────── 玩 ─────────
+    let G = null, tick = 0;
+    const CP = makeClock($('c-play'), { before: g => plBefore(g), change: e => plChange(e) });
+    const lvName = lv => lv ? lv + ' 步' : '完整打亂';
+    const plMsg = (t, cls = '') => { $('pl-msg').textContent = t; $('pl-msg').className = 'msg ' + cls; };
+    const secs = t => (t / 1000).toFixed(1);
+    function plNew(lv, same) {
+        clearInterval(tick);
+        if (!same) {
+            if (lv) { const { s, best } = makePuzzle(lv); G = { lv, start: s, best }; }
+            else { const { s, text } = makeScramble(); G = { lv: 0, start: s, text }; if (isSolved(s)) return plNew(lv); }
+        }
+        Object.assign(G, { log: [], undo: [], t0: 0, t: 0, over: false, hint: same ? G.hint : 0, hintAt: '' });
+        store.lv = G.lv; save();
+        if (window.jfkResultHide) jfkResultHide();
+        document.querySelectorAll('#pl-levels button').forEach(b => b.classList.toggle('on', +b.dataset.lv === G.lv));
+        $('pl-minw').style.visibility = G.lv ? '' : 'hidden'; if (G.lv) $('pl-min').textContent = G.lv;
+        $('pl-scrw').hidden = !!G.lv; if (!G.lv) $('pl-scr').textContent = G.text;
+        CP.marks = null; CP.set(G.start, 0); plMsg(G.lv ? `最少 ${G.lv} 步就能讓 18 個全部回到 12 點。先翻面看看哪些亂了。` : '兩面都亂了。照教學的三關來解，一開始動就計時。'); plInfo();
+    }
+    function plInfo() {
+        $('pl-n').textContent = G.log.length; $('pl-t').textContent = secs(G.t0 && !G.over ? Date.now() - G.t0 : G.t);
+        $('pl-undo').disabled = !G.undo.length || G.over; $('pl-hint').disabled = G.over; $('pl-next').classList.toggle('primary', G.over);
+    }
+    // 步數：針沒變、轉的又是同一組，就算同一步
+    function plBefore(g) {
+        if (!G || G.over) return; const p = CP.s.p.join();
+        if (!G.t0) { G.t0 = Date.now(); clearInterval(tick); tick = setInterval(plInfo, 100); }
+        for (let i = G.log.length - 1; i >= 0 && G.log[i].p === p; i--) if (G.log[i].g === g) { G.cur = G.log[i]; return; }
+        G.undo.push({ s: cloneClock(CP.s), side: CP.side, log: G.log.map(x => ({ ...x })) }); G.cur = { p, g, k: 0 }; G.log.push(G.cur);
+    }
+    function plChange(e) {
+        if (!G || G.over) return;
+        if (e.type === 'turn') { G.cur.k = m12(G.cur.k + (CP.side === e.g ? e.k : -e.k)); if (!G.cur.k) { G.log.splice(G.log.indexOf(G.cur), 1); G.undo.pop(); } }
+        if (CP.marks) plMarks();
+        plInfo();
+        if (e.type === 'settle' && isSolved(CP.s)) plDone();
+    }
+    const say = m => `${SIDE[m.side]}${m.up === 15 ? '四根針都' : pinList(m.up)}凸起、${turnTxt(m.k)}`;
+    function plDone() {
+        G.t = Date.now() - G.t0; G.over = true; clearInterval(tick); CP.setMarks(null); const n = G.log.length;
+        if (G.lv) {
+            const r = store.pz[G.lv] = store.pz[G.lv] || { n: 0, best: 0 }, min = n === G.lv && !G.hint; r.n++; if (min) r.best++;
+            store.solved = (store.solved || 0) + 1; save();
+            if (store.solved % 5 === 0 && window.jfkReward) jfkReward('clock', 1, { key: 'clock-pz-' + store.solved });
+            plMsg(n > G.lv ? `解開了，用了 ${n} 步。最少 ${G.lv} 步可以這樣：${G.best.map(say).join('；')}。` : G.hint ? `解開了！${n} 步，有看提示。` : `解開了，而且是最少的 ${n} 步！🎉`, 'good');
+            if (window.jfkPetCheer) jfkPetCheer(min ? '最少步數！你好厲害' : '解開了！');
+        } else {
+            const F = store.full, rec = !G.hint && (!F.best || G.t < F.best); F.n = (F.n || 0) + 1; if (!G.hint) { if (rec) F.best = G.t; F.steps = Math.min(F.steps || 99, n); } save();
+            if (window.jfkReward) jfkReward('clock', 2, { key: 'clock-full-' + F.n, gift: G.hint ? undefined : 'clock' });
+            plMsg(`18 個小鐘全部 12 點！${secs(G.t)} 秒、${n} 步${G.hint ? '（有看提示，不列入最佳）' : ''}。`, 'good');
+            if (window.jfkResult) jfkResult({ icon: '🕛', title: '全部 12 點！', record: rec, lines: [`${secs(G.t)} 秒・${n} 步`, G.hint ? '這局有看提示' : `最佳 ${secs(F.best)} 秒`], again: () => plNew(0), againLabel: '再來一顆' });
+            if (window.jfkPetCheer) jfkPetCheer('全部 12 點！時間到，吃點心！');
+        }
+        plInfo(); plRec();
+    }
+    // 提示：第一次只說針怎麼設，同一步再按一次才說轉幾格
+    function hintStep() {
+        if (G.lv) { const b = minSolve(CP.s, 4); if (b && b.length) return { st: b.find(m => m.side === CP.side) || b[0], why: `照這樣走，還剩 ${b.length} 步。` }; }
+        const st = planClock(CP.s).find(x => x.k); return { st, why: G.lv ? '已經繞得比較遠了，也可以按「重來」。' : `${PARTS[st.part]}：${stepTitle(st)}。`, to: st.to };
+    }
+    function plHint() {
+        if (G.over || CP.busy()) return; const { st, why, to } = hintStep(), id = [st.side, st.up, st.k, CP.s.f, CP.s.b].join('|'), again = G.hintAt === id;
+        G.hint++; G.hintAt = id; G.hs = { st, to };
+        plMsg(`${why}${CP.side !== st.side ? `翻到${SIDE[st.side]}，` : ''}讓${st.up === 15 ? '四根針都' : pinList(st.up)}凸起${again ? `，${turnTxt(st.k)}` : '，其他按下去。要轉幾格再按一次提示'}。`); plMarks();
+    }
+    function plMarks() { const { st, to } = G.hs; CP.marks = { side: st.side, target: typeof to === 'number' ? to : -1, need: bitsOf(st.up) }; if ([st.side, st.up, st.k, CP.s.f, CP.s.b].join('|') !== G.hintAt) CP.marks = null; CP.draw(); }
+    function plRec() {
+        const tb = $('pl-rec'); tb.textContent = '';
+        [1, 2, 3, 4, 0].forEach(lv => {
+            const tr = document.createElement('tr'), r = lv ? store.pz[lv] || {} : store.full;
+            [lvName(lv), `${r.n || 0} 次`, lv ? `${r.best || 0} 次最少步` : r.best ? `${secs(r.best)} 秒／${r.steps} 步` : '還沒有'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); tb.appendChild(tr);
+        });
+    }
+    document.querySelectorAll('#pl-levels button').forEach(b => b.addEventListener('click', () => plNew(+b.dataset.lv)));
+    $('pl-next').addEventListener('click', () => plNew(G.lv)); $('pl-again').addEventListener('click', () => plNew(G.lv, true)); $('pl-hint').addEventListener('click', plHint);
+    $('pl-undo').addEventListener('click', () => { const u = G.undo.pop(); if (!u || CP.busy()) return; G.log = u.log; CP.marks = null; CP.set(u.s, u.side); plInfo(); });
+
+    // ───────── 帶我解 ─────────
+    let W = null, wkT = 0;
+    const CW = makeClock($('c-walk'), { change: e => wkCheck(e.type) });
+    function wkStart(s) { const steps = planClock(s), at = [cloneClock(s)]; steps.forEach((st, i) => at.push(applyStep(cloneClock(at[i]), st))); W = { steps, at, i: 0 }; CW.setEdit(false); $('wk-edit').textContent = '輸入我手上的魔錶'; wkShow(nextReal(0)); }
+    const nextReal = i => { while (i < 14 && !W.steps[i].k) i++; return i; };
+    const wkChap = (st, i) => `第 ${st.part + 1} 關・${PARTS[st.part]}（第 ${i + 1}/14 步）`;
+    function wkShow(i) {
+        clearTimeout(wkT); W.i = i; const end = i >= 14, st = W.steps[Math.min(i, 13)];
+        $('wk-chap').textContent = end ? '完成' : wkChap(st, i);
+        $('wk-title').textContent = end ? '18 個全部 12 點！' : stepTitle(st);
+        $('wk-text').innerHTML = end ? '整顆解完了。再打亂一顆，試著不看說明自己做；忘記的時候只要想：<span class="key">想讓誰不動，就按它旁邊的針</span>。' : stepWhy(st, i - [0, 4, 9][st.part]);
+        CW.set(W.at[i], end || !i ? (end ? 0 : st.side) : W.steps[i - 1].side); wkCheck('init');
+    }
+    function wkCheck(type) {
+        if (!W) return; const box = $('wk-todo'), end = W.i >= 14; let r = {};
+        if (CW.edit) { $('wk-text').innerHTML = WK_EDIT; r = { html: '兩面都填好之後，按上面的「填好了，開始教我」。' }; CW.marks = null; }
+        else if (end) { r = { done: true, html: '✓ 完成！按「隨機打亂一顆」再來一次。' }; CW.marks = null; }
+        else { r = stepState(CW, W.steps[W.i], W.at[W.i]); CW.marks = stepMarks(W.steps[W.i], r.done); }
+        CW.draw(); box.innerHTML = '<span>' + r.html + '</span>'; box.className = 'todo ' + (r.done ? 'good' : r.lost ? 'bad' : '');
+        $('wk-next').classList.toggle('primary', !!r.done && !end); $('wk-next').disabled = CW.edit || end; $('wk-prev').disabled = CW.edit || !W.i; $('wk-auto').disabled = $('wk-again').disabled = CW.edit || end;
+        const box2 = $('wk-chips'); box2.textContent = '';
+        W.steps.forEach((st, i) => { const b = document.createElement('button'); const ok = !CW.edit && (i < W.i || !st.k); b.textContent = ok ? '✓' : i + 1; b.className = i === W.i && !CW.edit ? 'cur' : ok ? 'ok' : ''; b.title = stepTitle(st); b.disabled = CW.edit; b.addEventListener('click', () => wkShow(i)); box2.appendChild(b); });
+        // 追到了就自動換下一步（留一點時間看清楚）
+        clearTimeout(wkT); if (r.done && !end && type === 'settle') wkT = setTimeout(() => wkShow(nextReal(W.i + 1)), 900);
+    }
+    const WK_EDIT = '照你手上那顆填：在小鐘上<b>點指針指的方向</b>，或按住繞著轉。正面 9 個填完，左右翻面，再填背面的上、下、左、右和中間。針不用填，等一下照說明設就好。';
+    $('wk-rand').addEventListener('click', () => wkStart(makeScramble().s));
+    $('wk-edit').addEventListener('click', () => {
+        if (CW.edit) { wkStart(CW.s); return; }
+        wkStart(newClock()); $('wk-edit').textContent = '填好了，開始教我'; $('wk-chap').textContent = '輸入'; $('wk-title').textContent = '填上每個小鐘的時刻'; CW.setEdit(true); wkCheck('init');
+    });
+    $('wk-next').addEventListener('click', () => { if (W.i < 14) wkShow(nextReal(W.i + 1)); });
+    $('wk-prev').addEventListener('click', () => { let i = W.i - 1; while (i > 0 && !W.steps[i].k) i--; wkShow(Math.max(0, i)); });
+    $('wk-again').addEventListener('click', () => wkShow(W.i));
+    $('wk-auto').addEventListener('click', () => { if (CW.busy() || W.i >= 14) return; const i = W.i; if (stepState(CW, W.steps[i], W.at[i]).done) return; wkShow(i); CW.perform(W.steps[i]); });
+    const allWhy = () => [WK_EDIT, ...METHOD.map((m, i) => stepWhy(m, i - [0, 4, 9][m.part]))];
+    new ResizeObserver(() => { reserve($('wk-text'), allWhy()); reserve($('wk-t'), METHOD.map((m, i) => `<div class="ls-chap">${wkChap(m, i)}</div><h2>${stepTitle(m)}</h2>`)); reserve($('wk-todo'), ['<span>② 設針：點一下閃爍的針，讓左上、左下、右下凸起</span>', '<span>③ 轉亮著的輪子：中間現在 11 點，要到 12 點，順時針轉 6 格</span>']); }).observe($('wk-text'));
+
+    // ───────── 分頁、鍵盤 ─────────
+    const TABS = ['learn', 'play', 'walk']; let nowTab = '';
+    function openTab(t) {
+        if (!TABS.includes(t)) t = Object.keys(store.done).length < 8 && !store.solved ? 'learn' : 'play';      // 第一次來先看教學
+        nowTab = t; TABS.forEach(x => { $('pane-' + x).hidden = x !== t; }); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+        if (window.jfkResultHide) jfkResultHide();
+        if (t === 'play' && !G) plNew([1, 2, 3, 4, 0].includes(store.lv) ? store.lv : 1);
+        if (t === 'walk' && !W) wkStart(makeScramble().s);
+        try { history.replaceState(null, '', '#' + t); } catch (e) { /* file:// */ }
+    }
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+    window.addEventListener('hashchange', () => openTab(location.hash.slice(1)));
+    document.addEventListener('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return; const C = { learn: CL, play: CP, walk: CW }[nowTab], k = e.key.toLowerCase(), p = 'qwas'.indexOf(k);
+        const btn = document.activeElement && document.activeElement.tagName === 'BUTTON';
+        if (k.length === 1 && p >= 0) { if (!C.busy() && !C.edit) C.pin(p); }
+        else if (k === 'arrowleft' || k === 'arrowright') { if (C.busy() || C.edit) return; e.preventDefault(); C.turn(k === 'arrowright' ? 1 : -1); if (C === CP) plChange({ type: 'settle' }); else if (C === CL) lsCheck('settle'); else wkCheck('settle'); }
+        else if (k === ' ') { e.preventDefault(); if (!C.busy()) C.flip(); }
+        else if (k === 'enter' && !btn) { e.preventDefault(); ({ learn: $('ls-next'), play: $('pl-next'), walk: $('wk-next') })[nowTab].click(); }
+    });
+    plRec(); lsShow(Number.isInteger(store.at) ? store.at : 0); openTab(location.hash.slice(1));
+    </script>
+</body>
+
+</html>
