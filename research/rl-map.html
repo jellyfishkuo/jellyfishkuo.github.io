@@ -264,7 +264,7 @@
             sun: ['SUNRISE', 'SUNRISE', 2021, 'expl', 4, 8, 'SUNRISE: A Simple Unified Framework for Ensemble Learning in Deep Reinforcement Learning', '同時養好幾組 SAC：不確定的資料少學一點，動作用 UCB 挑。', '最早的多 actor 多 critic 方法之一。它一組一組固定配對，MAMC 全部打散。', '2007.04938'],
             qmd3: ['QMD3', 'QMD3', 2022, 'bias', 1, 9, 'Controlling Underestimation Bias in Reinforcement Learning via Quasi-Median Operation', '取最小會估太低，所以改取「準中位數」：排在中間、稍微偏低的那個分數，再套到 TD3 上。', '跟 MAMC 的分位數想法很近。它固定取某一名，10 個 critic 時大約等於 q = 0.44；MAMC 的 q 可以調，而且 actor 也有很多個。'],
             darc: ['DARC', 'DARC', 2022, 'main', 2, 9, 'Efficient Continuous Control with Double Actors and Regularized Critics', '第二個 actor 有用：兩個 actor 的分數加權平均當目標，再讓兩個 critic 不要差太多。', '比較對象，也是 MAMC 估計誤差證明參考的論文。MAMC 把 2 × 2 擴到 10 × 10。', '2106.03050'],
-            wp: ['WPVOP', 'WPVOP', 2024, 'expl', 3, 9, 'Improving Exploration in Actor–Critic With Weakly Pessimistic Value Estimation and Optimistic Policy Optimization', '把保守的估計放寬一點，再讓 actor 往比較樂觀的方向更新。', '同時在意「估得準」和「敢探索」，跟 MAMC 目標一樣、做法不同。'],
+            wp: ['WPVOP', 'WPVOP', 2024, 'expl', 3, 9, 'Improving Exploration in Actor–Critic With Weakly Pessimistic Value Estimation and Optimistic Policy Optimization', '把壓太低的分數往上補一點；actor 更新時多試幾個動作，往分數最高的那個靠過去。', '同時在意「估得準」和「敢探索」，跟 MAMC 目標一樣、做法不同：它是一個 actor 每次多試幾個動作，MAMC 是直接養很多個 actor。'],
             mamc: ['MAMC', 'MAMC（我們的）', 2025, 'main', 2, 10, 'Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method', '10 個 actor、10 個 critic 不固定配對；目標用分位數＋中位數算；挑誰去探索看技術力和創造力兩項。', '圖上亮起來的，就是一路走到 MAMC 的論文。', '2510.01083'],
             nsga: ['NSGA-II', 'NSGA-II', 2002, 'tool', 1, 11, 'A Fast and Elitist Multiobjective Genetic Algorithm: NSGA-II', '同時有好幾個目標時怎麼排名：先分層（沒有人全面贏你就在第一層），同一層再挑比較不擁擠的。', 'MAMC 挑 actor 就用這套排序，兩個目標是技術力和創造力。'],
             smr: ['SMR', 'SMR', 2024, 'tool', 2, 11, 'Off-Policy RL Algorithms Can be Sample-Efficient for Continuous Control via Sample Multiple Reuse', '抽出來的同一批資料，連續重複學好幾次，互動次數不變但學得更多。', 'MAMC 和所有比較對象都加了 SMR（重複 10 次），比起來才公平。', '2305.18443'],
@@ -390,10 +390,10 @@
                 res: '在 MuJoCo 上，把 DDPG 的分數當 100%，TD3 平均是 245%、SAC 是 191%，DARC 是 <b>331%</b>。'
             },
             wp: {
-                q: '跟 OAC 看到同一個問題：取兩個 critic 比較小的，太悲觀了。分數被低估的地方 actor 不會去，就永遠不知道那裡其實好不好。',
-                how: ['<b>弱悲觀估計</b>：把太低的下界往上調一點，也讓它變得平滑。論文證明這個估計有上限和下限，不會調過頭又變成高估。', '<b>樂觀更新</b>：如果一個狀態下，各種動作的分數都差不多（標準差小於門檻），代表 critic 也分不出好壞。這時就讓 actor 往看起來最有希望的動作靠過去，多去試試看。'],
-                ex: '一個路口，critic 給左轉 50、直走 51、右轉 50，等於說「我也不知道」。以前的 actor 會留在原地附近；WPVOP 會推它往分數最高的直走多試幾次，資料多了，critic 才分得出來。',
-                res: '在 MuJoCo 的連續控制任務上，用同樣多的資料學得更好，論文報告的成績是當時最好的水準。調高下界聽起來很危險，但因為有證明過上限和下限，不會失控。'
+                q: '跟 OAC 看到一樣的兩個問題：兩個 critic 取小太悲觀，分數被壓低的地方 actor 就不去了；actor 試動作時往兩邊平均地試，可是好的方向通常只有一邊，另一半都浪費掉。OAC 只有「出去收集資料」時變樂觀，訓練 critic 和 actor 時還是老樣子。',
+                how: ['以 SAC 為底，一樣是兩個 critic 取比較小的。', '<b>弱悲觀估計</b>：把取小的分數往上補一點，本來越低的補越多，越高的補越少。低分的地方不會被壓死，actor 也不會只擠在一個小高點上。', '<b>樂觀更新</b>：更新 actor 時，在它原本想做的動作附近抽 5 個，請 critic 打分，往最高分的那個靠過去。', '5 個分數都差不多時，把最高分再放大，推得更用力；分數高高低低時就不放大，保守一點。'],
+                ex: '補分數：10 分補成 11.8，80 分只補成 80.4。抽動作：5 個動作拿到 48、50、53、47、51，actor 就往 <b>53</b> 分的那個靠，不是兩邊各試一半。',
+                res: '5 個 MuJoCo 任務各跑 100 萬步，平均分數都最高：Ant 拿到 6095 分，OAC 是 5249、SAC 是 5003；Humanoid 則跟 OAC 幾乎一樣。兩招拿掉任何一招都會變差。論文證明分數不會無限往上飆，實測也沒有嚴重高估。缺點是「放大多少」要看環境調：Ant 放大 10 倍最好，Hopper 不放大最好。'
             },
             mamc: {
                 q: '只有一兩個 critic 時，分數容易估太高或太低；取最小的保守程度又是固定的，不能調。而且很多方法加了 critic，卻很少人同時用很多個 actor。',
@@ -425,7 +425,7 @@
             ['td', 'ql', 1], ['td', 'ac', 1, 1.5], ['ql', 'dqn', 1], ['ac', 'dpg', 1], ['dqn', 'ddpg', 1], ['dpg', 'ddpg', 1], ['dqn', 'ddqn', 1], ['dqn', 'avg', 1],
             ['dqn', 'ucb', 1, 3.5], ['ddqn', 'rainbow', 1], ['ddpg', 'td3', 1], ['ddqn', 'td3', 1, 0.5], ['ddpg', 'sac', 0], ['td3', 'sac', 0], ['avg', 'maxmin', 0, 0.5],
             ['sac', 'tqc', 1], ['sac', 'oac', 1], ['maxmin', 'redq', 0], ['sac', 'redq', 1, 1.5, 0.05], ['sac', 'sun', 1, 3.5], ['ucb', 'sun', 1],
-            ['td3', 'qmd3', 1, 1.5, -0.05], ['td3', 'darc', 1], ['oac', 'wp', 0], ['td3', 'mamc', 1, 2.5], ['darc', 'mamc', 0], ['qmd3', 'mamc', 0], ['redq', 'mamc', 0, 0.5], ['sun', 'mamc', 0],
+            ['td3', 'qmd3', 1, 1.5, -0.05], ['td3', 'darc', 1], ['oac', 'wp', 0], ['sac', 'wp', 1, 3.5], ['td3', 'mamc', 1, 2.5], ['darc', 'mamc', 0], ['qmd3', 'mamc', 0], ['redq', 'mamc', 0, 0.5], ['sun', 'mamc', 0],
             ['nsga', 'mamc', 1], ['smr', 'mamc', 1], ['muj', 'mamc', 1]
         ];
         const YEAR = ['1988', '1992', '1999', '2014–15', '2016', '2017', '2018', '2019–20', '2021', '2022–24', '2025', '工具'];
