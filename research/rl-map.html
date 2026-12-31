@@ -262,7 +262,7 @@
             oac: ['OAC', 'OAC', 2019, 'expl', 3, 7, 'Better Exploration with Optimistic Actor-Critic', '指出「取最小」會讓 actor 不敢去沒試過的地方；改成訓練看下界、探索看上界。', 'MAMC 用另一種方式解同一個問題：派一個評審意見分歧大的 actor 出去。', '1910.12807'],
             redq: ['REDQ', 'REDQ', 2021, 'eff', 1, 8, 'Randomized Ensembled Double Q-Learning: Learning Fast Without a Model', '10 個 critic，每次隨機挑 2 個取小，然後每走一步就更新 20 次，學得很快。', 'critic 數一樣是 10。MAMC 的實驗裡最強的對手，訓練後期還是它比較好。', '2101.05982'],
             sun: ['SUNRISE', 'SUNRISE', 2021, 'expl', 4, 8, 'SUNRISE: A Simple Unified Framework for Ensemble Learning in Deep Reinforcement Learning', '同時養好幾組 SAC：不確定的資料少學一點，動作用 UCB 挑。', '最早的多 actor 多 critic 方法之一。它一組一組固定配對，MAMC 全部打散。', '2007.04938'],
-            qmd3: ['QMD3', 'QMD3', 2022, 'bias', 1, 9, 'Controlling Underestimation Bias in Reinforcement Learning via Quasi-Median Operation', '取最小會估太低，所以改從好幾個 critic 裡取「準中位數」，再套到 TD3 上。', '跟 MAMC 的分位數想法很近：q = 0.5 就是中位數。MAMC 讓這個位置可以調，而且 actor 也有很多個。'],
+            qmd3: ['QMD3', 'QMD3', 2022, 'bias', 1, 9, 'Controlling Underestimation Bias in Reinforcement Learning via Quasi-Median Operation', '取最小會估太低，所以改取「準中位數」：排在中間、稍微偏低的那個分數，再套到 TD3 上。', '跟 MAMC 的分位數想法很近。它固定取某一名，10 個 critic 時大約等於 q = 0.44；MAMC 的 q 可以調，而且 actor 也有很多個。'],
             darc: ['DARC', 'DARC', 2022, 'main', 2, 9, 'Efficient Continuous Control with Double Actors and Regularized Critics', '第二個 actor 有用：兩個 actor 的分數加權平均當目標，再讓兩個 critic 不要差太多。', '比較對象，也是 MAMC 估計誤差證明參考的論文。MAMC 把 2 × 2 擴到 10 × 10。', '2106.03050'],
             wp: ['WPVOP', 'WPVOP', 2024, 'expl', 3, 9, 'Improving Exploration in Actor–Critic With Weakly Pessimistic Value Estimation and Optimistic Policy Optimization', '把保守的估計放寬一點，再讓 actor 往比較樂觀的方向更新。', '同時在意「估得準」和「敢探索」，跟 MAMC 目標一樣、做法不同。'],
             mamc: ['MAMC', 'MAMC（我們的）', 2025, 'main', 2, 10, 'Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method', '10 個 actor、10 個 critic 不固定配對；目標用分位數＋中位數算；挑誰去探索看技術力和創造力兩項。', '圖上亮起來的，就是一路走到 MAMC 的論文。', '2510.01083'],
@@ -288,7 +288,7 @@
                 q: '當時的做法分兩派。只學分數的（只有 critic），不一定找得到好的做法；只調整做法的（只有 actor），每次算出來的改進方向忽左忽右，學得慢，學過的東西也沒有累積下來。',
                 how: ['兩個一起用：<b>critic</b> 用 TD 學「照現在的做法能拿幾分」。', '<b>actor</b> 聽 critic 的意見，往分數變高的方向改一點點。', '兩個人的速度不一樣：critic 學得快、actor 改得慢。這樣 actor 每次要改的時候，critic 的評分都已經跟上了。'],
                 ex: '學投籃：球員是 actor，教練是 critic。教練要先看懂球員現在的姿勢，球員再改一小步。如果球員每一球都大改姿勢，教練永遠跟不上，給的意見就沒用。',
-                res: '論文從數學上說明這種「一快一慢」的學法會收斂，也指出 critic 該看哪些特徵，是由 actor 的參數決定的，不能隨便選。之後的 DDPG、TD3、SAC 都是這個架構。'
+                res: '論文說明這種「一快一慢」的學法，會走到再微調也不會變好的地方（不保證是全部裡面最好的）。也指出 critic 不用把每件事都學準，只要學好 actor 改進時用得到的那部分。之後的 DDPG、TD3、SAC 都是這個架構。'
             },
             dqn: {
                 q: 'Q-learning 的表格記不下遊戲畫面：畫面的可能性多到數不完。把表格換成神經網路又很容易學壞，因為連續的畫面長得太像，而且網路一改，要追的目標也跟著跑。',
@@ -300,7 +300,7 @@
                 q: '動作是連續的時候（例如馬達出 0.37 的力），當時的 actor 是輸出一個機率分布再抽動作。要算「該往哪改」，得把各種可能的動作都平均過一遍，關節一多就需要非常多資料。',
                 how: ['actor 直接輸出「一個」動作，同樣的狀態永遠給同樣的動作，這叫<b>確定性策略</b>。', '問 critic：「這個動作往哪邊挪一點，分數會變高？」', 'actor 照那個方向改。', '動作固定就不會自己探索，所以跟環境互動時，另外用一個會亂試的做法去收集資料。'],
                 ex: 'actor 現在出力 0.37，critic 說「再大一點分數更高」，actor 就往上調。不用把 0 到 1 的每一種力道都試過。',
-                res: '論文證明這樣算出來的改進方向是對的。在幾個測試問題上贏過機率式的做法，動作的維度越高，贏得越明顯。'
+                res: '以前大家以為，不先學會環境的規則就算不出這種改進方向，論文證明算得出來。動作越多維，贏機率式的做法越多：50 維的測試題，誤差小了好幾個數量級；也學會控制一隻有 20 個動作維度的模擬章魚手臂。'
             },
             ddqn: {
                 q: 'Q-learning 的目標會「挑最高分」。可是分數都是估計的，最高的那個常常只是剛好猜太高，所以越學越樂觀。大家知道理論上會這樣，但不確定 DQN 這種大網路是不是真的有問題。',
@@ -379,9 +379,9 @@
             },
             qmd3: {
                 q: 'Maxmin 和 TD3 為了不高估，都取最小的分數，結果變成<b>低估</b>：有些動作其實不錯，但分數被壓太低，actor 就不去選了。',
-                how: ['養好幾個 critic，各自給分。', '把分數排好，取<b>中間附近</b>的那個當目標，論文叫它「準中位數」，不取最小，也不取最大。', '用在選項型動作的叫 QMQ；用在連續動作的叫 QMD3，建在 TD3 上，actor 一樣晚一點才更新。', 'actor 由所有 critic 一起帶，不是只聽其中一個，探索會比較好。'],
-                ex: '四個 critic 給 43、47、51、60，真實大約 50。取最小是 43，低了 7 分；取中間會落在 47 到 51 之間，比較接近，也不會被 60 這種離譜的分數拉走。',
-                res: '論文的分析和實驗指出，低估的情況改善了，估計值也比 Maxmin、TD3 穩定很多，在選項型和連續型的任務都有測試。'
+                how: ['養好幾個 critic，各自給分。', '把分數由小到大排好，取「中間、稍微偏低」的那一個當目標，論文叫它<b>準中位數</b>：4 個 critic 取第 2 低，10 個取第 5 低。', '為什麼不乾脆取平均或正中間？critic 們通常一起猜得偏高，論文推導出這兩種取法還是會高估，所以要往下挪一點點。', '用在選項型動作的叫 QMQ；用在連續動作的叫 QMD3，建在 TD3 上，actor 一樣晚一點才更新。', 'actor 聽所有 critic 的平均意見，不是像 TD3 只聽第一個，探索會比較好。'],
+                ex: '真正的分數是 50，四個 critic 猜 45、51、55、65。取最小是 45，低了 5 分；取平均是 54，高了 4 分；準中位數取第 2 低，是 <b>51</b>，最接近，也不會被 65 這種離譜的分數拉走。',
+                res: '用 4 個 critic 在 8 個 MuJoCo 任務各跑 100 萬步，成績都是最高或並列最高，例如 HalfCheetah 拿到 12222 分，TD3 是 9842 分。critic 加到 15 個，估計更穩、成績也更好。如果只有 3 個以下，它就變回「取最小」。'
             },
             darc: {
                 q: 'DDPG 只有一個 critic，會高估；TD3 取最小，又會低估。大家一直在加 critic，卻很少人問：<b>多一個 actor</b> 有沒有用？',
