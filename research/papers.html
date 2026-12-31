@@ -155,6 +155,26 @@
         <h1>論文書架</h1>
         <p class="lead">我讀過、拿來做成互動 Demo 的論文放在最上面，附白話摘要；下面是網站上每個 Demo 背後的經典原始論文，照年份排，可以看資料探勘這幾十年是怎麼一路改良過來的。</p>
 
+        <h2>我自己的論文</h2>
+        <p class="sub">大學畢業專題，跟兩位同學一起做的。</p>
+        <div class="mine">
+            <article class="paper" style="--c: var(--accent2)">
+                <div class="top"><span class="yr">2025</span><span class="tag">深度強化學習</span><span class="tag" style="--c: var(--t-rule)">集成學習</span></div>
+                <h3>Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method</h3>
+                <p class="zh">MAMC：基於新穎 Q 函數集成之多演員—多評論家網路深度強化學習方法</p>
+                <p class="cite">大學資訊工程學系畢業專題（三人小組）。<i>arXiv:2510.01083</i>, 2025.</p>
+                <ul>
+                    <li><b>問題：</b>Actor-Critic 方法很依賴 critic 估的 Q 值，估太高（DDPG）會讓訓練不穩，估太低（TD3 取最小）又太保守；而且跟環境互動很貴，探索和利用要平衡。</li>
+                    <li><b>做法：</b>10 個 actor、10 個 critic、不固定配對。目標 Q 值＝每個 actor 在各 critic 間取第 q 分位、再在 actor 間取中位數，q 調整樂觀或保守。每個 actor 算「技術力」（分數）和「創造力」（critic 意見分歧程度），用非支配排序＋擁擠距離挑 ⌈√N<sub>A</sub>⌉ 位候選，隨機派一位去互動；最後只交出技術力最高的一個。</li>
+                    <li><b>結果：</b>MuJoCo 五個環境，dMAMC（TD3 版）、sMAMC（SAC 版）收斂比 TD3、DARC、SAC 快、更穩，sMAMC 在 Walker2d 超過 REDQ。q 在 0.2～0.3 穩健；多目標挑人比單目標好。</li>
+                </ul>
+                <div class="acts">
+                    <a class="go" href="mamc.html">看互動解說 →</a>
+                    <a href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">arXiv</a>
+                </div>
+            </article>
+        </div>
+
         <h2>我讀過的論文</h2>
         <p class="sub">每篇都做成可以一步一步操作的 Demo，數字跟論文的範例對得起來。</p>
         <div class="mine">

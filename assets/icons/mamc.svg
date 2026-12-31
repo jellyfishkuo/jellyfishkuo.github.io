@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#12121c" stroke="#3a3a52" stroke-width="2"/>
+  <!-- 帕雷托前沿：橘色階梯線連起最外圈的 actor，裡面的灰點被支配；左上角一頂學士帽 -->
+  <path d="M14 22H24V32H36V42H50" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="24" cy="22" r="4" fill="#06b6d4"/>
+  <circle cx="36" cy="32" r="4" fill="#06b6d4"/>
+  <circle cx="50" cy="42" r="4" fill="#06b6d4"/>
+  <circle cx="22" cy="44" r="3" fill="#4a4a6a"/>
+  <circle cx="30" cy="50" r="3" fill="#4a4a6a"/>
+  <circle cx="16" cy="36" r="3" fill="#4a4a6a"/>
+  <path d="M8 13l9-4 9 4-9 4z" fill="#8b5cf6"/>
+  <path d="M12 15v4c0 1.6 2.4 2.6 5 2.6s5-1 5-2.6v-4l-5 2.2z" fill="#8b5cf6"/>
+  <path d="M25 13v5" stroke="#8b5cf6" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

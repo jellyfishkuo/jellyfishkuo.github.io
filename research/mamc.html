@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/mamc.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/mamc-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/mamc-180.png">
+    <title>MAMC 多 Actor 多 Critic 強化學習｜果汁龍的研究</title>
+    <meta name="description" content="果汁龍的大學畢業專題：10 個 actor、10 個 critic 一起學，用分位數控制 Q 值估太高或太低，再用帕雷托前沿挑誰出去探索。從強化學習是什麼開始，一步一步自己按按看。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="MAMC 多 Actor 多 Critic 強化學習｜果汁龍的研究">
+    <meta property="og:description" content="果汁龍的大學畢業專題：10 個 actor、10 個 critic 一起學，用分位數控制 Q 值估太高或太低，再用帕雷托前沿挑誰出去探索。從強化學習是什麼開始，一步一步自己按按看。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/research/mamc.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/research-mamc.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="jfk-paint" content="off"><!-- 兩種主題的顏色都寫在下面 -->
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="../assets/theme.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: #05050a; --panel: #0f0f1a; --panel-2: #151527; --border: #262640;
+            --text: #e6e6f0; --muted: #8a8aa3; --accent: #7c3aed; --accent2: #06b6d4; --link: #22d3ee;
+            --good: #22c55e; --bad: #f87171; --warn: #f59e0b;
+            --f1: #f59e0b; --f2: #22d3ee; --f3: #a78bfa; --fx: #5b5b78;
+            --hl: rgba(124, 58, 237, 0.28); --hl2: rgba(6, 182, 212, 0.22);
+            --shadow: none; --bw: 1px;
+        }
+        :root[data-theme="light"] {
+            --bg: #e9f7d9; --panel: #ffffff; --panel-2: #f6fbef; --border: #1d2b12;
+            --text: #1d2b12; --muted: #4d5c40; --accent: #7c3aed; --accent2: #0e7490; --link: #0e7490;
+            --good: #15803d; --bad: #dc2626; --warn: #b45309;
+            --f1: #d97706; --f2: #0891b2; --f3: #7c3aed; --fx: #a3ad98;
+            --hl: rgba(255, 176, 46, 0.45); --hl2: rgba(155, 215, 47, 0.35);
+            --shadow: 4px 4px 0 #1d2b12; --bw: 2.5px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg); color: var(--text); line-height: 1.75; min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+        }
+        a { color: var(--link); }
+        .wrap { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+        .back { display: inline-block; margin-bottom: 1rem; }
+        .kicker { font: 0.75rem 'Space Mono', monospace; color: var(--accent2); letter-spacing: 0.1em; }
+        h1 { text-wrap: balance; font-family: 'Syne', 'Noto Sans TC', sans-serif; font-size: clamp(1.55rem, 6.4vw, 2.5rem); line-height: 1.2; margin: 0.25rem 0 0.6rem; }
+        [data-theme="light"] h1, [data-theme="light"] h2 { font-family: 'Noto Sans TC', sans-serif; font-weight: 900; }
+        .lead { color: var(--muted); max-width: 720px; }
+        h2 { font-size: clamp(1.2rem, 4.6vw, 1.45rem); line-height: 1.35; margin: 2.8rem 0 0.35rem; scroll-margin-top: 1rem; }
+        h2 .no { font: 700 0.8rem 'Space Mono', monospace; color: var(--accent2); display: block; letter-spacing: 0.08em; }
+        [data-theme="light"] h2::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; background: #e8413c; border: 2px solid #1d2b12; margin-right: 0.45em; vertical-align: 0.05em; }
+        [data-theme="light"] h2 { position: relative; padding-top: 1.25em; }
+        [data-theme="light"] h2 .no { position: absolute; left: 0; top: 0; }
+        h3 { font-size: 1.05rem; margin: 1.4rem 0 0.3rem; }
+        p { margin: 0.55rem 0; }
+        .sub { color: var(--muted); font-size: 0.92rem; }
+        ul.dots, ol.dots { margin: 0.5rem 0 0.5rem 1.3rem; }
+        ul.dots li, ol.dots li { margin: 0.25rem 0; }
+        b.k { color: var(--accent2); }
+        code, .mono { font-family: 'Space Mono', ui-monospace, monospace; font-size: 0.88em; }
+        .f { font-family: 'Times New Roman', 'Noto Serif TC', serif; font-style: italic; white-space: nowrap; }
+
+        .card {
+            background: var(--panel); border: var(--bw) solid var(--border); border-radius: 14px;
+            padding: 1rem; margin: 1rem 0; min-width: 0; box-shadow: var(--shadow);
+        }
+        .card.soft { background: var(--panel-2); }
+        .card h3:first-child { margin-top: 0; }
+        .tagline { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.2rem; }
+        .pill { font-size: 0.75rem; padding: 0.05rem 0.6rem; border-radius: 999px; border: 1px solid var(--accent2); color: var(--accent2); white-space: nowrap; }
+        [data-theme="light"] .pill { border: 2px solid #1d2b12; color: #1d2b12; background: #ffb02e; font-weight: 700; }
+
+        .btn {
+            font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; padding: 0.42rem 0.85rem; border-radius: 10px;
+            color: var(--text); background: var(--panel-2); border: 1px solid var(--border); white-space: nowrap;
+        }
+        .btn:hover { border-color: var(--accent2); }
+        .btn.go { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
+        .btn:disabled { opacity: 0.4; cursor: default; }
+        [data-theme="light"] .btn { border: 2px solid #1d2b12; background: #fff; box-shadow: 2px 2px 0 #1d2b12; }
+        [data-theme="light"] .btn.go { background: #ffb02e; color: #1d2b12; }
+        .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+        .row .sp { flex: 1; }
+        label.sl { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; flex-wrap: wrap; }
+        label.sl input[type=range] { width: 150px; accent-color: var(--accent); }
+        label.sl output { font-family: 'Space Mono', monospace; min-width: 2.6em; display: inline-block; }
+        .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+        .acts a { text-decoration: none; }
+
+        /* 名詞按鈕：點了跳出解釋 */
+        .term {
+            font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help;
+            border-bottom: 1.5px dashed var(--accent2); line-height: 1.3;
+        }
+        .term:hover, .term:focus-visible { color: var(--accent2); outline: none; }
+        [data-theme="light"] .term { border-bottom: 2px dotted #e8413c; font-weight: 700; }
+        .sheet {
+            position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 110%); z-index: 60;
+            width: min(100%, 560px); padding: 1rem 1.1rem 1.2rem; border-radius: 16px 16px 0 0;
+            background: var(--panel); border: var(--bw) solid var(--border); border-bottom: 0;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45); transition: transform 0.22s ease; visibility: hidden;
+        }
+        .sheet.on { transform: translate(-50%, 0); visibility: visible; }
+        .sheet h4 { font-size: 1.05rem; padding-right: 2.5rem; }
+        .sheet h4 small { color: var(--muted); font-weight: 400; margin-left: 0.4rem; font-size: 0.82rem; }
+        .sheet p { font-size: 0.95rem; }
+        .sheet .x { position: absolute; right: 0.7rem; top: 0.6rem; }
+        .sheet .more { font-size: 0.85rem; }
+
+        .jumps { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; margin: 1rem 0 0; font-size: 0.86rem; }
+        .jumps a { text-decoration: none; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); background: var(--panel); white-space: nowrap; }
+        [data-theme="light"] .jumps a { border: 2px solid #1d2b12; font-weight: 700; }
+
+        /* 一分鐘看懂 */
+        .minute { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); margin-top: 0.6rem; }
+        .minute > div { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.85rem; min-width: 0; }
+        [data-theme="light"] .minute > div { border-width: 2px; }
+        .minute .em { font-size: 1.5rem; line-height: 1; }
+        .minute b { display: block; margin: 0.3rem 0 0.1rem; }
+        .minute p { font-size: 0.9rem; margin: 0; color: var(--muted); }
+
+        /* 說明框（高度固定成最長那段） */
+        .explain {
+            background: var(--panel-2); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+            border-radius: 10px; padding: 0.65rem 0.85rem; font-size: 0.92rem; margin: 0.6rem 0;
+        }
+        [data-theme="light"] .explain { border: 2px solid #1d2b12; border-left-width: 7px; border-left-color: #ffb02e; }
+        .explain .h { font-weight: 700; display: block; margin-bottom: 0.15rem; }
+        .explain .ln { display: block; }
+        .stepno { font: 700 0.82rem 'Space Mono', monospace; color: var(--muted); }
+
+        /* 格子世界 */
+        .gw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 420px; margin: 0.6rem auto; }
+        .cell {
+            position: relative; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--panel-2); overflow: hidden; font-family: 'Space Mono', monospace;
+        }
+        [data-theme="light"] .cell { border: 2px solid #1d2b12; }
+        .cell .tint { position: absolute; inset: 0; }
+        .cell .qv { position: absolute; font-size: clamp(8px, 2.5vw, 11px); line-height: 1; color: var(--muted); }
+        .cell .qv.best { color: var(--text); font-weight: 700; }
+        .cell .qv.u { top: 3px; left: 50%; transform: translateX(-50%); }
+        .cell .qv.d { bottom: 3px; left: 50%; transform: translateX(-50%); }
+        .cell .qv.l { left: 3px; top: 50%; transform: translateY(-50%); }
+        .cell .qv.r { right: 3px; top: 50%; transform: translateY(-50%); }
+        .cell .ic { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(18px, 6vw, 28px); }
+        .cell .ar { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(16px, 5vw, 24px); color: var(--accent2); opacity: 0.55; font-weight: 700; }
+        .cell.here { outline: 3px solid var(--accent); outline-offset: -3px; }
+        .cell.trail { box-shadow: inset 0 0 0 2px var(--accent2); }
+        .gwstat { font-size: 0.85rem; color: var(--muted); text-align: center; }
+
+        /* 圖表 */
+        svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+        svg.chart text { fill: var(--muted); font-size: 11px; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+        svg.chart .axis { stroke: var(--border); stroke-width: 1; }
+        [data-theme="light"] svg.chart .axis { stroke: #8a9580; }
+        svg.chart .grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.7; }
+        svg.chart .zero { stroke: var(--good); stroke-width: 1.5; }
+        svg.chart .line { fill: none; stroke: var(--accent2); stroke-width: 2.5; }
+        svg.chart .ref1 { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 6 4; }
+        svg.chart .ref2 { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 6 4; }
+        svg.chart .t-bad { fill: var(--bad); } svg.chart .t-warn { fill: var(--warn); } svg.chart .t-good { fill: var(--good); } svg.chart .t-acc { fill: var(--accent2); }
+        svg.chart .t-text { fill: var(--text); }
+        svg.chart .mark { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+        svg.chart .dot { fill: var(--accent2); }
+        svg.chart .dot.guide { fill: var(--bad); }
+        svg.chart .qline { stroke: var(--accent); stroke-width: 2.5; }
+        svg.chart .bar-a { fill: var(--fx); } svg.chart .bar-b { fill: var(--accent2); }
+        svg.chart .bar-hi { fill: var(--f1); }
+        svg.chart .whisk { stroke: var(--text); stroke-width: 1.2; opacity: 0.7; }
+        .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; }
+        .legend i { display: inline-block; width: 1.4em; height: 0.3em; vertical-align: middle; margin-right: 0.35em; border-radius: 2px; }
+        .legend i.dash { background: none; border-top: 2.5px dashed; height: 0; }
+
+        /* Q 值表 */
+        .tblbox { overflow-x: auto; margin: 0.6rem 0; -webkit-overflow-scrolling: touch; }
+        table.q { border-collapse: separate; border-spacing: 2px; font-family: 'Space Mono', monospace; font-size: 12px; margin: 0 auto; }
+        table.q th, table.q td { min-width: 32px; height: 28px; text-align: center; border-radius: 5px; padding: 0 3px; }
+        table.q th { color: var(--muted); font-weight: 700; }
+        table.q td { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); transition: background 0.2s; }
+        [data-theme="light"] table.q td { border: 1.5px solid #c9d6bb; }
+        table.q td.blank { color: transparent; }
+        table.q td.pick { background: var(--hl); border-color: var(--accent); font-weight: 700; }
+        table.q td.v { background: var(--hl2); font-weight: 700; min-width: 44px; }
+        table.q td.v.med { background: var(--hl); border-color: var(--accent); }
+        table.q tr.sel th { color: var(--accent2); }
+        table.q tbody tr { cursor: pointer; }
+        @media (max-width: 440px) {
+            table.q { font-size: 11px; border-spacing: 2px; }
+            table.q th, table.q td { min-width: 22px; height: 24px; padding: 0; border-radius: 4px; }
+            table.q td.v { min-width: 36px; }
+        }
+        .rowdetail { font-size: 0.86rem; color: var(--muted); min-height: 3.4em; }
+        .bigy { font-family: 'Space Mono', monospace; font-size: 1rem; text-align: center; padding: 0.4rem; border-radius: 10px; background: var(--panel-2); border: 1px dashed var(--border); }
+
+        /* 散布圖 */
+        svg.chart .pt { stroke: var(--panel); stroke-width: 1.5; cursor: pointer; }
+        svg.chart .pt.f0 { fill: var(--fx); }
+        svg.chart .pt.f1 { fill: var(--f1); } svg.chart .pt.f2 { fill: var(--f2); } svg.chart .pt.f3 { fill: var(--f3); } svg.chart .pt.f4 { fill: var(--fx); }
+        svg.chart .fl { fill: none; stroke-width: 2; opacity: 0.85; }
+        svg.chart .fl.f1 { stroke: var(--f1); } svg.chart .fl.f2 { stroke: var(--f2); } svg.chart .fl.f3 { stroke: var(--f3); } svg.chart .fl.f4 { stroke: var(--fx); }
+        svg.chart .ring { fill: none; stroke: var(--bad); stroke-width: 2.2; }
+        svg.chart .chosen { fill: none; stroke: var(--text); stroke-width: 2.6; }
+        svg.chart .lbl { fill: var(--text); font-size: 10px; font-weight: 700; pointer-events: none; }
+        svg.chart .star { fill: var(--good); font-size: 15px; }
+        .info { font-size: 0.86rem; color: var(--muted); min-height: 1.8em; text-align: center; }
+
+        /* 演算法 */
+        .algo { display: grid; gap: 1rem; }
+        @media (min-width: 900px) { .algo { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; } }
+        pre.code {
+            font-family: 'Space Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.65; overflow-x: auto;
+            background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0; max-width: 100%;
+        }
+        [data-theme="light"] pre.code { border: 2px solid #1d2b12; background: #fbfdf7; }
+        pre.code .l { display: block; padding: 0 0.8rem; white-space: pre; }
+        pre.code .l.on { background: var(--hl); }
+        pre.code .c { color: var(--muted); }
+        .flow { display: grid; gap: 0.35rem; }
+        .flow .bx { border: 1px solid var(--border); border-radius: 10px; padding: 0.4rem 0.7rem; background: var(--panel-2); font-size: 0.9rem; transition: background 0.2s, border-color 0.2s; }
+        [data-theme="light"] .flow .bx { border: 2px solid #1d2b12; }
+        .flow .bx.on { background: var(--hl); border-color: var(--accent); }
+        .flow .bx small { color: var(--muted); display: block; font-size: 0.78rem; line-height: 1.45; }
+        .flow .ar { text-align: center; color: var(--muted); font-size: 0.8rem; line-height: 1; }
+        .chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 0.3rem; }
+        .chips span { font: 700 10px 'Space Mono', monospace; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); }
+        .chips span.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* 表格 */
+        .tbl { overflow-x: auto; margin: 0.6rem 0; }
+        table.t { border-collapse: collapse; font-size: 0.86rem; width: 100%; min-width: 460px; }
+        table.t th, table.t td { border-bottom: 1px solid var(--border); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
+        [data-theme="light"] table.t th, [data-theme="light"] table.t td { border-bottom-color: #c9d6bb; }
+        table.t th { color: var(--muted); font-weight: 700; white-space: nowrap; }
+        table.t td.n { font-family: 'Space Mono', monospace; text-align: right; white-space: nowrap; }
+        table.t tr.me td { background: var(--hl2); font-weight: 700; }
+
+        /* 名詞小辭典 */
+        .gl-tools { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .gl-tools input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; padding: 0.45rem 0.75rem; border-radius: 10px; color: var(--text); background: var(--panel); border: 1px solid var(--border); }
+        [data-theme="light"] .gl-tools input { border: 2px solid #1d2b12; }
+        .gl { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin-top: 0.8rem; }
+        .gl dl { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem 0.8rem; min-width: 0; }
+        [data-theme="light"] .gl dl { border: 2px solid #1d2b12; box-shadow: 3px 3px 0 #1d2b12; }
+        .gl dt { font-weight: 700; }
+        .gl dt small { color: var(--muted); font-weight: 400; margin-left: 0.35rem; font-size: 0.8rem; }
+        .gl dd { font-size: 0.9rem; color: var(--muted); }
+        .gl dl.flash { border-color: var(--accent2); box-shadow: 0 0 0 3px var(--hl2); }
+        .count { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+
+        /* 小測驗 */
+        .quiz { display: grid; gap: 0.8rem; }
+        .qz { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; }
+        [data-theme="light"] .qz { border: 2px solid #1d2b12; box-shadow: 3px 3px 0 #1d2b12; }
+        .qz .qq { font-weight: 700; }
+        .qz .opts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+        .qz .opts .btn { white-space: normal; text-align: left; font-weight: 400; }
+        .qz .opts .btn.ok { border-color: var(--good); background: rgba(34, 197, 94, 0.18); }
+        .qz .opts .btn.ng { border-color: var(--bad); background: rgba(248, 113, 113, 0.16); }
+        .qz .why { font-size: 0.88rem; color: var(--muted); visibility: hidden; }
+        .qz.done .why { visibility: visible; }
+
+        details.code-dl summary { cursor: pointer; font-weight: 700; }
+        details.code-dl pre.code { margin-top: 0.6rem; max-height: 520px; }
+        details.code-dl pre.code .l { white-space: pre; }
+
+        .note { font-size: 0.85rem; color: var(--muted); }
+        .warnbox { border-left: 4px solid var(--warn); padding: 0.3rem 0.7rem; font-size: 0.88rem; color: var(--muted); margin: 0.6rem 0; }
+        .two { display: grid; gap: 1rem; }
+        @media (min-width: 760px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
+        <div class="kicker">// MY CAPSTONE · 大學畢業專題 · arXiv 2025</div>
+        <h1>MAMC：10 個演員、10 個評審，一起學會控制機器人</h1>
+        <p class="lead">Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method。這是我和兩位同學一起做的大學畢業專題。這頁從「強化學習是什麼」講起，每個名詞都可以點（<button type="button" class="term" data-t="term">像這樣</button>），每個步驟都可以自己按按看。</p>
+        <div class="tagline"><span class="pill">深度強化學習</span><span class="pill">Actor-Critic</span><span class="pill">集成學習</span><span class="pill">多目標選擇</span><span class="pill">MuJoCo</span></div>
+        <div class="acts">
+            <a class="btn go" href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">📄 論文（arXiv:2510.01083）</a>
+            <a class="btn" href="#glossary">📖 名詞小辭典</a>
+            <a class="btn" href="code/mamc_core.py" download>⬇ 下載 Python 範例</a>
+        </div>
+        <nav class="jumps" aria-label="目錄">
+            <a href="#minute">一分鐘看懂</a><a href="#rl">強化學習</a><a href="#bias">估太高的問題</a><a href="#target">目標 Q 值</a><a href="#select">選誰去探索</a><a href="#algo">整個流程</a><a href="#theory">為什麼比較穩</a><a href="#results">實驗結果</a><a href="#glossary">名詞小辭典</a><a href="#quiz">小測驗</a>
+        </nav>
+
+        <!-- ───────────── 一分鐘看懂 ───────────── -->
+        <h2 id="minute"><span class="no">// 00</span>一分鐘看懂</h2>
+        <p>想像要教一隻機器狗跑步。沒有人能告訴它每一秒每條腿該出多少力，只能讓它自己試，跑得遠就給分、跌倒就扣分，這叫<button type="button" class="term" data-t="rl">強化學習</button>。</p>
+        <div class="minute">
+            <div><span class="em">🎭</span><b>演員（actor）負責做</b><p>看到現在的姿勢，決定每條腿出多少力。以前的方法大多只有 1～2 個演員，我們放 10 個。</p></div>
+            <div><span class="em">🧑‍⚖️</span><b>評審（critic）負責打分</b><p>猜「這樣做，之後總共能拿幾分」（Q 值）。一個評審常常猜太高或太低，我們請 10 個評審。</p></div>
+            <div><span class="em">📊</span><b>分數排好，取偏低的那個</b><p>10 個評審的分數由小到大排，取第 20% 位置的那個（分位數 q = 0.2）。q 調高就比較樂觀、調低就比較保守。</p></div>
+            <div><span class="em">🏅</span><b>誰出去練習？看兩項能力</b><p>「技術力」＝評審覺得他做得多好；「創造力」＝評審們意見多不一致（代表還沒摸清楚、值得去試）。用帕雷托前沿挑出兩邊都不差的人。</p></div>
+            <div><span class="em">🤖</span><b>最後只派一位上場</b><p>訓練完只交出技術力最高的那個演員，真正使用時不用跑 10 個網路，省電省算力。</p></div>
+            <div><span class="em">📈</span><b>結果</b><p>在 5 個機器人模擬環境裡，MAMC 比 TD3、SAC 等知名方法學得更快、更穩，分數相當或更好。</p></div>
+        </div>
+
+        <!-- ───────────── 強化學習 ───────────── -->
+        <h2 id="rl"><span class="no">// 01</span>先玩玩看：強化學習是什麼？</h2>
+        <p>下面是一個 4×4 的小格子世界。果汁龍 🐲（<button type="button" class="term" data-t="agent">agent</button>）從左下角出發，想走到右上角喝 🧃（+10 分），掉進 🕳️ 扣 10 分，每走一步扣 1 分（催牠快一點）。牠一開始什麼都不知道，只能邊走邊學。</p>
+        <p>每格的四個小數字是牠記下來的 <button type="button" class="term" data-t="q">Q 值</button>：在這格往上／下／左／右走，「之後總共大概能拿幾分」。每走一步，就用 <button type="button" class="term" data-t="td">TD 誤差</button>修正一下剛剛那格的數字，這就是 <button type="button" class="term" data-t="qlearning">Q-learning</button>。</p>
+        <div class="card">
+            <div class="row">
+                <button type="button" class="btn go" id="gwStep">走一步</button>
+                <button type="button" class="btn" id="gwEp">走完一回合</button>
+                <button type="button" class="btn" id="gwTrain">訓練 50 回合</button>
+                <button type="button" class="btn" id="gwReset">全部忘掉</button>
+            </div>
+            <div class="row">
+                <label class="sl">探索率 <button type="button" class="term" data-t="epsilon">ε</button> <input type="range" id="gwEps" min="0" max="1" step="0.05" value="0.2"><output id="gwEpsO">0.20</output></label>
+            </div>
+            <div class="gw" id="gw" aria-label="格子世界"></div>
+            <div class="gwstat" id="gwStat">第 1 回合・第 0 步</div>
+            <div class="explain" id="gwExp"></div>
+            <p class="note">學習率 α = 0.5、<button type="button" class="term" data-t="gamma">折扣因子 γ</button> = 0.9。訓練 50 回合之後，淡藍色箭頭（每格 Q 值最大的方向）會連成一條到 🧃 的路。把 ε 調成 0 再按「走完一回合」，牠就只照學到的路走。</p>
+        </div>
+        <h3>格子很少可以用表格記，機器人怎麼辦？</h3>
+        <p>格子世界只有 16 格 × 4 個動作，表格放得下。但控制機器人時，<button type="button" class="term" data-t="state">狀態</button>是幾十到幾百個實數（例如 Humanoid 有 348 個數字），<button type="button" class="term" data-t="action">動作</button>是每個關節出多少力（−1 到 1 之間任何數，叫<button type="button" class="term" data-t="continuous">連續動作</button>），根本列不完。</p>
+        <p>所以改用<button type="button" class="term" data-t="nn">神經網路</button>來「猜」Q 值（這就是 <button type="button" class="term" data-t="dqn">DQN</button>），再分工成兩種網路，叫 <button type="button" class="term" data-t="ac">Actor-Critic</button>：</p>
+        <ul class="dots">
+            <li><button type="button" class="term" data-t="actor">actor（演員）</button>：輸入狀態、直接輸出動作。</li>
+            <li><button type="button" class="term" data-t="critic">critic（評審）</button>：輸入狀態＋動作，輸出 Q 值。actor 往「critic 給分更高」的方向調整自己。</li>
+        </ul>
+        <p>critic 自己則用跟上面格子世界一樣的方法學：<span class="f">目標 y = r + γ·Q(s′, a′)</span>，把「我猜的 Q(s, a)」往目標拉近。問題就出在：<b>critic 是猜的，猜錯會一路傳下去</b>。</p>
+
+        <!-- ───────────── 高估 ───────────── -->
+        <h2 id="bias"><span class="no">// 02</span>評審為什麼會「估太高」？</h2>
+        <p>假設有 8 個動作，其實每個都一樣好（真實 Q 值都是 50）。但評審是猜的，每個動作的分數都帶一點雜訊，有的猜 53、有的猜 47。actor 會挑「評審給分最高」的那個動作，挑出來的那個剛好是<b>被猜得最高的</b>，所以平均起來一定偏高。這叫<button type="button" class="term" data-t="over">高估</button>，會讓 actor 一直去追其實沒那麼好的動作。</p>
+        <p>反過來，<button type="button" class="term" data-t="td3">TD3</button> 用兩個評審取比較小的，可以壓住高估，但又容易<button type="button" class="term" data-t="under">低估</button>，actor 變得太保守。MAMC 的做法是：請很多個評審，把分數排好，取第 q 個<button type="button" class="term" data-t="quantile">分位數</button>，用 q 這個旋鈕決定要多保守。</p>
+        <div class="card">
+            <div class="row">
+                <label class="sl">評審數 N<sub>C</sub> <input type="range" id="bN" min="2" max="15" step="1" value="10"><output id="bNO">10</output></label>
+                <label class="sl">分位數 q <input type="range" id="bQ" min="0" max="1" step="0.05" value="0.2"><output id="bQO">0.20</output></label>
+                <span class="sp"></span>
+                <button type="button" class="btn" id="bAgain">再抽一次</button>
+            </div>
+            <h3>這一次：被挑中的動作，N<sub>C</sub> 位評審各給幾分</h3>
+            <svg class="chart" id="bOne" viewBox="0 0 340 92" role="img" aria-label="評審分數"></svg>
+            <div class="explain" id="bOneExp"></div>
+            <h3>抽 4000 次的平均誤差（0 ＝ 剛好）</h3>
+            <svg class="chart" id="bCurve" viewBox="0 0 340 214" role="img" aria-label="不同 q 的平均誤差"></svg>
+            <div class="legend">
+                <span><i style="background: var(--accent2)"></i>MAMC：取第 q 分位</span>
+                <span><i class="dash" style="color: var(--bad)"></i>DDPG：一位評審</span>
+                <span><i class="dash" style="color: var(--warn)"></i>TD3：兩位取小</span>
+                <span><i style="background: var(--good)"></i>真實值</span>
+            </div>
+            <p class="note">模擬設定：8 個動作的真實 Q 值都是 50，每位評審對每個動作的猜測 = 50 + 雜訊（標準差 6）。actor 跟著「帶它的那位評審」挑最高分的動作（紅點就是那位評審）。這是說明原理的玩具模型。玩具裡 TD3 剛好接近 0：一位評審偏高、另一位沒偏，取小剛好抵銷；真正訓練時兩位評審都往「取小」的同一個目標學，會一起被往下拉，所以 TD3 容易低估。誤差也會一輪一輪累積，影響比玩具大。</p>
+        </div>
+        <p>可以看到：一位評審（<button type="button" class="term" data-t="ddpg">DDPG</button>）明顯高估；q 越小越保守，q = 0 就是取最小值，會低估；中間某個 q 剛好打平。</p>
+        <p>那為什麼論文預設 <b>q = 0.2</b>，比玩具裡打平的位置還保守？因為玩具只看一步。真正訓練時，這一步的目標 y 會變成下一步的「下一格 Q 值」，高估會一輪一輪滾大、讓 actor 追錯方向，所以實務上寧可稍微保守一點。論文實驗也發現 q 在 0.2～0.3 附近表現最穩（第 07 段）。</p>
+        <h3>分位數怎麼算？</h3>
+        <p>把 n 個分數由小到大排成 x<sub>1</sub> ≤ x<sub>2</sub> ≤ … ≤ x<sub>n</sub>。位置 <span class="f">i = (n − 1)·q</span>，如果剛好是整數就直接取那一個；如果落在兩個數中間，就按比例<button type="button" class="term" data-t="interp">內插</button>。例如 10 個數、q = 0.2：位置 = 9 × 0.2 = 1.8，在第 2 個和第 3 個之間、靠近第 3 個（0.8），所以答案 = x<sub>2</sub> + 0.8 ×（x<sub>3</sub> − x<sub>2</sub>）。上面的說明框每次都會照這個算給你看。</p>
+
+        <!-- ───────────── 目標 Q 值 ───────────── -->
+        <h2 id="target"><span class="no">// 03</span>MAMC 怎麼算「目標 Q 值」</h2>
+        <p>critic 學習時需要一個目標 <span class="f">y = r + γ·V̂(s′)</span>：這一步拿到的回饋 r，加上「下一個狀態 s′ 還值多少分」。MAMC 有 10 個 actor、10 個 critic，所以 V̂(s′) 要把 100 個分數合成一個，論文的方法（式 1、2）是：</p>
+        <ol class="dots">
+            <li>每個 actor 對 s′ 提出下一步動作，每個<button type="button" class="term" data-t="target">目標 critic</button> 幫它打分 → 10 × 10 的表。</li>
+            <li>每一列（同一個 actor）取第 q 分位 → 這個 actor 的 V<sub>i</sub>。<b>評審之間用分位數</b>，可以調樂觀或保守。</li>
+            <li>10 個 V<sub>i</sub> 取<button type="button" class="term" data-t="median">中位數</button> → V<sub>A</sub>。<b>演員之間用中位數</b>，不讓某個特別亂來的 actor 主導。</li>
+            <li>y = r + γ·V<sub>A</sub>，所有 critic 都往這個 y 學（最小化 (Q(s,a) − y)²）。</li>
+        </ol>
+        <div class="card">
+            <div class="row">
+                <button type="button" class="btn" id="tPrev">◀ 上一步</button>
+                <span class="stepno" id="tNo">步驟 1 / 5</span>
+                <button type="button" class="btn go" id="tNext">下一步 ▶</button>
+                <span class="sp"></span>
+                <label class="sl">q <input type="range" id="tQ" min="0" max="1" step="0.05" value="0.2"><output id="tQO">0.20</output></label>
+                <button type="button" class="btn" id="tNew">換一筆經驗</button>
+            </div>
+            <div class="explain" id="tExp"></div>
+            <div class="tblbox"><table class="q" id="tTbl"></table></div>
+            <div class="rowdetail" id="tRow">點表格的任何一列，看那一列排序後怎麼取分位數。</div>
+            <div class="bigy" id="tY">y = r + γ · V<sub>A</sub> = ?</div>
+        </div>
+        <p class="note">TD3 版（論文稱 dMAMC）在打分前會在 actor 的動作上加一點小雜訊（目標策略平滑）；SAC 版（sMAMC）的 actor 本來就是從機率分布抽動作，V<sub>i</sub> 還要減掉 <span class="f">α·log π</span>（<button type="button" class="term" data-t="entropy">熵</button>的獎勵）。表裡的分數已經包含這些。</p>
+
+        <!-- ───────────── 選 actor ───────────── -->
+        <h2 id="select"><span class="no">// 04</span>10 個 actor，派誰出去跟環境互動？</h2>
+        <p>每走一步只能派一個 actor 去環境裡實際做動作、收集經驗。派誰很重要，這就是<button type="button" class="term" data-t="explore">探索與利用</button>的取捨：</p>
+        <ul class="dots">
+            <li><button type="button" class="term" data-t="skill">技術力 J<sub>S</sub></button>（利用）：評審們（取第 q 分位）認為他的動作平均值幾分。高 → 在已知不錯的地方細修。</li>
+            <li><button type="button" class="term" data-t="creativity">創造力 J<sub>C</sub></button>（探索）：每位評審的分數跟整合分數差多少（取絕對值平均）。評審意見越分歧，代表這種動作還沒摸清楚，越值得去試。</li>
+        </ul>
+        <p>兩項都是用一批經驗裡的狀態平均出來的，<b>不用額外跟環境互動</b>，只看評審們的分數就算得出來。接著不把兩項加權相加（那樣還要決定權重），而是用<button type="button" class="term" data-t="nds">非支配排序</button>：</p>
+        <div class="card">
+            <div class="row">
+                <button type="button" class="btn" id="sPrev">◀ 上一步</button>
+                <span class="stepno" id="sNo">步驟 1 / 5</span>
+                <button type="button" class="btn go" id="sNext">下一步 ▶</button>
+                <span class="sp"></span>
+                <label class="sl">actor 數 N<sub>A</sub> <input type="range" id="sN" min="4" max="15" step="1" value="10"><output id="sNO">10</output></label>
+                <button type="button" class="btn" id="sNew">換一批 actor</button>
+            </div>
+            <div class="explain" id="sExp"></div>
+            <svg class="chart" id="sPlot" viewBox="0 0 340 250" role="img" aria-label="技術力與創造力散布圖"></svg>
+            <div class="info" id="sInfo">點任何一個點，看那個 actor 的數字。</div>
+            <div class="row" style="justify-content: center"><button type="button" class="btn" id="sRoll" disabled>🎲 再擲一次骰子</button></div>
+        </div>
+        <p>為什麼候選裡還要「隨機」選？前沿上有的 actor 技術力高（適合細修），有的創造力高（適合探索），隨機輪流派，探索和利用都會分到機會，又不用多一個要調的參數。論文的消融實驗（Ant-v5，8 次平均）也證實：用多目標挑人，比把兩項正規化後相加（單目標）好：</p>
+        <svg class="chart" id="soMo" viewBox="0 0 340 190" role="img" aria-label="單目標與多目標比較" style="max-width: 560px"></svg>
+        <div class="legend"><span><i style="background: var(--fx)"></i>單目標（兩項相加）</span><span><i style="background: var(--accent2)"></i>多目標（MAMC）</span><span>細線＝±1 標準差</span></div>
+
+        <!-- ───────────── 演算法 ───────────── -->
+        <h2 id="algo"><span class="no">// 05</span>整個流程跑一輪</h2>
+        <p>把上面的零件組起來，就是論文的演算法 1。每一輪分四段：<b>訓練 critics → 訓練 actors → 評估挑人 → 和環境互動</b>，然後一直重複，直到跑滿步數（實驗是 30 萬步）。</p>
+        <div class="card">
+            <div class="row">
+                <button type="button" class="btn" id="aPrev">◀ 上一步</button>
+                <span class="stepno" id="aNo">步驟 1 / 8</span>
+                <button type="button" class="btn go" id="aNext">下一步 ▶</button>
+            </div>
+            <div class="explain" id="aExp"></div>
+            <div class="algo">
+                <pre class="code" id="aCode" aria-label="演算法 1"></pre>
+                <div class="flow" id="aFlow">
+                    <div class="bx" data-b="init">🧱 初始化<small>10 個 actor、10 個 critic、10 個目標 critic、空的經驗回放區</small></div>
+                    <div class="ar">↓</div>
+                    <div class="bx" data-b="critic">🧑‍⚖️ 訓練 critics（重複 M 次）<small>目標 y 用上面第 03 段的方法算</small></div>
+                    <div class="ar">↓</div>
+                    <div class="bx" data-b="actor">🎭 訓練 actors（重複 M 次）<small>每次換一位 critic 帶全部 actor</small><div class="chips" id="aChips"></div></div>
+                    <div class="ar">↓</div>
+                    <div class="bx" data-b="eval">📏 算技術力、創造力<small>第 04 段</small></div>
+                    <div class="ar">↓</div>
+                    <div class="bx" data-b="select">🏅 非支配排序挑候選、隨機派一位<small>候選 ⌈√N<sub>A</sub>⌉ 位</small></div>
+                    <div class="ar">↓</div>
+                    <div class="bx" data-b="env">🤖 和環境互動、存經驗<small>(s, a, r, s′) 放進回放區</small></div>
+                    <div class="ar">↓</div>
+                    <div class="bx" data-b="best">⭐ 記下技術力最高的 actor<small>最後交出去的就是它</small></div>
+                    <div class="ar">↺ 回到「訓練 critics」</div>
+                </div>
+            </div>
+        </div>
+        <p>幾個實作細節：</p>
+        <ul class="dots">
+            <li><button type="button" class="term" data-t="buffer">經驗回放區</button>：走過的每一步都存起來，訓練時隨機抽 256 筆一<button type="button" class="term" data-t="batch">批</button>。一開始先用隨機動作走 5000 步，讓回放區有東西可以抽。</li>
+            <li><button type="button" class="term" data-t="smr">SMR（多重樣本重用）</button>：同一批經驗重複拿來更新 M = 10 次，用更少的互動學更多。為了公平，比較的方法也都加上 SMR。</li>
+            <li>actor 和 critic 之間<b>沒有固定配對</b>：critic 輪流帶全部 actor（k ← k mod N<sub>C</sub> + 1），每個 actor 都聽過每位評審的意見。</li>
+            <li><button type="button" class="term" data-t="soft">軟更新</button>：目標 critic 每次只往 critic 靠近 0.5%（τ = 0.005），讓目標 y 不要一直亂跳。</li>
+            <li>評估 actor 用的是 critic，不是目標 critic，因為引導 actor 的是 critic；目標 critic 只負責讓 critic 訓練穩定。</li>
+        </ul>
+
+        <!-- ───────────── 理論 ───────────── -->
+        <h2 id="theory"><span class="no">// 06</span>為什麼多一點評審會比較穩？</h2>
+        <p>直覺：一個人猜體重可能差很多，十個人猜完取中間，通常就穩很多。下面每個點是一次「估計」：上排只問 1 位評審，下排問 N 位取平均。點散得越開，<button type="button" class="term" data-t="variance">變異數</button>越大，critic 學到的目標就越亂跳。</p>
+        <div class="card">
+            <div class="row">
+                <label class="sl">評審數 N <input type="range" id="vN" min="1" max="15" step="1" value="10"><output id="vNO">10</output></label>
+                <span class="sp"></span>
+                <button type="button" class="btn" id="vAgain">再抽 200 次</button>
+            </div>
+            <svg class="chart" id="vPlot" viewBox="0 0 340 130" role="img" aria-label="一位評審與 N 位評審的散布"></svg>
+            <div class="explain" id="vExp"></div>
+        </div>
+        <p>論文第五章把這個直覺寫成定理（以 TD3 版為例）：</p>
+        <ul class="dots">
+            <li><b>定理 1</b>：目標 Q 值裡用多個 actor（取中位數）的變異數，比只用一個 actor 小。條件是「最亂的 actor 的變異數 ÷ 最穩的 actor 的變異數 ≤ N<sub>A</sub>」，actor 越多越容易成立。（證明時假設分布對稱，中位數＝平均。）</li>
+            <li><b>定理 2</b>：多個 critic 取分位數的變異數，比只用一個 critic 小。條件類似，上界跟 N<sub>C</sub> 成正比，critic 越多越容易成立。</li>
+            <li><b>定理 3、4</b>：MAMC 的估計誤差一定夾在「只用最低分 critic」和「只用最高分 critic」之間，也夾在「只用最差 actor」和「只用最好 actor」之間，不會比極端情況更糟。</li>
+        </ul>
+        <p class="warnbox">這些是在一些假設下的性質，不是保證每次都比較好；所以下面還是要用實驗來驗證。</p>
+
+        <!-- ───────────── 實驗 ───────────── -->
+        <h2 id="results"><span class="no">// 07</span>實驗結果</h2>
+        <p>我們在 <button type="button" class="term" data-t="mujoco">MuJoCo</button> 物理模擬的 5 個機器人環境測試（v5 版本）：</p>
+        <div class="tbl"><table class="t">
+            <thead><tr><th>環境</th><th>長怎樣</th><th>狀態維度</th><th>動作維度</th><th>難度</th></tr></thead>
+            <tbody>
+                <tr><td>Hopper</td><td>2D 單腳跳（像袋鼠）</td><td class="n">11</td><td class="n">3</td><td>簡單</td></tr>
+                <tr><td>HalfCheetah</td><td>2D 獵豹奔跑</td><td class="n">17</td><td class="n">6</td><td>中等</td></tr>
+                <tr><td>Walker2d</td><td>2D 雙腳走路</td><td class="n">17</td><td class="n">6</td><td>中等</td></tr>
+                <tr><td>Ant</td><td>3D 四腳螞蟻</td><td class="n">105</td><td class="n">8</td><td>困難</td></tr>
+                <tr><td>Humanoid</td><td>3D 人形，要保持平衡</td><td class="n">348</td><td class="n">17</td><td>困難</td></tr>
+            </tbody>
+        </table></div>
+        <p>比較對象是四個知名方法（都加上 SMR，比原版更強）。每個方法跑 30 萬步、每 1000 步測 20 局，結果取 10 個<button type="button" class="term" data-t="seed">隨機種子</button>的平均，顯著性用 <button type="button" class="term" data-t="wilcoxon">Wilcoxon 秩和檢定</button>（0.05）：</p>
+        <div class="tbl"><table class="t">
+            <thead><tr><th>方法</th><th>actor 數</th><th>critic 數</th><th>特色</th></tr></thead>
+            <tbody>
+                <tr><td><button type="button" class="term" data-t="td3">TD3</button>-SMR</td><td class="n">1</td><td class="n">2</td><td>兩個 critic 取小，<button type="button" class="term" data-t="deterministic">確定性策略</button></td></tr>
+                <tr><td><button type="button" class="term" data-t="darc">DARC</button>-SMR</td><td class="n">2</td><td class="n">2</td><td>雙 actor 雙 critic</td></tr>
+                <tr><td><button type="button" class="term" data-t="sac">SAC</button>-SMR</td><td class="n">1</td><td class="n">2</td><td>隨機策略＋熵獎勵</td></tr>
+                <tr><td><button type="button" class="term" data-t="redq">REDQ</button>-SMR</td><td class="n">1</td><td class="n">10</td><td>10 個 critic 隨機挑 2 個取小</td></tr>
+                <tr class="me"><td>MAMC</td><td class="n">10</td><td class="n">10</td><td>分位數集成＋多目標挑 actor（q = 0.2）</td></tr>
+            </tbody>
+        </table></div>
+        <div class="two">
+            <div class="card soft">
+                <h3>dMAMC（TD3 版）</h3>
+                <ul class="dots">
+                    <li>在比較複雜的 Walker2d、Ant、Humanoid 收斂得更快，效率比 DARC-SMR、TD3-SMR、SAC-SMR 好。</li>
+                    <li>明顯提升了 TD3-SMR，也贏過 SAC-SMR。</li>
+                    <li>跟 REDQ-SMR 比只有 Walker2d 打平。我們另外比了 TD3-SMR 和 SAC-SMR，發現隨機策略（SAC 系）在多數環境本來就比較強，這應該是主要原因。</li>
+                </ul>
+            </div>
+            <div class="card soft">
+                <h3>sMAMC（SAC 版）</h3>
+                <ul class="dots">
+                    <li>跟 TD3 系的方法比，5 個環境都是最好。</li>
+                    <li>跟 SAC 系比收斂更快，大多數環境最後跟 REDQ-SMR 差不多，Walker2d 還超過 REDQ-SMR。</li>
+                    <li>整體來說：MAMC 讓分數上升得更平穩、標準差範圍更小。</li>
+                </ul>
+            </div>
+        </div>
+        <h3>分位數 q 要設多少？</h3>
+        <p>q 越大，估出來的 Q 值越高（越樂觀）。最貼近真實回報的 q：HalfCheetah 是 0.4、Walker2d 是 0.3；但平均分數最高的卻是 HalfCheetah q = 0.5、Walker2d q = 0.2。可見不同環境偏好不同，偏悲觀的環境適合 0.2～0.3，偏樂觀的適合 0.3～0.4，<b>0.3 附近算是穩健的選擇</b>。</p>
+        <svg class="chart" id="qPlot" viewBox="0 0 340 230" role="img" aria-label="不同 q 的平均分數" style="max-width: 640px"></svg>
+        <div class="legend"><span><i style="background: var(--accent2)"></i>平均分數</span><span><i style="background: var(--f1)"></i>這個環境最高分的 q</span><span>細線＝±1 標準差（論文表 5）</span></div>
+        <h3>actor、critic 要幾個？</h3>
+        <p>在 HalfCheetah、Ant、Humanoid 試了 N<sub>A</sub>、N<sub>C</sub> ∈ {2, 5, 10, 15} 的組合（各 5 次）：actor 10 個時 HalfCheetah 和 Humanoid 最好，再多（15）或再少（5、2）都變差；critic 10 個在三個環境都最穩。所以建議 <b>10 個 actor、10 個 critic</b>。</p>
+        <h3>挑人的機制準不準？</h3>
+        <ul class="dots">
+            <li>拿「技術力排名」和「每個 actor 實際玩 20 局的分數排名」算<button type="button" class="term" data-t="spearman">斯皮爾曼相關係數</button>：HalfCheetah、Humanoid 夠準，其他環境還排不太準。</li>
+            <li>畫出訓練中的帕雷托前沿：表現最好的 actor 大多落在前沿上（前沿的設計合理），但最後被派出去的那位不一定就是最好的那位，候選的挑法還有改進空間。</li>
+        </ul>
+
+        <h3>結論與未來方向</h3>
+        <p>MAMC 用「分位數整合多個 critic」控制 Q 值估太高或太低，用「技術力＋創造力的非支配排序」挑 actor 平衡探索與利用，最後只派一個 actor 上場。實驗上學得更快、更穩；消融實驗也證明多目標挑人比單目標好。接下來想做的是：<b>讓 q 自己隨環境調整</b>（不用人去試），以及<b>重新設計挑人的機制</b>，更準地挑到真正最好的 actor。</p>
+
+        <div class="card">
+            <h3>📄 論文</h3>
+            <p><b>Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method</b><br>
+                <span class="sub">中文題目：基於新穎 Q 函數集成之多演員—多評論家網路深度強化學習方法｜大學資訊工程學系畢業專題（三人小組），arXiv:2510.01083，2025。</span></p>
+            <p class="sub">主要貢獻：① 可調參數的分位數集成估計器，整合多 actor 與多 critic 作為 critic 的目標 Q 值；② 用技術力與創造力評估 actor，平衡探索與利用；③ 實驗與消融實驗證明有效。</p>
+            <div class="acts">
+                <a class="btn go" href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">arXiv 頁面</a>
+                <a class="btn" href="https://arxiv.org/pdf/2510.01083" target="_blank" rel="noopener">PDF</a>
+                <a class="btn" href="papers.html">論文書架</a>
+            </div>
+        </div>
+
+        <!-- ───────────── 名詞小辭典 ───────────── -->
+        <h2 id="glossary"><span class="no">// 08</span>名詞小辭典</h2>
+        <p class="sub">內文裡有虛線的字都可以點；這裡是全部的名詞，可以搜尋（中文、英文都可以）。</p>
+        <div class="gl-tools">
+            <input type="search" id="glQ" placeholder="搜尋，例如 critic、分位數、帕雷托" aria-label="搜尋名詞">
+            <span class="count" id="glN"></span>
+        </div>
+        <div class="gl" id="gl"></div>
+
+        <!-- ───────────── 小測驗 ───────────── -->
+        <h2 id="quiz"><span class="no">// 09</span>小測驗：看完考考自己</h2>
+        <p class="sub">點選項就會告訴你對不對、為什麼。</p>
+        <p class="sub" id="qzScore">還沒作答，共 6 題。</p>
+        <div class="quiz" id="qz"></div>
+
+        <!-- ───────────── 程式碼 ───────────── -->
+        <h2 id="code"><span class="no">// 10</span>自己跑跑看</h2>
+        <p>神經網路的訓練要 GPU 跑好幾個小時，這裡放的是 MAMC 裡「不用訓練網路」的計算：分位數、目標 Q 值、技術力與創造力、非支配排序、擁擠距離、挑候選。純 Python、不用裝任何套件，跟這頁的互動示範是同一套算法（有用隨機資料互相比對過）。</p>
+        <details class="code-dl" id="codeBox">
+            <summary>展開 mamc_core.py</summary>
+            <pre class="code" id="codePre"><span class="l c">載入中…</span></pre>
+        </details>
+        <div class="acts"><a class="btn go" href="code/mamc_core.py" download>⬇ 下載 mamc_core.py</a></div>
+        <p class="note">執行：<code>python3 mamc_core.py</code>。會印出一組假資料的 V<sub>i</sub>、目標 y、每個 actor 的技術力和創造力、各層前沿與候選。</p>
+    </div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT">
+        <button type="button" class="btn x" id="shX" aria-label="關閉">✕</button>
+        <h4 id="shT"></h4>
+        <p id="shD"></p>
+        <a class="more" href="#glossary" id="shMore">看全部名詞 →</a>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+        const $ = id => document.getElementById(id);
+        const fmt = (x, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace('-0.0', '0.0').replace(/^-0$/, '0');
+        const sgn = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), d);
+        const SVGNS = 'http://www.w3.org/2000/svg';
+        function el(tag, attrs, parent, text) {
+            const e = document.createElementNS(SVGNS, tag);
+            for (const k in attrs) e.setAttribute(k, attrs[k]);
+            if (text != null) e.textContent = text;
+            if (parent) parent.appendChild(e);
+            return e;
+        }
+        function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+        // #region core（跟 research/code/mamc_core.py 同一套算法）
+        function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        function gauss(rng) { let u = 0; while (u === 0) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng()); }
+        function quantileInfo(xs, q) {
+            const s = [...xs].sort((a, b) => a - b);
+            const iq = (s.length - 1) * q, lo = Math.floor(iq), f = iq - lo;
+            if (lo + 1 >= s.length) return { s, iq, lo: s.length - 1, f: 0, v: s[s.length - 1] };
+            return { s, iq, lo, f, v: s[lo] + f * (s[lo + 1] - s[lo]) };
+        }
+        const quantile = (xs, q) => quantileInfo(xs, q).v;
+        const median = xs => quantile(xs, 0.5);
+        function mamcTarget(Q, q, r, gamma) {
+            const V = Q.map(row => quantile(row, q));
+            const VA = median(V);
+            return { V, VA, y: r + gamma * VA };
+        }
+        function evaluateActors(Qb, q) {
+            const nb = Qb.length, na = Qb[0].length;
+            const skill = Array(na).fill(0), creat = Array(na).fill(0);
+            for (let k = 0; k < nb; k++) for (let i = 0; i < na; i++) {
+                const row = Qb[k][i], v = quantile(row, q);
+                skill[i] += v / nb;
+                creat[i] += row.reduce((a, x) => a + Math.abs(x - v), 0) / row.length / nb;
+            }
+            return { skill, creat };
+        }
+        const dominates = (a, b) => a[0] >= b[0] && a[1] >= b[1] && (a[0] > b[0] || a[1] > b[1]);
+        function nondominatedSort(P) {
+            const n = P.length, beats = P.map(() => []), count = Array(n).fill(0);
+            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+                if (i === j) continue;
+                if (dominates(P[i], P[j])) beats[i].push(j);
+                else if (dominates(P[j], P[i])) count[i]++;
+            }
+            const fronts = [P.map((_, i) => i).filter(i => count[i] === 0)];
+            while (fronts[fronts.length - 1].length) {
+                const nxt = [];
+                for (const i of fronts[fronts.length - 1]) for (const j of beats[i]) if (--count[j] === 0) nxt.push(j);
+                fronts.push(nxt.sort((a, b) => a - b));
+            }
+            fronts.pop();
+            return fronts;
+        }
+        function crowdingDistance(P, front) {
+            const d = {};
+            front.forEach(i => d[i] = 0);
+            for (let m = 0; m < 2; m++) {
+                const s = [...front].sort((a, b) => (P[a][m] - P[b][m]) || (a - b));
+                d[s[0]] = d[s[s.length - 1]] = Infinity;
+                const range = P[s[s.length - 1]][m] - P[s[0]][m];
+                if (range <= 0) continue;
+                for (let t = 1; t < s.length - 1; t++) if (d[s[t]] !== Infinity) d[s[t]] += (P[s[t + 1]][m] - P[s[t - 1]][m]) / range;
+            }
+            return d;
+        }
+        const desc = (x, y) => x === y ? 0 : (x < y ? 1 : -1);
+        function selectCandidates(P, k) {
+            if (k == null) k = Math.ceil(Math.sqrt(P.length));
+            const fronts = nondominatedSort(P), cd = {}, order = [];
+            for (const f of fronts) {
+                const d = crowdingDistance(P, f);
+                Object.assign(cd, d);
+                order.push(...[...f].sort((a, b) => desc(d[a], d[b]) || (a - b)));
+            }
+            return { cand: order.slice(0, k), fronts, cd };
+        }
+        window.MAMC = { quantile, median, mamcTarget, evaluateActors, nondominatedSort, crowdingDistance, selectCandidates };
+        // #endregion
+
+        // 說明框高度：把每一種內容都放進去量一次，取最高的固定（內容變長變短不推動下面）
+        const reservers = [];
+        function reserve(box, htmls) {
+            const run = () => {
+                const w = box.clientWidth;
+                if (!w) return;
+                const m = box.cloneNode(false);
+                m.removeAttribute('id');
+                Object.assign(m.style, { position: 'absolute', visibility: 'hidden', left: '-9999px', top: '0', width: w + 'px', minHeight: '0', height: 'auto' });
+                document.body.appendChild(m);
+                let h = 0;
+                for (const s of htmls()) { m.innerHTML = s; h = Math.max(h, Math.ceil(m.getBoundingClientRect().height)); }
+                m.remove();
+                box.style.minHeight = h + 'px';
+            };
+            reservers.push(run);
+            run();
+        }
+        let rsT = 0;
+        window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => reservers.forEach(f => f()), 150); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => reservers.forEach(f => f()));
+
+        // ───────────── 名詞 ─────────────
+        const GLOSS = {
+            term: ['名詞按鈕', '', '有虛線的字點下去會跳出白話解釋，像現在這樣。按 ✕、Esc 或點旁邊就會關掉。'],
+            rl: ['強化學習', 'Reinforcement Learning', '讓程式自己去試，從「做得好不好」的分數學會怎麼做事，像訓練小狗：做對給零食、做錯沒有。沒有人直接告訴它正確答案，它要自己摸索。'],
+            agent: ['代理', 'agent', '會做決定的那個角色，例如遊戲裡的角色、機器人。這頁的格子世界裡就是果汁龍。'],
+            env: ['環境', 'environment', 'agent 以外的一切。agent 做一個動作，環境就回報新的狀態和這一步的分數（回饋）。'],
+            state: ['狀態', 'state, s', '「現在的情況」。格子世界裡是果汁龍站在哪一格；機器人的話是每個關節的角度、速度等一串數字（Hopper 11 個、Humanoid 348 個）。'],
+            action: ['動作', 'action, a', 'agent 能做的事。可以是幾個選項之一（上下左右），也可以是一串實數（每個關節出多少力）。'],
+            reward: ['回饋', 'reward, r', '環境在每一步給的分數。好就正、差就負。強化學習的目標是讓「全部加起來」越多越好。'],
+            policy: ['策略', 'policy, π', '「看到什麼狀態就做什麼動作」的規則。actor 就是一個策略。'],
+            return: ['折扣回報', 'discounted return', '從現在開始，未來所有回饋加起來，但越遠的乘越多次 γ（打折）。今天的 10 分比 100 步之後的 10 分值錢。'],
+            gamma: ['折扣因子', 'discount factor, γ', '0 到 1 之間的數，決定多重視未來。越接近 1 越看長遠。格子世界用 0.9，MAMC 實驗用 0.99。'],
+            q: ['Q 值', 'Q-value, Q(s, a)', '在狀態 s 做動作 a，之後照策略一直走下去，預期總共能拿到的折扣回報。可以想成「這一步棋值幾分」。'],
+            bellman: ['Bellman 方程式', 'Bellman equation', '把「長期分數」拆成「眼前這一步的回饋＋γ × 下一步的分數」：Q(s,a) = r + γ·Q(s′,a′)。所有 Q 值學習方法都建立在這個關係上。'],
+            td: ['TD 目標、TD 誤差', 'temporal difference', 'TD 目標 y = r + γ·Q(s′, a′)，是「多看了一步之後」對 Q(s,a) 比較準的猜測。TD 誤差 = y − 目前的 Q(s,a)。學習就是把 Q(s,a) 往 y 拉，讓誤差變小。'],
+            mdp: ['馬可夫決策過程', 'MDP', '描述強化學習問題的數學框架，用五個東西定義：狀態、動作、回饋、轉移機率、折扣因子。「馬可夫」是指下一步只跟現在有關，跟怎麼走到這裡無關。'],
+            qlearning: ['Q-learning', '', '用一張表記每個（狀態, 動作）的 Q 值，每走一步就用 TD 誤差修正一格。狀態太多時表格放不下，就要改用神經網路。'],
+            dqn: ['DQN', 'Deep Q-Network', '2015 年 DeepMind 用神經網路代替 Q 表，學會玩 Atari 遊戲。從此「深度強化學習」成為主流。'],
+            nn: ['神經網路', 'neural network', '一種有很多可調參數的函數。給它很多「輸入→正確輸出」的例子，它會慢慢調參數，學會從沒看過的輸入算出合理的輸出。'],
+            actor: ['actor（演員、策略網路）', '', '負責「做決定」的神經網路：輸入狀態、輸出動作。它會往 critic 打分更高的方向調整自己。MAMC 有 10 個。'],
+            critic: ['critic（評論家、評審、價值網路）', '', '負責「打分數」的神經網路：輸入狀態和動作、輸出 Q 值。它自己用 TD 目標學習。MAMC 有 10 個。'],
+            ac: ['Actor-Critic', '演員－評論家方法', '演員負責做、評論家負責評，兩個一起學。因為 actor 可以直接輸出連續的動作，特別適合控制機器人。'],
+            continuous: ['連續動作空間', 'continuous action space', '動作是任意實數（例如出力 0.37），有無限多種，不可能每個都試一遍挑最大，所以需要 actor 直接輸出動作。'],
+            target: ['目標網路', 'target network', 'critic 的「慢速複製品」，專門用來算 TD 目標。它的參數每次只往 critic 靠一點點，讓目標不會跟著 critic 一起亂跳，訓練比較穩。'],
+            soft: ['軟更新', 'soft update, τ', '目標網路的更新方式：θ′ ← τθ + (1−τ)θ′。τ = 0.005 就是每次只把 0.5% 換成新的。'],
+            buffer: ['經驗回放區', 'replay buffer', '把走過的每一步 (s, a, r, s′) 存起來的倉庫。訓練時隨機抽一批出來學，舊經驗可以重複利用，也打散了前後步驟太像的問題。'],
+            batch: ['批次', 'batch', '一次拿來訓練的一小把經驗。MAMC 實驗用 256 筆。'],
+            smr: ['多重樣本重用', 'Sample Multiple Reuse, SMR', '抽出來的同一批經驗，重複拿來更新 M 次（實驗用 10 次）。和環境互動很貴時，可以用更少的互動學更多。'],
+            over: ['高估', 'overestimation', 'critic 給的分數比真實的高。actor 會被騙去追「看起來很好」其實普通的動作，訓練不穩定、收斂不了。挑最大值的操作是主要原因。'],
+            under: ['低估', 'underestimation', 'critic 給的分數比真實的低。actor 變得太保守、不敢嘗試，可能卡在「還可以但不是最好」的策略。TD3 取最小值容易這樣。'],
+            ensemble: ['集成', 'ensemble', '用很多個模型一起判斷，再把意見合起來，通常比只信一個準、也比較穩。MAMC 同時集成了 actor 和 critic。'],
+            quantile: ['分位數', 'quantile', '把數字由小到大排好，第 q 分位就是排在 q 比例位置的值。q = 0 是最小、0.5 是中位數、1 是最大。MAMC 用它整合多個 critic，q 越小越保守。'],
+            median: ['中位數', 'median', '排序後正中間的那個數（偶數個就取中間兩個的平均）。不會被一兩個極端值拉走。MAMC 在 actor 之間用中位數。'],
+            interp: ['線性內插', 'linear interpolation', '位置落在兩個數中間時，按距離比例取中間值。例如 10 和 20 中間、靠近 20 的 0.8 處：10 + 0.8 × (20 − 10) = 18。'],
+            explore: ['探索與利用', 'exploration vs. exploitation', '探索＝試試沒做過的，也許會發現更好的；利用＝做目前已知最好的，穩穩拿分。只利用會錯過更好的路，只探索又一直在亂試，怎麼分配是強化學習的核心問題。'],
+            epsilon: ['ε-greedy', '探索率 ε', '最簡單的探索方法：以機率 ε 隨便選一個動作（探索），其他時候選目前 Q 值最高的（利用）。'],
+            skill: ['技術力', 'skill, J_S', 'MAMC 給每個 actor 的第一項分數：把 10 個 critic 對它的動作的分數取第 q 分位，再對一批狀態取平均。越高代表越會做高分動作（利用）。'],
+            creativity: ['創造力', 'creativity, J_C', 'MAMC 給每個 actor 的第二項分數：每個 critic 的分數跟整合分數差多少（絕對值），平均起來。critic 們意見越分歧，代表這種動作的真實價值還不確定，越值得去探索。'],
+            dominate: ['支配', 'dominate', '兩個目標都想要越大越好時，如果 A 每一項都不比 B 差、而且至少一項比 B 好，就說 A 支配 B（A 全面不輸 B）。'],
+            pareto: ['帕雷托前沿', 'Pareto front', '沒有被任何人支配的那一群。前沿上的人各有所長，你不可能在不犧牲一項的情況下讓另一項更好。'],
+            nds: ['非支配排序', 'nondominated sorting', '先找出沒被任何人支配的（第一前沿），把他們拿掉，剩下的再找一次（第二前沿）……一層一層排。好處是不用決定兩項分數各佔多少權重。出自 NSGA-II。'],
+            crowding: ['擁擠距離', 'crowding distance', '同一層前沿裡，一個點跟左右鄰居（照每個目標排序）差多遠，加起來。越大代表附近越空曠、越有代表性；前沿兩端是無限大。用來讓挑出來的人分散一點。'],
+            nsga: ['NSGA-II', '', '2002 年 Deb 等人提出的多目標基因演算法，「快速非支配排序」和「擁擠距離」都來自它。'],
+            ddpg: ['DDPG', 'Deep Deterministic Policy Gradient', '2015 年，一個 actor、一個 critic，第一個把深度強化學習成功用在連續動作的經典方法。缺點是 Q 值容易高估。'],
+            td3: ['TD3', 'Twin Delayed DDPG', '2018 年，用兩個 critic 取比較小的那個來壓住高估，再加上延遲更新 actor、目標策略加雜訊。缺點是可能低估、探索太保守。'],
+            sac: ['SAC', 'Soft Actor-Critic', '2018 年，actor 輸出機率分布（隨機策略），並且獎勵動作多樣（熵），用溫度 α 控制多重視多樣性。也是兩個 critic 取小。'],
+            redq: ['REDQ', 'Randomized Ensembled Double Q-learning', '2021 年，放 10 個 critic，每次隨機挑 2 個取小，訓練 actor 時用全部平均，並大幅增加每一步的更新次數。'],
+            darc: ['DARC', 'Double Actors Regularized Critics', '2022 年，雙 actor 雙 critic，目標值用四個組合做加權，並讓兩個 critic 的預測不要差太多。'],
+            sunrise: ['SUNRISE', '', '2021 年的多 actor 多 critic 方法，但 actor 和 critic 是固定配對的一組一組；用分數平均＋標準差（UCB）挑動作。MAMC 不固定配對。'],
+            entropy: ['熵', 'entropy', '衡量「有多隨機、多樣」。SAC 會給熵高的策略加分，鼓勵 actor 多嘗試不同動作。'],
+            deterministic: ['確定性／隨機性策略', 'deterministic / stochastic policy', '確定性：同一個狀態永遠輸出同一個動作（TD3、DDPG，探索靠加雜訊）。隨機性：輸出一個機率分布再從裡面抽（SAC）。MAMC 兩種都能用，分別叫 dMAMC、sMAMC。'],
+            mujoco: ['MuJoCo', 'Multi-Joint dynamics with Contact', '專門模擬機器人關節與碰撞的物理引擎，又快又準，是強化學習控制任務的標準測試場（Hopper、Walker2d、Ant、Humanoid…）。'],
+            seed: ['隨機種子、試驗', 'random seed', '強化學習很看運氣，同一個方法換個亂數就可能差很多。所以每個方法用 10 個不同的種子各跑一次，取平均和標準差。'],
+            spearman: ['斯皮爾曼相關係數', 'Spearman correlation', '比較兩個排名有多一致：1 是完全一樣、0 是沒關係、−1 是完全相反。'],
+            wilcoxon: ['Wilcoxon 秩和檢定', 'Wilcoxon rank-sum test', '統計檢定：看兩組分數的差別是真的，還是可能只是運氣。顯著水準 0.05 代表「純屬運氣」的機率小於 5% 才算數。'],
+            ablation: ['消融實驗', 'ablation study', '把方法裡的一個零件拿掉或換掉，看效果變差多少，證明那個零件真的有用。例如把多目標挑人換成單目標。'],
+            variance: ['變異數', 'variance', '數字散開的程度。估計值的變異數越小，代表每次估出來都差不多，比較穩定。'],
+            inference: ['推理階段', 'inference', '訓練完、真正拿來用的時候。MAMC 只派技術力最高的一個 actor 上場，不用跑 10 個網路。'],
+            hyper: ['超參數', 'hyperparameter', '訓練前要人先決定的設定，例如 actor 數量、分位數 q、學習率、批次大小。'],
+            lr: ['學習率', 'learning rate', '每次修正時走多大一步。太大會震盪、太小學很慢。MAMC 的 actor 用 0.0001、critic 用 0.0003。'],
+        };
+        const sheet = $('sheet');
+        let sheetFrom = null;
+        function openTerm(key, from) {
+            const g = GLOSS[key];
+            if (!g) return;
+            $('shT').textContent = g[0];
+            if (g[1]) { const sm = document.createElement('small'); sm.textContent = g[1]; $('shT').appendChild(sm); }
+            $('shD').textContent = g[2];
+            $('shMore').dataset.t = key;
+            sheet.classList.add('on');
+            sheetFrom = from || null;
+        }
+        function closeTerm() { sheet.classList.remove('on'); }
+        document.addEventListener('click', e => {
+            const t = e.target.closest('.term');
+            if (t) { e.preventDefault(); openTerm(t.dataset.t, t); return; }
+            if (sheet.classList.contains('on') && !sheet.contains(e.target)) closeTerm();
+        });
+        $('shX').addEventListener('click', () => { closeTerm(); if (sheetFrom) sheetFrom.focus(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTerm(); });
+        $('shMore').addEventListener('click', e => {
+            e.preventDefault();
+            closeTerm();
+            $('glQ').value = '';
+            renderGloss();
+            const d = document.querySelector('#gl dl[data-k="' + $('shMore').dataset.t + '"]');
+            if (d) {
+                d.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                d.classList.add('flash');
+                setTimeout(() => d.classList.remove('flash'), 1600);
+            }
+        });
+        function renderGloss() {
+            const kw = $('glQ').value.trim().toLowerCase();
+            const box = $('gl');
+            box.textContent = '';
+            let n = 0;
+            for (const k in GLOSS) {
+                if (k === 'term') continue;
+                const g = GLOSS[k];
+                if (kw && !(g[0] + ' ' + g[1] + ' ' + g[2]).toLowerCase().includes(kw)) continue;
+                const dl = document.createElement('dl');
+                dl.dataset.k = k;
+                const dt = document.createElement('dt');
+                dt.textContent = g[0];
+                if (g[1]) { const sm = document.createElement('small'); sm.textContent = g[1]; dt.appendChild(sm); }
+                const dd = document.createElement('dd');
+                dd.textContent = g[2];
+                dl.append(dt, dd);
+                box.appendChild(dl);
+                n++;
+            }
+            $('glN').textContent = n + ' 個名詞';
+        }
+        $('glQ').addEventListener('input', renderGloss);
+        renderGloss();
+
+        // ───────────── 01 格子世界 Q-learning ─────────────
+        const GW = (() => {
+            const R = 4, C = 4, START = [3, 0], GOAL = [0, 3], PITS = ['2,0', '1,2'];
+            const ACT = [[-1, 0, '↑', 'u', '上'], [1, 0, '↓', 'd', '下'], [0, -1, '←', 'l', '左'], [0, 1, '→', 'r', '右']];
+            const ALPHA = 0.5, GAMMA = 0.9, MAXSTEP = 40;
+            let Q, pos, ep, step, ret, trail, last, rng = mulberry32(20251001), eps = 0.2, history = [];
+            const isGoal = (r, c) => r === GOAL[0] && c === GOAL[1];
+            const isPit = (r, c) => PITS.includes(r + ',' + c);
+            const terminal = (r, c) => isGoal(r, c) || isPit(r, c);
+            function reset() {
+                Q = Array.from({ length: R }, () => Array.from({ length: C }, () => [0, 0, 0, 0]));
+                ep = 1; history = []; newEp(); last = null;
+            }
+            function newEp() { pos = [...START]; step = 0; ret = 0; trail = [START.join(',')]; }
+            const best = q => { let b = 0; for (let a = 1; a < 4; a++) if (q[a] > q[b]) b = a; return b; };
+            function act() {
+                if (terminal(...pos) || step >= MAXSTEP) { history.push({ steps: step, ret, ok: isGoal(...pos) }); ep++; newEp(); }
+                const [r, c] = pos, q = Q[r][c];
+                const roll = rng();
+                let a, how;
+                if (roll < eps) { a = Math.floor(rng() * 4); how = 'explore'; }
+                else {
+                    const m = Math.max(...q), ties = [0, 1, 2, 3].filter(k => q[k] === m);
+                    a = ties[Math.floor(rng() * ties.length)]; how = ties.length > 1 ? 'tie' : 'exploit';
+                }
+                let nr = r + ACT[a][0], nc = c + ACT[a][1], wall = false;
+                if (nr < 0 || nr >= R || nc < 0 || nc >= C) { nr = r; nc = c; wall = true; }
+                const rew = isGoal(nr, nc) ? 10 : isPit(nr, nc) ? -10 : -1;
+                const term = terminal(nr, nc);
+                const maxNext = term ? 0 : Math.max(...Q[nr][nc]);
+                const tgt = rew + GAMMA * maxNext, old = q[a], delta = tgt - old;
+                q[a] = old + ALPHA * delta;
+                pos = [nr, nc]; step++; ret += rew; trail.push(nr + ',' + nc);
+                last = { r, c, a, how, roll, nr, nc, wall, rew, term, maxNext, tgt, old, delta, nw: q[a] };
+                if (term || step >= MAXSTEP) last.end = term ? (isGoal(nr, nc) ? 'goal' : 'pit') : 'timeout';
+                return last;
+            }
+            function episode() {
+                if (terminal(...pos) || step >= MAXSTEP || step > 0) { if (step > 0 && !(terminal(...pos) || step >= MAXSTEP)) { /* 走完目前這回合 */ } }
+                let guard = 0;
+                do { act(); guard++; } while (!(terminal(...pos) || step >= MAXSTEP) && guard < 200);
+            }
+            const cellName = (r, c) => '第 ' + (r + 1) + ' 列第 ' + (c + 1) + ' 行';
+            function explainHTML(L) {
+                if (!L) return '<span class="h">還沒開始</span><span class="ln">按「走一步」，看果汁龍怎麼選動作、怎麼修正 Q 值。一開始全部是 0，牠完全沒概念。</span><span class="ln">每一步：擲骰子決定探索或利用 → 走一步拿回饋 → 算 TD 目標 → 把 Q 值往目標拉近一半（α = 0.5）。</span>';
+                const A = ACT[L.a];
+                const how = L.how === 'explore' ? '🎲 擲出 ' + fmt(L.roll, 2) + ' < ε = ' + fmt(eps, 2) + '，這次<b>探索</b>：隨便選「' + A[2] + '」'
+                    : L.how === 'tie' ? '🎲 擲出 ' + fmt(L.roll, 2) + ' ≥ ε，<b>利用</b>：最大的 Q 值有好幾個一樣，從中隨便選「' + A[2] + '」'
+                        : '🎲 擲出 ' + fmt(L.roll, 2) + ' ≥ ε = ' + fmt(eps, 2) + '，<b>利用</b>：選 Q 值最大的「' + A[2] + '」';
+                const moved = L.wall ? '撞牆，留在原地，回饋 r = −1' : '走到' + cellName(L.nr, L.nc) + (L.end === 'goal' ? '，喝到 🧃！回饋 r = +10' : L.end === 'pit' ? '，掉進 🕳️，回饋 r = −10' : '，回饋 r = −1');
+                const tgt = L.term ? '到終點了，之後沒有分數：TD 目標 = r = ' + fmt(L.tgt, 2)
+                    : 'TD 目標 = r + γ × 下一格最大 Q = ' + fmt(L.rew, 0) + ' + 0.9 × ' + fmt(L.maxNext, 2) + ' = ' + fmt(L.tgt, 2);
+                const upd = 'TD 誤差 = ' + fmt(L.tgt, 2) + ' − ' + fmt(L.old, 2) + ' = ' + fmt(L.delta, 2) + '；新 Q = ' + fmt(L.old, 2) + ' + 0.5 × ' + fmt(L.delta, 2) + ' = <b>' + fmt(L.nw, 2) + '</b>';
+                return '<span class="h">在' + cellName(L.r, L.c) + '</span><span class="ln">' + how + '</span><span class="ln">' + moved + (L.end === 'timeout' ? '（走太久了，這回合結束）' : '') + '</span><span class="ln">' + tgt + '</span><span class="ln">' + upd + '</span>';
+            }
+            function summaryHTML(n) {
+                const h = history.slice(-10), ok = h.filter(x => x.ok).length;
+                const avgS = h.reduce((a, x) => a + x.steps, 0) / (h.length || 1), avgR = h.reduce((a, x) => a + x.ret, 0) / (h.length || 1);
+                return '<span class="h">一口氣訓練了 ' + n + ' 回合</span><span class="ln">最近 10 回合：' + ok + ' 次喝到果汁，平均 ' + fmt(avgS, 1) + ' 步、平均總回饋 ' + fmt(avgR, 1) + '。</span><span class="ln">最短路線是 6 步（總回饋 −5 + 10 = +5）。ε 不是 0 時偶爾還會亂走，所以平均會差一點。</span><span class="ln">淡藍色箭頭是每格 Q 值最大的方向，也就是牠現在學到的策略。</span>';
+            }
+            return { reset, act, episode, explainHTML, summaryHTML, get Q() { return Q; }, get pos() { return pos; }, get ep() { return ep; }, get step() { return step; }, get trail() { return trail; },
+                get last() { return last; }, set last(v) { last = v; }, setEps(v) { eps = v; }, R, C, ACT, isGoal, isPit, terminal, best, history: () => history, cellName };
+        })();
+        let gwMode = 'step', gwTrained = 0;
+        function drawGW() {
+            const box = $('gw');
+            if (!box.children.length) {
+                for (let r = 0; r < GW.R; r++) for (let c = 0; c < GW.C; c++) {
+                    const d = document.createElement('div');
+                    d.className = 'cell';
+                    d.innerHTML = '<div class="tint"></div><div class="ar"></div><span class="qv u"></span><span class="qv d"></span><span class="qv l"></span><span class="qv r"></span><div class="ic"></div>';
+                    box.appendChild(d);
+                }
+            }
+            const Q = GW.Q, pos = GW.pos, trail = new Set(GW.trail);
+            for (let r = 0; r < GW.R; r++) for (let c = 0; c < GW.C; c++) {
+                const d = box.children[r * GW.C + c], q = Q[r][c], term = GW.terminal(r, c);
+                const here = pos[0] === r && pos[1] === c;
+                d.classList.toggle('here', here);
+                d.classList.toggle('trail', trail.has(r + ',' + c) && !here);
+                d.querySelector('.ic').textContent = here ? '🐲' : GW.isGoal(r, c) ? '🧃' : GW.isPit(r, c) ? '🕳️' : '';
+                const m = Math.max(...q), b = GW.best(q), any = q.some(x => x !== 0);
+                ['u', 'd', 'l', 'r'].forEach((k, a) => {
+                    const s = d.querySelector('.qv.' + k);
+                    s.textContent = term ? '' : fmt(q[a], 1);
+                    s.classList.toggle('best', any && a === b);
+                });
+                d.querySelector('.ar').textContent = (!term && any && !here) ? GW.ACT[b][2] : '';
+                const tint = d.querySelector('.tint');
+                if (term) tint.style.background = GW.isGoal(r, c) ? 'rgba(34,197,94,0.28)' : 'rgba(239,68,68,0.25)';
+                else if (!any) tint.style.background = 'transparent';
+                else { const a = Math.min(0.32, Math.abs(m) / 18); tint.style.background = m >= 0 ? 'rgba(34,197,94,' + a + ')' : 'rgba(239,68,68,' + a + ')'; }
+                const lbl = GW.cellName(r, c) + (GW.isGoal(r, c) ? '，果汁' : GW.isPit(r, c) ? '，坑' : '') + (here ? '，果汁龍在這裡' : '');
+                d.setAttribute('aria-label', lbl);
+            }
+            $('gwStat').textContent = '第 ' + GW.ep + ' 回合・第 ' + GW.step + ' 步' ;
+            $('gwExp').innerHTML = gwMode === 'train' ? GW.summaryHTML(gwTrained) : GW.explainHTML(GW.last);
+        }
+        GW.reset();
+        $('gwStep').addEventListener('click', () => { gwMode = 'step'; GW.act(); drawGW(); });
+        $('gwEp').addEventListener('click', () => { gwMode = 'step'; GW.episode(); drawGW(); });
+        $('gwTrain').addEventListener('click', () => { for (let i = 0; i < 50; i++) GW.episode(); gwTrained = 50; gwMode = 'train'; drawGW(); });
+        $('gwReset').addEventListener('click', () => { GW.reset(); gwMode = 'step'; gwTrained = 0; drawGW(); });
+        $('gwEps').addEventListener('input', e => { const v = +e.target.value; GW.setEps(v); $('gwEpsO').textContent = fmt(v, 2); });
+        drawGW();
+        reserve($('gwExp'), () => {
+            const L1 = { r: 3, c: 0, a: 3, how: 'tie', roll: 0.88, nr: 3, nc: 1, wall: false, rew: -1, term: false, maxNext: -10.25, tgt: -10.23, old: -10.25, delta: -10.23, nw: -10.24, end: 'timeout' };
+            const L2 = Object.assign({}, L1, { how: 'explore', wall: true, end: null });
+            return [GW.explainHTML(null), GW.explainHTML(L1), GW.explainHTML(L2), GW.summaryHTML(50)];
+        });
+
+        // ───────────── 02 高估實驗 ─────────────
+        const B = { K: 8, TRUE: 50, SIG: 6, T: 4000, sims: {}, seed: 1 };
+        function biasSim(N) {
+            if (B.sims[N]) return B.sims[N];
+            const rng = mulberry32(777 + N), cols = [], ddpg = [], td3 = [];
+            for (let t = 0; t < B.T; t++) {
+                const est = Array.from({ length: N }, () => Array.from({ length: B.K }, () => B.TRUE + B.SIG * gauss(rng)));
+                const argmax = row => row.indexOf(Math.max(...row));
+                const k1 = argmax(est[0]);
+                ddpg.push(est[0][k1]);
+                td3.push(Math.min(est[0][k1], est[1][k1]));
+                const g = Math.floor(rng() * N), kg = argmax(est[g]);
+                cols.push(est.map(r => r[kg]).sort((a, b) => a - b));
+            }
+            const avg = a => a.reduce((x, y) => x + y, 0) / a.length - B.TRUE;
+            const curve = [];
+            for (let i = 0; i <= 20; i++) { const q = i / 20; curve.push([q, cols.reduce((a, s) => a + quantileInfo(s, q).v, 0) / cols.length - B.TRUE]); }
+            return (B.sims[N] = { ddpg: avg(ddpg), td3: avg(td3), curve });
+        }
+        let bOne = null;
+        function drawOne() {
+            const N = +$('bN').value, q = +$('bQ').value;
+            if (!bOne || bOne.N !== N) {
+                const rng = mulberry32(31 * B.seed + N);
+                const est = Array.from({ length: N }, () => Array.from({ length: B.K }, () => B.TRUE + B.SIG * gauss(rng)));
+                const g = Math.floor(rng() * N), kg = est[g].indexOf(Math.max(...est[g]));
+                bOne = { N, g, kg, vals: est.map(r => Math.round(r[kg] * 10) / 10) };
+            }
+            const svg = $('bOne');
+            svg.textContent = '';
+            const lo = 30, hi = 70, X = v => 14 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 312;
+            el('line', { x1: 14, x2: 326, y1: 58, y2: 58, class: 'axis' }, svg);
+            for (let v = lo; v <= hi; v += 10) { el('line', { x1: X(v), x2: X(v), y1: 55, y2: 61, class: 'axis' }, svg); el('text', { x: X(v), y: 76, 'text-anchor': 'middle' }, svg, v); }
+            el('line', { x1: X(B.TRUE), x2: X(B.TRUE), y1: 8, y2: 62, class: 'zero' }, svg);
+            el('text', { x: X(B.TRUE) + 4, y: 14, class: 't-good' }, svg, '真實 50');
+            const info = quantileInfo(bOne.vals, q);
+            const order = bOne.vals.map((v, j) => [v, j]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            const stack = {};
+            order.forEach(([v, j]) => {
+                const key = Math.round(X(v) / 7);
+                stack[key] = (stack[key] || 0) + 1;
+                el('circle', { cx: X(v), cy: 58 - 8 * stack[key], r: 4.2, class: 'dot' + (j === bOne.g ? ' guide' : '') }, svg);
+            });
+            el('line', { x1: X(info.v), x2: X(info.v), y1: 20, y2: 66, class: 'qline' }, svg);
+            el('text', { x: X(info.v), y: 90, 'text-anchor': 'middle', class: 't-acc' }, svg, 'q=' + fmt(q, 2) + ' → ' + fmt(info.v, 2));
+            const s = info.s, n = s.length, i1 = info.lo + 1;
+            const pos = 'iq = (' + n + ' − 1) × ' + fmt(q, 2) + ' = ' + fmt(info.iq, 2);
+            const how = info.f > 1e-9 ? '落在第 ' + i1 + ' 個（' + fmt(s[info.lo], 1) + '）和第 ' + (i1 + 1) + ' 個（' + fmt(s[info.lo + 1], 1) + '）中間，往後 ' + fmt(info.f, 2) + '：' + fmt(s[info.lo], 1) + ' + ' + fmt(info.f, 2) + ' × (' + fmt(s[info.lo + 1], 1) + ' − ' + fmt(s[info.lo], 1) + ') = <b>' + fmt(info.v, 2) + '</b>'
+                : '剛好是第 ' + i1 + ' 個：<b>' + fmt(info.v, 2) + '</b>';
+            const guideV = bOne.vals[bOne.g];
+            $('bOneExp').innerHTML = '<span class="ln">紅點是帶 actor 的那位評審：actor 挑了它給分最高的動作，所以它給的 ' + fmt(guideV, 1) + ' 通常偏高（誤差 ' + sgn(guideV - B.TRUE) + '）。</span><span class="ln">排序後 ' + pos + '，' + how + '（誤差 ' + sgn(info.v - B.TRUE, 2) + '）。</span>';
+        }
+        function drawCurve() {
+            const N = +$('bN').value, q = +$('bQ').value, sim = biasSim(N), svg = $('bCurve');
+            svg.textContent = '';
+            const L = 40, Rr = 330, T = 24, Bt = 186;
+            const ys = sim.curve.map(p => p[1]).concat([sim.ddpg, sim.td3, 0]);
+            let lo = Math.floor(Math.min(...ys) - 1), hi = Math.ceil(Math.max(...ys) + 1);
+            const X = v => L + v * (Rr - L), Y = v => Bt - (v - lo) / (hi - lo) * (Bt - T);
+            const step = (hi - lo) > 16 ? 4 : 2;
+            for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { el('line', { x1: L, x2: Rr, y1: Y(v), y2: Y(v), class: 'grid' }, svg); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg, (v > 0 ? '+' : '') + v); }
+            el('line', { x1: L, x2: L, y1: T, y2: Bt, class: 'axis' }, svg);
+            el('line', { x1: L, x2: Rr, y1: Bt, y2: Bt, class: 'axis' }, svg);
+            for (let i = 0; i <= 4; i++) el('text', { x: X(i / 4), y: Bt + 16, 'text-anchor': 'middle' }, svg, 'q=' + (i / 4));
+            el('text', { x: 4, y: 10 }, svg, '平均誤差（估計 − 真實）');
+            el('line', { x1: L, x2: Rr, y1: Y(0), y2: Y(0), class: 'zero' }, svg);
+            el('line', { x1: L, x2: Rr, y1: Y(sim.ddpg), y2: Y(sim.ddpg), class: 'ref1' }, svg);
+            el('text', { x: Rr, y: Y(sim.ddpg) - 5, 'text-anchor': 'end', class: 't-bad' }, svg, 'DDPG ' + sgn(sim.ddpg));
+            el('line', { x1: L, x2: Rr, y1: Y(sim.td3), y2: Y(sim.td3), class: 'ref2' }, svg);
+            el('text', { x: Rr, y: Y(sim.td3) + (sim.td3 < 0 ? 14 : -5), 'text-anchor': 'end', class: 't-warn' }, svg, 'TD3 ' + sgn(sim.td3));
+            el('path', { d: sim.curve.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(''), class: 'line' }, svg);
+            const cur = sim.curve[Math.round(q * 20)];
+            el('circle', { cx: X(cur[0]), cy: Y(cur[1]), r: 6, class: 'mark' }, svg);
+            const tx = Math.min(Math.max(X(cur[0]), L + 40), Rr - 40);
+            el('text', { x: tx, y: Y(cur[1]) + (cur[1] > (lo + hi) / 2 ? 20 : -11), 'text-anchor': 'middle', class: 't-text' }, svg, 'q=' + fmt(q, 2) + '：' + sgn(cur[1], 2));
+        }
+        function bAll() { $('bNO').textContent = $('bN').value; $('bQO').textContent = fmt(+$('bQ').value, 2); drawOne(); drawCurve(); }
+        $('bN').addEventListener('input', bAll);
+        $('bQ').addEventListener('input', bAll);
+        $('bAgain').addEventListener('click', () => { B.seed++; bOne = null; drawOne(); });
+        bAll();
+        reserve($('bOneExp'), () => ['<span class="ln">紅點是帶 actor 的那位評審：actor 挑了它給分最高的動作，所以它給的 58.8 通常偏高（誤差 +18.8）。</span><span class="ln">排序後 iq = (15 − 1) × 0.35 = 4.90，落在第 5 個（48.8）和第 6 個（49.9）中間，往後 0.90：48.8 + 0.90 × (49.9 − 48.8) = <b>49.79</b>（誤差 −10.21）。</span>']);
+
+        // ───────────── 03 目標 Q 值 ─────────────
+        const T3 = { step: 0, seed: 3, sel: -1, NA: 10, NC: 10, GAMMA: 0.99 };
+        function t3New() {
+            const rng = mulberry32(1000 + T3.seed);
+            const base = Array.from({ length: T3.NA }, () => 42 + 14 * rng());
+            const cb = Array.from({ length: T3.NC }, () => 2.5 * gauss(rng));
+            T3.Q = base.map(b => cb.map(c => Math.round(b + c + 2 * gauss(rng))));
+            T3.r = Math.round((0.6 + 1.6 * rng()) * 10) / 10;
+        }
+        const T3TXT = [
+            ['① 一筆經驗', () => '從回放區抽出一筆 (s, a, r, s′)：在 s 做了 a，拿到回饋 <b>r = ' + fmt(T3.r, 1) + '</b>，來到 s′。現在要算「s′ 值多少分」，<b>γ = 0.99</b>。'],
+            ['② 每個 actor 提出下一步、每個目標 critic 打分', () => '10 個 actor 各自對 s′ 提出動作 a′<sub>i</sub>（加一點小雜訊），10 個目標 critic 幫每個動作打分，得到 10 × 10 = 100 個 Q 值。每一列是同一個 actor，每一欄是同一位評審。'],
+            ['③ 評審之間：每列取第 q 分位', () => '每一列排序後取第 q = ' + fmt(T3.q, 2) + ' 分位，變成這個 actor 的 V<sub>i</sub>（右邊那欄）。框起來的是內插用到的兩格（只有一格表示剛好落在那格）。點一列可以看細節。'],
+            ['④ 演員之間：V<sub>i</sub> 取中位數', () => '10 個 V<sub>i</sub> 取中位數：排序後第 5、6 個的平均（框起來的兩格），得到 <b>V<sub>A</sub> = ' + fmt(T3.res.VA, 2) + '</b>。用中位數是為了不讓某個 actor 的極端分數主導。'],
+            ['⑤ TD 目標', () => '<b>y = r + γ · V<sub>A</sub> = ' + fmt(T3.r, 1) + ' + 0.99 × ' + fmt(T3.res.VA, 2) + ' = ' + fmt(T3.res.y, 2) + '</b>。10 個 critic 都把自己的 Q(s, a) 往這個 y 拉（最小化平方差）。試試拉 q，看 y 怎麼變。'],
+        ];
+        function drawT3() {
+            T3.q = +$('tQ').value;
+            T3.res = mamcTarget(T3.Q, T3.q, T3.r, T3.GAMMA);
+            const st = T3.step, tbl = $('tTbl');
+            const Vs = T3.res.V.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            const medSet = new Set([Vs[4][1], Vs[5][1]]);
+            let h = '<thead><tr><th></th>';
+            for (let j = 0; j < T3.NC; j++) h += '<th>C' + (j + 1) + '</th>';
+            h += '<th>V<sub>i</sub></th></tr></thead><tbody>';
+            T3.Q.forEach((row, i) => {
+                const info = quantileInfo(row, T3.q);
+                const order = row.map((v, j) => [v, j]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+                const picks = new Set([order[info.lo][1]]);
+                if (info.f > 1e-9) picks.add(order[info.lo + 1][1]);
+                h += '<tr data-i="' + i + '"' + (T3.sel === i ? ' class="sel"' : '') + '><th>A' + (i + 1) + '</th>';
+                row.forEach((v, j) => { h += '<td class="' + (st < 1 ? 'blank' : '') + (st >= 2 && st <= 2 && picks.has(j) ? ' pick' : '') + (st >= 2 && T3.sel === i && picks.has(j) ? ' pick' : '') + '">' + v + '</td>'; });
+                h += '<td class="v' + (st >= 3 && medSet.has(i) ? ' med' : '') + (st < 2 ? ' blank' : '') + '">' + fmt(T3.res.V[i], 1) + '</td></tr>';
+            });
+            tbl.innerHTML = h + '</tbody>';
+            const [tt, fn] = T3TXT[st];
+            $('tExp').innerHTML = '<span class="h">' + tt + '</span><span class="ln">' + fn() + '</span>';
+            $('tNo').textContent = '步驟 ' + (st + 1) + ' / ' + T3TXT.length;
+            $('tPrev').disabled = st === 0; $('tNext').disabled = st === T3TXT.length - 1;
+            $('tY').innerHTML = st >= 4 ? 'y = ' + fmt(T3.r, 1) + ' + 0.99 × ' + fmt(T3.res.VA, 2) + ' = <b>' + fmt(T3.res.y, 2) + '</b>' : 'y = r + γ · V<sub>A</sub> = ?';
+            drawT3Row();
+        }
+        function drawT3Row() {
+            const i = T3.sel, box = $('tRow');
+            if (i < 0 || T3.step < 1) { box.textContent = T3.step < 1 ? '下一步會填入 100 個 Q 值。' : '點表格的任何一列，看那一列排序後怎麼取分位數。'; return; }
+            const info = quantileInfo(T3.Q[i], T3.q), s = info.s, n = s.length, i1 = info.lo + 1;
+            const how = info.f > 1e-9 ? '第 ' + i1 + ' 個（' + s[info.lo] + '）和第 ' + (i1 + 1) + ' 個（' + s[info.lo + 1] + '）中間：' + s[info.lo] + ' + ' + fmt(info.f, 2) + ' × ' + (s[info.lo + 1] - s[info.lo]) + ' = ' + fmt(info.v, 2) : '剛好是第 ' + i1 + ' 個 = ' + fmt(info.v, 2);
+            box.innerHTML = '<b>A' + (i + 1) + '</b> 排序：' + s.join('、') + '<br>iq = (' + n + ' − 1) × ' + fmt(T3.q, 2) + ' = ' + fmt(info.iq, 2) + ' → ' + how;
+        }
+        $('tTbl').addEventListener('click', e => { const tr = e.target.closest('tbody tr'); if (!tr) return; T3.sel = +tr.dataset.i; drawT3(); });
+        $('tPrev').addEventListener('click', () => { if (T3.step > 0) { T3.step--; drawT3(); } });
+        $('tNext').addEventListener('click', () => { if (T3.step < T3TXT.length - 1) { T3.step++; drawT3(); } });
+        $('tQ').addEventListener('input', () => { $('tQO').textContent = fmt(+$('tQ').value, 2); drawT3(); });
+        $('tNew').addEventListener('click', () => { T3.seed++; t3New(); drawT3(); });
+        t3New(); drawT3();
+        reserve($('tExp'), () => { const keep = T3.step; const out = T3TXT.map(([tt, fn]) => '<span class="h">' + tt + '</span><span class="ln">' + fn().replace(/\d+\.\d+/g, '88.88') + '</span>'); T3.step = keep; return out; });
+        reserve($('tY'), () => ['y = 8.8 + 0.99 × 88.88 = <b>88.88</b>', 'y = r + γ · V<sub>A</sub> = ?']);
+        reserve($('tRow'), () => ['<b>A10</b> 排序：48、49、50、51、52、53、54、55、56、57<br>iq = (10 − 1) × 0.35 = 3.15 → 第 4 個（51）和第 5 個（52）中間：51 + 0.15 × 1 = 51.15']);
+
+        // ───────────── 04 選 actor ─────────────
+        const S4 = { step: 0, seed: 5, roll: 0, q: 0.2, NB: 5, NC: 10, picked: -1, tap: -1 };
+        function s4New() {
+            const NA = +$('sN').value, rng = mulberry32(5000 + S4.seed * 31 + NA);
+            const m = Array.from({ length: NA }, () => 40 + 15 * rng()), u = Array.from({ length: NA }, () => 0.5 + 4 * rng());
+            const off = Array.from({ length: S4.NB }, () => 3 * gauss(rng));
+            S4.Qb = off.map(o => m.map((mi, i) => Array.from({ length: S4.NC }, () => mi + o + u[i] * gauss(rng))));
+            const ev = evaluateActors(S4.Qb, S4.q);
+            S4.P = ev.skill.map((s, i) => [s, ev.creat[i]]);
+            Object.assign(S4, selectCandidates(S4.P));
+            S4.best = ev.skill.indexOf(Math.max(...ev.skill));
+            S4.rng = mulberry32(99 + S4.seed);
+            s4Roll();
+        }
+        function s4Roll() { S4.picked = S4.cand[Math.floor(S4.rng() * S4.cand.length)]; }
+        const frontOf = i => S4.fronts.findIndex(f => f.includes(i));
+        const cdTxt = d => d === Infinity ? '∞（端點）' : fmt(d, 2);
+        const S4TXT = [
+            ['① 算出每個 actor 的兩項能力', () => '從回放區抽 ' + S4.NB + ' 個狀態，每個 actor 對每個狀態提出動作，' + S4.NC + ' 個 critic 打分。<b>橫軸技術力</b>＝分數取第 ' + S4.q + ' 分位再平均；<b>縱軸創造力</b>＝每位評審跟整合分數差多少的平均。右上角最好。'],
+            ['② 找出沒被支配的：第一前沿', () => '如果有人技術力和創造力都不比你差、還有一項比你好，你就被「支配」了。沒被任何人支配的就是<b>第一前沿</b>（橘色）：' + S4.fronts[0].map(i => 'A' + (i + 1)).join('、') + '。他們之間各有所長。'],
+            ['③ 一層一層排下去', () => '把第一前沿拿掉，剩下的再找一次沒被支配的，就是第二前沿（藍），再來第三前沿（紫）……這就是非支配排序。這批共分成 <b>' + S4.fronts.length + ' 層</b>。'],
+            ['④ 挑出 ⌈√N<sub>A</sub>⌉ 位候選', () => '從第一前沿開始挑，同一層裡先挑<b>擁擠距離</b>大的（附近比較空、比較有代表性，兩端是無限大）。N<sub>A</sub> = ' + S4.P.length + '，挑 ⌈√' + S4.P.length + '⌉ = <b>' + S4.cand.length + ' 位</b>（紅圈）：' + S4.cand.map(i => 'A' + (i + 1) + '（第 ' + (frontOf(i) + 1) + ' 層，' + cdTxt(S4.cd[i]).replace('（端點）', '') + '）').join('、') + '。'],
+            ['⑤ 擲骰子派一位出去', () => '從候選裡<b>隨機</b>挑一位（黑圈）去和環境互動：這次是 <b>A' + (S4.picked + 1) + '</b>。另外，技術力最高的 <b>A' + (S4.best + 1) + '</b>（★）會被記下來，訓練結束時交出去的就是它。'],
+        ];
+        function drawS4() {
+            const st = S4.step, P = S4.P, svg = $('sPlot');
+            svg.textContent = '';
+            const L = 38, Rr = 330, T = 14, Bt = 214;
+            const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+            const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+            const px = (x1 - x0) * 0.08 || 1, py = (y1 - y0) * 0.1 || 0.5;
+            const X = v => L + (v - (x0 - px)) / (x1 - x0 + 2 * px) * (Rr - L), Y = v => Bt - (v - (y0 - py)) / (y1 - y0 + 2 * py) * (Bt - T);
+            el('line', { x1: L, x2: L, y1: T, y2: Bt, class: 'axis' }, svg);
+            el('line', { x1: L, x2: Rr, y1: Bt, y2: Bt, class: 'axis' }, svg);
+            el('text', { x: Rr, y: Bt + 18, 'text-anchor': 'end' }, svg, '技術力 J_S →（利用）');
+            el('text', { x: L - 4, y: T - 3 }, svg, '↑ 創造力 J_C（探索）');
+            el('text', { x: L - 5, y: Bt + 4, 'text-anchor': 'end' }, svg, fmt(y0 - py, 1));
+            el('text', { x: L - 5, y: T + 10, 'text-anchor': 'end' }, svg, fmt(y1 + py, 1));
+            el('text', { x: L, y: Bt + 18 }, svg, fmt(x0 - px, 1));
+            const fcls = i => { const f = frontOf(i); if (st < 1) return 'f0'; if (st === 1) return f === 0 ? 'f1' : 'f0'; return 'f' + Math.min(4, f + 1); };
+            if (st >= 1) {
+                S4.fronts.forEach((f, fi) => {
+                    if (st === 1 && fi > 0) return;
+                    const s = [...f].sort((a, b) => P[a][0] - P[b][0]);
+                    let d = 'M' + X(P[s[0]][0]).toFixed(1) + ' ' + T;
+                    d += 'L' + X(P[s[0]][0]).toFixed(1) + ' ' + Y(P[s[0]][1]).toFixed(1);
+                    for (let t = 1; t < s.length; t++) d += 'H' + X(P[s[t]][0]).toFixed(1) + 'V' + Y(P[s[t]][1]).toFixed(1);
+                    d += 'H' + X(P[s[s.length - 1]][0]).toFixed(1) + 'V' + Bt;
+                    el('path', { d, class: 'fl f' + Math.min(4, fi + 1) }, svg);
+                });
+            }
+            P.forEach((p, i) => {
+                const c = el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 9, class: 'pt ' + fcls(i), 'data-i': i, tabindex: 0, role: 'button', 'aria-label': 'A' + (i + 1) }, svg);
+                c.addEventListener('click', () => { S4.tap = i; s4Info(); });
+                c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S4.tap = i; s4Info(); } });
+                el('text', { x: X(p[0]), y: Y(p[1]) + 3.5, 'text-anchor': 'middle', class: 'lbl' }, svg, i + 1);
+                if (st >= 3 && S4.cand.includes(i)) el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 13, class: 'ring' }, svg);
+                if (st >= 4 && S4.picked === i) el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 17, class: 'chosen' }, svg);
+                if (st >= 4 && S4.best === i) el('text', { x: X(p[0]) + 9, y: Y(p[1]) - 9, class: 'star' }, svg, '★');
+            });
+            const [tt, fn] = S4TXT[st];
+            $('sExp').innerHTML = '<span class="h">' + tt + '</span><span class="ln">' + fn() + '</span>';
+            $('sNo').textContent = '步驟 ' + (st + 1) + ' / ' + S4TXT.length;
+            $('sPrev').disabled = st === 0; $('sNext').disabled = st === S4TXT.length - 1;
+            $('sRoll').disabled = st < 4;
+            s4Info();
+        }
+        function s4Info() {
+            const i = S4.tap, box = $('sInfo');
+            if (i < 0 || i >= S4.P.length) { box.textContent = '點任何一個點，看那個 actor 的數字。'; return; }
+            const st = S4.step;
+            let t = 'A' + (i + 1) + '：技術力 ' + fmt(S4.P[i][0], 2) + '、創造力 ' + fmt(S4.P[i][1], 2);
+            if (st >= 1) t += '・第 ' + (frontOf(i) + 1) + ' 層';
+            if (st >= 3) t += '・擁擠距離 ' + cdTxt(S4.cd[i]);
+            box.textContent = t;
+        }
+        $('sPrev').addEventListener('click', () => { if (S4.step > 0) { S4.step--; drawS4(); } });
+        $('sNext').addEventListener('click', () => { if (S4.step < S4TXT.length - 1) { S4.step++; drawS4(); } });
+        $('sNew').addEventListener('click', () => { S4.seed++; S4.tap = -1; s4New(); drawS4(); });
+        $('sN').addEventListener('input', () => { $('sNO').textContent = $('sN').value; S4.tap = -1; s4New(); drawS4(); });
+        $('sRoll').addEventListener('click', () => { s4Roll(); drawS4(); });
+        s4New(); drawS4();
+        reserve($('sExp'), () => {
+            const fake = { fronts: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]], cand: [10, 11, 12, 13], P: Array(15).fill([0, 0]), cd: { 10: Infinity, 11: 1.88, 12: 1.88, 13: 1.88 } };
+            const keep = { fronts: S4.fronts, cand: S4.cand, P: S4.P, cd: S4.cd };
+            Object.assign(S4, fake);
+            const out = S4TXT.map(([tt, fn]) => '<span class="h">' + tt + '</span><span class="ln">' + fn() + '</span>');
+            Object.assign(S4, keep);
+            return out;
+        });
+        reserve($('sInfo'), () => ['A15：技術力 55.55、創造力 5.55・第 5 層・擁擠距離 ∞（端點）']);
+
+        // 單目標 vs 多目標（論文表 4）
+        (function drawSoMo() {
+            const svg = $('soMo'), st = ['10 萬步', '20 萬步', '30 萬步'];
+            const SO = [[1980, 800], [2805, 1014], [3395, 1278]], MO = [[2701, 1235], [3611, 1631], [4276, 1260]];
+            const L = 44, Rr = 330, T = 10, Bt = 160, max = 6000, Y = v => Bt - v / max * (Bt - T);
+            for (let v = 0; v <= max; v += 2000) { el('line', { x1: L, x2: Rr, y1: Y(v), y2: Y(v), class: 'grid' }, svg); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg, v); }
+            el('line', { x1: L, x2: Rr, y1: Bt, y2: Bt, class: 'axis' }, svg);
+            const gw = (Rr - L) / 3;
+            st.forEach((s, k) => {
+                const cx = L + gw * k + gw / 2;
+                [[SO[k], 'bar-a', -1], [MO[k], 'bar-b', 1]].forEach(([[m, sd], cls, side]) => {
+                    const x = cx + (side < 0 ? -30 : 2);
+                    el('rect', { x, y: Y(m), width: 28, height: Bt - Y(m), rx: 3, class: cls }, svg);
+                    el('line', { x1: x + 14, x2: x + 14, y1: Y(Math.min(max, m + sd)), y2: Y(Math.max(0, m - sd)), class: 'whisk' }, svg);
+                    el('text', { x: x + 14, y: Y(m) - 4 - (side > 0 ? 0 : 0), 'text-anchor': 'middle', class: 't-text', 'font-size': 10, dx: side < 0 ? -2 : 2 }, svg, m);
+                });
+                el('text', { x: cx, y: Bt + 16, 'text-anchor': 'middle' }, svg, s);
+            });
+        })();
+
+        // ───────────── 05 演算法 ─────────────
+        const CODE = [
+            ['初始化 N_A 個 actor（隨機參數）', 'init'], ['初始化 N_C 個 critic（隨機參數）', 'init'], ['目標 critic 複製 critic 的參數', 'init'], ['初始化經驗回放區 R', 'init'],
+            ['k ← 1  ▷ 輪到哪個 critic 帶 actor', 'init'],
+            ['while 還沒跑滿步數:', ''],
+            ['  每個 critic 各從 R 抽一批 B_j', 'critic'], ['  for m = 1..M:  ▷ 同一批用 M 次（SMR）', 'critic'],
+            ['    用式 (2)(4) 更新每個 critic', 'critic'], ['    θ′ ← τθ + (1−τ)θ′  ▷ 軟更新目標 critic', 'critic'],
+            ['  每個 actor 各從 R 抽一批 B_i', 'actor'], ['  for m = 1..M:', 'actor'],
+            ['    用 critic C_k 更新每個 actor（式 5）', 'actor'], ['    k ← k mod N_C + 1  ▷ 換下一位 critic', 'actor'],
+            ['  算每個 actor 的技術力、創造力', 'eval'], ['  非支配排序＋擁擠距離 → 候選 Ã', 'select'],
+            ['  從 Ã 隨機挑一個 actor', 'env'], ['  用它的動作（加探索雜訊）和環境互動', 'env'], ['  把 (s, a, r, s′) 存進 R', 'env'],
+            ['  π* ← 技術力最高的 actor', 'best'], ['return π*', 'best'],
+        ];
+        const ASTEPS = [
+            ['init', '① 初始化', '建立 10 個 actor、10 個 critic（參數隨機），目標 critic 先複製一份 critic。回放區一開始先用<b>隨機動作走 5000 步</b>填滿，才有經驗可以抽。'],
+            ['critic', '② 訓練 critics', '每個 critic 各自從回放區抽 256 筆，用第 03 段的方法算目標 y（10 × 10 個分數 → 每列分位數 → 中位數），最小化 (Q − y)²。同一批重複 <b>M = 10 次</b>，每次後軟更新目標 critic。'],
+            ['actor', '③ 訓練 actors', '每個 actor 各自抽一批，往「critic C<sub>k</sub> 給分更高」的方向調整。每更新一次就換下一位 critic（chips 裡亮的那位），所以 actor 和 critic 沒有固定配對，每個 actor 都會聽到所有評審的意見。'],
+            ['eval', '④ 評估', '用 critic（不是目標 critic）幫每個 actor 算技術力和創造力（第 04 段）。不需要真的去環境裡試，只看評審們的分數。'],
+            ['select', '⑤ 挑候選', '非支配排序，從第一前沿開始、同一層先挑擁擠距離大的，挑出 ⌈√10⌉ = 4 位候選。'],
+            ['env', '⑥ 和環境互動', '從 4 位候選隨機派一位，用它的動作（TD3 版加高斯雜訊，SAC 版從分布抽樣）走一步，把 (s, a, r, s′) 存進回放區。'],
+            ['best', '⑦ 記下最佳', '記下目前技術力最高的 actor。訓練結束時只交出它一個，真正使用時只要跑一個網路。'],
+            ['critic', '↺ 下一輪', '回到 ② 繼續，直到跑滿 30 萬步。每一輪 critic、actor 各更新 10 次，但只和環境互動 1 步，所以很省互動次數。'],
+        ];
+        const A5 = { step: 0, k: 0 };
+        function drawA5() {
+            const [box, tt, tx] = ASTEPS[A5.step];
+            const lit = A5.step === 7 ? new Set(['critic']) : new Set([box]);
+            $('aCode').innerHTML = CODE.map(([t, b], i) => {
+                const [main, cmt] = t.split('▷');
+                return '<span class="l' + (lit.has(b) ? ' on' : '') + '">' + String(i + 1).padStart(2, ' ') + '  ' + esc(main) + (cmt ? '<span class="c">▷' + esc(cmt) + '</span>' : '') + '</span>';
+            }).join('');
+            document.querySelectorAll('#aFlow .bx').forEach(b => b.classList.toggle('on', lit.has(b.dataset.b)));
+            const ch = $('aChips');
+            if (!ch.children.length) for (let j = 0; j < 10; j++) { const s = document.createElement('span'); s.textContent = 'C' + (j + 1); ch.appendChild(s); }
+            [...ch.children].forEach((s, j) => s.classList.toggle('on', box === 'actor' && j === A5.k));
+            $('aExp').innerHTML = '<span class="h">' + tt + '</span><span class="ln">' + tx + '</span>';
+            $('aNo').textContent = '步驟 ' + (A5.step + 1) + ' / ' + ASTEPS.length;
+            $('aPrev').disabled = A5.step === 0; $('aNext').disabled = A5.step === ASTEPS.length - 1;
+        }
+        let aTimer = 0;
+        function chipsRun() {
+            clearInterval(aTimer);
+            if (ASTEPS[A5.step][0] !== 'actor' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            aTimer = setInterval(() => { A5.k = (A5.k + 1) % 10; drawA5(); }, 700);
+        }
+        $('aPrev').addEventListener('click', () => { if (A5.step > 0) { A5.step--; drawA5(); chipsRun(); } });
+        $('aNext').addEventListener('click', () => { if (A5.step < ASTEPS.length - 1) { A5.step++; drawA5(); chipsRun(); } });
+        drawA5();
+        reserve($('aExp'), () => ASTEPS.map(([, tt, tx]) => '<span class="h">' + tt + '</span><span class="ln">' + tx + '</span>'));
+
+        // ───────────── 06 變異數 ─────────────
+        const V6 = { seed: 1 };
+        function drawV6() {
+            const N = +$('vN').value, svg = $('vPlot'), rng = mulberry32(400 + V6.seed * 17), SIG = 6, TRUE = 50, M = 200;
+            $('vNO').textContent = N;
+            svg.textContent = '';
+            const one = [], many = [];
+            for (let t = 0; t < M; t++) { one.push(TRUE + SIG * gauss(rng)); let s = 0; for (let j = 0; j < N; j++) s += TRUE + SIG * gauss(rng); many.push(s / N); }
+            const sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
+            const lo = 30, hi = 70, X = v => 20 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 300;
+            el('line', { x1: X(TRUE), x2: X(TRUE), y1: 6, y2: 106, class: 'zero' }, svg);
+            el('text', { x: 20, y: 14 }, svg, '1 位評審');
+            el('text', { x: 20, y: 64 }, svg, N + ' 位取平均');
+            const jit = mulberry32(9);
+            one.forEach(v => el('circle', { cx: X(v), cy: 30 + 12 * (jit() - 0.5), r: 2.2, class: 'dot guide', opacity: 0.55 }, svg));
+            many.forEach(v => el('circle', { cx: X(v), cy: 80 + 12 * (jit() - 0.5), r: 2.2, class: 'dot', opacity: 0.6 }, svg));
+            el('line', { x1: 20, x2: 320, y1: 106, y2: 106, class: 'axis' }, svg);
+            for (let v = lo; v <= hi; v += 10) el('text', { x: X(v), y: 122, 'text-anchor': 'middle' }, svg, v);
+            $('vExp').innerHTML = '<span class="ln">1 位評審：標準差 ' + fmt(sd(one), 2) + '。' + N + ' 位取平均：標準差 ' + fmt(sd(many), 2) + '（理論值 6 ÷ √' + N + ' = ' + fmt(SIG / Math.sqrt(N), 2) + '）。</span><span class="ln">變異數是標準差的平方，' + N + ' 位評審大約變成原本的 1/' + N + '。前提是評審們的錯誤彼此獨立；真實的 critic 用類似的資料訓練，錯誤會有點相關，所以效果沒這麼理想，論文的定理才需要加條件。</span>';
+        }
+        $('vN').addEventListener('input', drawV6);
+        $('vAgain').addEventListener('click', () => { V6.seed++; drawV6(); });
+        drawV6();
+        reserve($('vExp'), () => ['<span class="ln">1 位評審：標準差 6.66。15 位取平均：標準差 1.66（理論值 6 ÷ √15 = 1.55）。</span><span class="ln">變異數是標準差的平方，15 位評審大約變成原本的 1/15。前提是評審們的錯誤彼此獨立；真實的 critic 用類似的資料訓練，錯誤會有點相關，所以效果沒這麼理想，論文的定理才需要加條件。</span>']);
+
+        // ───────────── 07 q 敏感度（論文表 5） ─────────────
+        (function drawQ() {
+            const svg = $('qPlot'), qs = [0.1, 0.2, 0.3, 0.4, 0.5];
+            const D = [['HalfCheetah', [[9119, 1077], [8153, 1115], [9117, 1070], [9191, 1043], [9466, 1256]], 12000],
+            ['Walker2d', [[3188, 1516], [4324, 1038], [4083, 927], [3385, 1039], [1406, 561]], 6000]];
+            const L = 44, Rr = 330, H = 88;
+            D.forEach(([name, vals, max], g) => {
+                const T = 18 + g * (H + 22), Bt = T + H, Y = v => Bt - v / max * H;
+                el('text', { x: L, y: T - 5, class: 't-text', 'font-weight': 700 }, svg, name);
+                for (let v = 0; v <= max; v += max / 2) { el('line', { x1: L, x2: Rr, y1: Y(v), y2: Y(v), class: 'grid' }, svg); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg, v); }
+                el('line', { x1: L, x2: Rr, y1: Bt, y2: Bt, class: 'axis' }, svg);
+                const bestI = vals.reduce((b, v, i) => v[0] > vals[b][0] ? i : b, 0);
+                const w = (Rr - L) / qs.length;
+                vals.forEach(([m, sd], i) => {
+                    const x = L + w * i + w * 0.22, bw = w * 0.56;
+                    el('rect', { x, y: Y(m), width: bw, height: Bt - Y(m), rx: 3, class: i === bestI ? 'bar-hi' : 'bar-b' }, svg);
+                    el('line', { x1: x + bw / 2, x2: x + bw / 2, y1: Y(Math.min(max, m + sd)), y2: Y(Math.max(0, m - sd)), class: 'whisk' }, svg);
+                    if (g === D.length - 1) el('text', { x: x + bw / 2, y: Bt + 15, 'text-anchor': 'middle' }, svg, 'q=' + qs[i]);
+                });
+            });
+        })();
+
+        // ───────────── 09 小測驗 ─────────────
+        const QUIZ = [
+            ['critic 的工作是什麼？', ['輸入狀態、輸出動作', '幫「狀態＋動作」打分數（Q 值）', '存放走過的經驗', '決定折扣因子 γ'], 1, 'critic 是評審，輸入狀態和動作、輸出 Q 值。輸出動作的是 actor，存經驗的是回放區。'],
+            ['很多個帶雜訊的估計值裡，挑「最大的」來用，平均起來會？', ['剛好等於真實值', '偏高（高估）', '偏低（低估）'], 1, '挑最大的那個，通常就是雜訊剛好往上的那個，所以平均偏高。這就是 DDPG 會高估的原因（第 02 段）。'],
+            ['10 個 critic 的分數，取 q = 0 的分位數等於？', ['最小值', '中位數', '平均', '最大值'], 0, 'q = 0 是排序後的第一個，也就是最小值；q = 0.5 是中位數、q = 1 是最大值。TD3「兩個取小」就像 q = 0。'],
+            ['一個 actor 的「創造力」很高，代表什麼？', ['評審們對它的動作意見很分歧，值得去探索', '它的動作分數最高', '它輸出的動作最隨機', '它被訓練最多次'], 0, '創造力是「每位評審的分數跟整合分數差多少」的平均。意見越分歧，代表這種動作還沒摸清楚，去試可能學到新東西。'],
+            ['A：技術力 50、創造力 3。B：技術力 48、創造力 2。誰支配誰？', ['A 支配 B', 'B 支配 A', '互不支配'], 0, 'A 兩項都比 B 好，所以 A 支配 B，B 不會在第一前沿（除非 A 不在場）。如果 B 的創造力是 4，就變成互不支配。'],
+            ['MAMC 訓練完，真正使用時派幾個 actor？', ['1 個：技術力最高的', '10 個一起投票', '4 位候選輪流'], 0, '只派技術力最高的一個，真正使用時只要跑一個網路，省算力。多 actor 只在訓練時幫忙收集多樣的經驗。'],
+        ];
+        const qzBox = $('qz');
+        reserve($('qzScore'), () => ['目前 6 / 6 題答對，全對 🎉']);
+        let qzRight = 0, qzDone = 0;
+        QUIZ.forEach(([qq, opts, ans, why], n) => {
+            const d = document.createElement('div');
+            d.className = 'qz';
+            const p = document.createElement('div'); p.className = 'qq'; p.textContent = (n + 1) + '. ' + qq;
+            const o = document.createElement('div'); o.className = 'opts';
+            const w = document.createElement('div'); w.className = 'why'; w.textContent = why;
+            opts.forEach((t, i) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'btn'; b.textContent = t;
+                b.addEventListener('click', () => {
+                    if (d.classList.contains('done')) return;
+                    d.classList.add('done');
+                    o.children[ans].classList.add('ok');
+                    if (i !== ans) b.classList.add('ng');
+                    w.textContent = (i === ans ? '⭕ 答對！' : '❌ 再想想：') + why;
+                    qzDone++; if (i === ans) qzRight++;
+                    $('qzScore').textContent = '目前 ' + qzRight + ' / ' + qzDone + ' 題答對' + (qzDone === QUIZ.length ? (qzRight === QUIZ.length ? '，全對 🎉' : '。') : '。');
+                });
+                o.appendChild(b);
+            });
+            w.textContent = '⭕ 答對！' + why;
+            d.append(p, o, w);
+            qzBox.appendChild(d);
+            reserve(w, () => [esc('⭕ 答對！' + why), esc('❌ 再想想：' + why)]);
+        });
+
+        // ───────────── 10 程式碼 ─────────────
+        let codeLoaded = false;
+        $('codeBox').addEventListener('toggle', () => {
+            if (codeLoaded || !$('codeBox').open) return;
+            codeLoaded = true;
+            fetch('code/mamc_core.py').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
+                $('codePre').innerHTML = t.replace(/\r/g, '').split('\n').map(l => '<span class="l' + (/^\s*#/.test(l) ? ' c' : '') + '">' + (esc(l) || ' ') + '</span>').join('');
+            }).catch(() => { codeLoaded = false; $('codePre').innerHTML = '<span class="l c">載入失敗，可以直接按下面的下載。</span>'; });
+        });
+    })();
+    </script>
+</body>
+
+</html>

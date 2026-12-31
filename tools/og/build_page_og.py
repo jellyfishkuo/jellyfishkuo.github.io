@@ -30,7 +30,7 @@ def kind(slug: str) -> str:
     if slug.endswith('-detail'):
         return '技術剖析'
     if slug.startswith('research-'):
-        return '研究' if slug in ('research-papers', 'research-quest', 'research-overview', 'research-benchmark') else '研究 Demo'
+        return '研究' if slug in ('research-papers', 'research-quest', 'research-overview', 'research-benchmark', 'research-mamc') else '研究 Demo'
     return '小工具' if slug in TOOLS else '小遊戲'
 
 

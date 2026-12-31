@@ -348,6 +348,8 @@
         .hub b { font-weight: 700; }
         .hub small { color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
         [data-theme="light"] .hub a { border: 2.5px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); }
+        .hub a.capstone { grid-column: 1 / -1; border-color: rgba(6, 182, 212, 0.5); background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(6, 182, 212, 0.12)); }
+        [data-theme="light"] .hub a.capstone { border-color: var(--ink); background: #fff3d6; }
 
         .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
         .chip {
@@ -598,8 +600,8 @@
                 <div class="news" aria-label="最近更新">
                     <div class="news-h">🆕 最近更新</div>
                     <ul>
+                        <li><time datetime="2026-12-31">12/31</time><div><a href="research/mamc.html">🎓 我的大學畢業專題上線：MAMC 強化學習，名詞都有白話解釋、每一步都能按</a></div></li>
                         <li><time datetime="2026-12-25">12/25</time><div><a href="games/minesweeper.html">🚩 新作品：踩地雷，每一盤都不用猜，踩到會告訴你怎麼推</a></div></li>
-                        <li><time datetime="2026-12-25">12/25</time><div><a href="games/cube.html#mosaic">🖼️ 魔術方塊教室新增「拼圖」：把圖案、文字、照片變成一整片方塊</a></div></li>
                         <li><time datetime="2026-12-22">12/22</time><div><a href="games/schulte.html">🌏 數字方格、跑酷有全球排行榜了，來挑戰！</a><span class="news-live" id="newsLive">玩完一局就能上傳，看看你是全球第幾名</span></div></li>
                     </ul>
                 </div>
@@ -768,6 +770,10 @@
                 <h2><span class="only-dark">研究互動 Demo</span><span class="only-light">果汁龍的研究實驗室</span></h2>
                 <p class="lead">在資料庫系統實驗室研究資料探勘。每個 Demo 都用同一份超商交易一步一步演給你看，Java / Python 程式碼逐行對照，也可以下載回去跑。</p>
                 <div class="hub">
+                    <a class="capstone" href="research/mamc.html">
+                        <img class="only-dark" src="assets/icons/mamc.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/mamc-light.svg" alt="" width="36" height="36">
+                        <span><b>🎓 我的大學畢業專題：MAMC 強化學習</b><small>10 個 actor、10 個 critic 一起學（arXiv 2025）。從強化學習是什麼開始，名詞都有白話解釋，每一步都能自己按</small></span>
+                    </a>
                     <a href="research/quest.html">
                         <img class="only-dark" src="assets/icons/quest.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/quest-light.svg" alt="" width="36" height="36">
                         <span><b>研究闖關</b><small>35 個 Demo 的練習題排成關卡，答題拿星星</small></span>
@@ -1315,6 +1321,7 @@
             };
             // 研究區的入口
             const HUB = {
+                'research/mamc.html': ['看畢業專題 →', '主人的大學畢業專題是強化學習：10 個演員、10 個評審一起學控制機器人', '評審打分會估太高？主人的畢業專題用「分位數」決定要多保守，可以自己拉拉看', '10 個 actor 要派誰出去練習？主人的專題用帕雷托前沿來挑'],
                 'research/quest.html': ['去闖關 →', '研究闖關把每個 Demo 的練習題排成關卡，答對拿星星'],
                 'research/overview.html': ['看研究地圖 →', 'FP-Growth 改良自誰？研究地圖把演算法的關係畫成一張圖', '不知道 Demo 要從哪個看起？研究地圖有建議的閱讀順序'],
                 'research/benchmark.html': ['去比賽 →', 'Apriori 跟 FP-Growth 誰比較快？去效能比賽場實際跑跑看', '效能比賽場會產生上萬筆交易，直接在你的瀏覽器裡跑演算法'],
