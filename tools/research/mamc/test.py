@@ -160,6 +160,21 @@ def run(p, w, h, theme, mobile):
         page.evaluate("v => { const e=document.getElementById('vN'); e.value=v; e.dispatchEvent(new Event('input')); }", v)
     check(positions(page, '#theory ~ ul') == base, tag + ' 變異數示範位置變了')
 
+    # 跟別人哪裡不一樣
+    base = positions(page, '#dPlot, #results')
+    ks = page.eval_on_selector_all('#nine button', 'bs => bs.map(b => b.dataset.m)')
+    check(len(ks) == 10, tag + ' 九宮格方法數 %d' % len(ks))
+    for k in ks:
+        page.click('#nine button[data-m="%s"]' % k)
+        check(positions(page, '#dPlot, #results') == base, tag + ' 九宮格點 %s 後位置變了' % k)
+    for v in ('0', '0.5', '0.2'):
+        page.evaluate("v => { const e=document.getElementById('dQ'); e.value=v; e.dispatchEvent(new Event('input')); }", v)
+        page.click('#dAgain')
+        t = page.eval_on_selector_all('#dPlot text', 'ts => ts.map(t => t.textContent)')
+        if v == '0':
+            check(t[t.index('Maxmin') + 2] == t[t.index('MAMC') + 2], tag + ' q=0 應該等於全部取最小：%s' % t)
+    check(positions(page, '#dPlot, #results') == base, tag + ' 取分數示範位置變了')
+
     # 名詞視窗
     page.click('.term[data-t="over"] >> nth=0')
     page.wait_for_timeout(300)
@@ -191,7 +206,7 @@ def run(p, w, h, theme, mobile):
     check(sw == w, '%s 操作後橫向捲動 scrollWidth=%d' % (tag, sw))
     page.evaluate('window.scrollTo(0,0)')
     page.screenshot(path='%s/full-%d-%s.png' % (OUT, w, theme), full_page=True)
-    for sec in ('rl', 'bias', 'target', 'select', 'algo', 'results'):
+    for sec in ('rl', 'bias', 'target', 'select', 'algo', 'diff', 'results'):
         page.locator('#' + sec).scroll_into_view_if_needed()
         page.evaluate("id => document.getElementById(id).scrollIntoView()", sec)
         page.screenshot(path='%s/%s-%d-%s.png' % (OUT, sec, w, theme))
@@ -201,6 +216,8 @@ def run(p, w, h, theme, mobile):
 
 with sync_playwright() as p:
     for w, h, mobile in ((1366, 900, False), (375, 740, True), (320, 640, True)):
+        if sys.argv[1:] and str(w) not in sys.argv[1:]:   # 可以只跑幾種寬度，方便同時開幾個一起跑
+            continue
         for theme in ('dark', 'light'):
             run(p, w, h, theme, mobile)
 print('全部通過' if not fails else '失敗 %d 項' % len(fails))

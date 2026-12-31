@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/rl-map.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/rl-map-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/rl-map-180.png">
+    <title>強化學習論文地圖｜果汁龍的研究</title>
+    <meta name="description" content="畢業專題 MAMC 參考的經典強化學習論文：從 1988 年的 TD、Q-learning，到 DQN、DDPG、TD3、SAC、REDQ，誰改良自誰、最後怎麼走到多 actor 多 critic。點一個就有白話說明。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="強化學習論文地圖｜果汁龍的研究">
+    <meta property="og:description" content="畢業專題 MAMC 參考的經典強化學習論文：從 1988 年的 TD、Q-learning，到 DQN、DDPG、TD3、SAC、REDQ，誰改良自誰、最後怎麼走到多 actor 多 critic。點一個就有白話說明。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/research/rl-map.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/research-rl-map.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="jfk-paint" content="off"><!-- 兩種主題的顏色都寫在下面 -->
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="../assets/theme.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: #05050a; --panel: #0f0f1a; --panel-2: #151527; --border: #262640;
+            --text: #e6e6f0; --muted: #8a8aa3; --accent: #7c3aed; --accent2: #06b6d4; --link: #22d3ee;
+            --good: #22c55e; --bad: #f87171; --warn: #f59e0b;
+            --f1: #f59e0b; --f2: #22d3ee; --f3: #a78bfa; --fx: #5b5b78;
+            --hl: rgba(124, 58, 237, 0.28); --hl2: rgba(6, 182, 212, 0.22);
+            --shadow: none; --bw: 1px;
+        }
+        :root[data-theme="light"] {
+            --bg: #e9f7d9; --panel: #ffffff; --panel-2: #f6fbef; --border: #1d2b12;
+            --text: #1d2b12; --muted: #4d5c40; --accent: #7c3aed; --accent2: #0e7490; --link: #0e7490;
+            --good: #15803d; --bad: #dc2626; --warn: #b45309;
+            --f1: #d97706; --f2: #0891b2; --f3: #7c3aed; --fx: #a3ad98;
+            --hl: rgba(255, 176, 46, 0.45); --hl2: rgba(155, 215, 47, 0.35);
+            --shadow: 4px 4px 0 #1d2b12; --bw: 2.5px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg); color: var(--text); line-height: 1.75; min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+        }
+        a { color: var(--link); }
+        .wrap { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+        .back { display: inline-block; margin-bottom: 1rem; }
+        .kicker { font: 0.75rem 'Space Mono', monospace; color: var(--accent2); letter-spacing: 0.1em; }
+        h1 { text-wrap: balance; font-family: 'Syne', 'Noto Sans TC', sans-serif; font-size: clamp(1.55rem, 6.4vw, 2.5rem); line-height: 1.2; margin: 0.25rem 0 0.6rem; }
+        [data-theme="light"] h1, [data-theme="light"] h2 { font-family: 'Noto Sans TC', sans-serif; font-weight: 900; }
+        .lead { color: var(--muted); max-width: 720px; }
+        h2 { font-size: clamp(1.2rem, 4.6vw, 1.45rem); line-height: 1.35; margin: 2.8rem 0 0.35rem; scroll-margin-top: 1rem; }
+        h2 .no { font: 700 0.8rem 'Space Mono', monospace; color: var(--accent2); display: block; letter-spacing: 0.08em; }
+        [data-theme="light"] h2::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; background: #e8413c; border: 2px solid #1d2b12; margin-right: 0.45em; vertical-align: 0.05em; }
+        [data-theme="light"] h2 { position: relative; padding-top: 1.25em; }
+        [data-theme="light"] h2 .no { position: absolute; left: 0; top: 0; }
+        h3 { font-size: 1.05rem; margin: 1.4rem 0 0.3rem; }
+        p { margin: 0.55rem 0; }
+        .sub { color: var(--muted); font-size: 0.92rem; }
+        ul.dots, ol.dots { margin: 0.5rem 0 0.5rem 1.3rem; }
+        ul.dots li, ol.dots li { margin: 0.25rem 0; }
+        b.k { color: var(--accent2); }
+        code, .mono { font-family: 'Space Mono', ui-monospace, monospace; font-size: 0.88em; }
+        .f { font-family: 'Times New Roman', 'Noto Serif TC', serif; font-style: italic; white-space: nowrap; }
+
+        .card {
+            background: var(--panel); border: var(--bw) solid var(--border); border-radius: 14px;
+            padding: 1rem; margin: 1rem 0; min-width: 0; box-shadow: var(--shadow);
+        }
+        .card.soft { background: var(--panel-2); }
+        .card h3:first-child { margin-top: 0; }
+        .tagline { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.2rem; }
+        .pill { font-size: 0.75rem; padding: 0.05rem 0.6rem; border-radius: 999px; border: 1px solid var(--accent2); color: var(--accent2); white-space: nowrap; }
+        [data-theme="light"] .pill { border: 2px solid #1d2b12; color: #1d2b12; background: #ffb02e; font-weight: 700; }
+
+        .btn {
+            font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; padding: 0.42rem 0.85rem; border-radius: 10px;
+            color: var(--text); background: var(--panel-2); border: 1px solid var(--border); white-space: nowrap;
+        }
+        .btn:hover { border-color: var(--accent2); }
+        .btn.go { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
+        .btn:disabled { opacity: 0.4; cursor: default; }
+        [data-theme="light"] .btn { border: 2px solid #1d2b12; background: #fff; box-shadow: 2px 2px 0 #1d2b12; }
+        [data-theme="light"] .btn.go { background: #ffb02e; color: #1d2b12; }
+        .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+        .row .sp { flex: 1; }
+        label.sl { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; flex-wrap: wrap; }
+        label.sl input[type=range] { width: 150px; accent-color: var(--accent); }
+        label.sl output { font-family: 'Space Mono', monospace; min-width: 2.6em; display: inline-block; }
+        .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+        .acts a { text-decoration: none; }
+
+
+        :root { --c-base: #60a5fa; --c-main: #a78bfa; --c-bias: #f59e0b; --c-expl: #22c55e; --c-eff: #f472b6; --c-tool: #94a3b8; }
+        :root[data-theme="light"] { --c-base: #1d4ed8; --c-main: #7c3aed; --c-bias: #b45309; --c-expl: #15803d; --c-eff: #be185d; --c-tool: #475569; }
+        .wrap { max-width: 1120px; }
+        .lead { max-width: 780px; }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.6rem; }
+        .chip { font: inherit; font-size: 0.82rem; padding: 0.15rem 0.65rem; border-radius: 999px; cursor: pointer; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); }
+        .chip i { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 3px; background: var(--c); margin-right: 0.35em; }
+        [data-theme="light"] .chip { border: 2px solid #1d2b12; }
+        .chip[aria-pressed="true"] { border-color: var(--accent2); background: var(--hl2); }
+        [data-theme="light"] .chip[aria-pressed="true"] { border-color: #1d2b12; background: #ffb02e; }
+
+        svg#map { display: block; width: 100%; height: auto; max-width: 440px; margin: 0 auto; }
+        #map .bg { fill: transparent; }
+        #map .yr { fill: var(--muted); font: 700 9px 'Space Mono', monospace; }
+        #map .e { fill: none; stroke: var(--c-main); stroke-width: 1.6; opacity: 0.75; }
+        #map .e.dash { stroke: var(--muted); stroke-dasharray: 4 3; }
+        #map .hd { fill: var(--c-main); } #map .hd.dash { fill: var(--muted); }
+        #map .n { cursor: pointer; outline: none; }
+        #map .n rect { fill: var(--panel-2); stroke: var(--c); stroke-width: 1.8; }
+        [data-theme="light"] #map .n rect { fill: #fff; stroke-width: 2.2; }
+        #map .n.extra rect { stroke-dasharray: 4 3; }
+        #map .n text { fill: var(--text); text-anchor: middle; font: 700 10px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+        #map .n text.y { fill: var(--muted); font: 9px 'Space Mono', monospace; }
+        #map .n.me rect { fill: var(--accent); stroke: var(--accent2); }
+        #map .n.me text { fill: #fff; font-size: 14px; } #map .n.me text.y { fill: #fff; font-size: 10px; }
+        [data-theme="light"] #map .n.me rect { fill: #ffb02e; stroke: #1d2b12; }
+        [data-theme="light"] #map .n.me text, [data-theme="light"] #map .n.me text.y { fill: #1d2b12; }
+        #map .n:hover rect, #map .n:focus-visible rect { stroke-width: 3; }
+        #map .n.sel rect { stroke-width: 3.4; }
+        #map .n, #map .e, #map .hd { transition: opacity 0.15s; }
+        #map.dim .n:not(.on) { opacity: 0.22; } #map.dim .e:not(.on), #map.dim .hd:not(.on) { opacity: 0.08; }
+        #map .e.on { stroke-width: 2.4; opacity: 1; }
+        @media (min-width: 900px) { svg#map { max-width: none; } #map .n text { font-size: 11.5px; } #map .yr, #map .n text.y { font-size: 10px; } }
+
+        .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; }
+        .legend i { display: inline-block; width: 1.8em; vertical-align: middle; margin-right: 0.35em; border-top: 2.5px solid var(--c-main); }
+        .legend i.dash { border-top: 2.5px dashed var(--muted); }
+        .legend i.box { width: 1.4em; height: 0.9em; border: 1.8px dashed var(--c-main); border-radius: 3px; }
+
+        /* 說明：電腦版在圖下面（高度固定）；手機版從底部滑出 */
+        .info { background: var(--panel-2); border: 1px solid var(--border); border-left: 5px solid var(--c, var(--accent)); border-radius: 10px; padding: 0.6rem 0.9rem; margin-top: 0.7rem; font-size: 0.92rem; }
+        [data-theme="light"] .info { border: 2px solid #1d2b12; border-left: 8px solid var(--c, #ffb02e); }
+        .info .h { font-weight: 700; } .info .h small { font-weight: 400; color: var(--muted); margin-left: 0.4rem; font-size: 0.82rem; }
+        .info .t { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; margin: 0; }
+        .info p { margin: 0.2rem 0; line-height: 1.6; }
+        .info .x { display: none; }
+        @media (max-width: 899px) {
+            .info { position: fixed; left: 50%; bottom: 0; z-index: 60; margin: 0; width: min(100%, 560px); max-height: 70vh; overflow-y: auto; transform: translate(-50%, 110%); visibility: hidden; border-radius: 16px 16px 0 0; background: var(--panel); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45); transition: transform 0.22s ease; padding: 0.8rem 1rem 1.1rem; }
+            .info.on { transform: translate(-50%, 0); visibility: visible; }
+            .info .x { display: block; position: absolute; right: 0.6rem; top: 0.5rem; }
+            .info .h, .info .t { padding-right: 3.2rem; }
+        }
+
+        .routes { display: grid; gap: 1rem; margin-top: 0.8rem; }
+        @media (min-width: 900px) { .routes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .routes .card { margin: 0; border-top: 5px solid var(--c); }
+        .routes h3 { margin: 0; }
+        .routes ol { list-style: none; counter-reset: s; margin-top: 0.6rem; }
+        .routes li { counter-increment: s; position: relative; padding: 0 0 0.6rem 2.1rem; font-size: 0.9rem; line-height: 1.6; }
+        .routes li::before { content: counter(s); position: absolute; left: 0; top: 0.1rem; width: 1.45rem; height: 1.45rem; border-radius: 50%; display: grid; place-items: center; font: 700 0.75rem 'Space Mono', monospace; border: 2px solid var(--c); }
+        .go-n { font: inherit; font-weight: 700; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+        .grp h3 { color: var(--c); margin-bottom: 0.5rem; }
+        .plist { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+        .pp { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.6rem 0.8rem; min-width: 0; }
+        [data-theme="light"] .pp { border: 2px solid #1d2b12; border-left: 7px solid var(--c); }
+        .pp .h { font-weight: 700; } .pp .h small { font: 0.76rem 'Space Mono', monospace; color: var(--muted); margin-left: 0.4rem; }
+        .pp .t { font-size: 0.8rem; color: var(--muted); margin: 0.1rem 0; line-height: 1.5; overflow-wrap: anywhere; }
+        .pp p { font-size: 0.88rem; margin: 0.2rem 0; line-height: 1.6; }
+        .pp a { font-size: 0.84rem; }
+        .ex { font-size: 0.72rem; font-weight: 400; color: var(--warn); border: 1px dashed var(--warn); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.4rem; white-space: nowrap; }
+        .note { font-size: 0.85rem; color: var(--muted); }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <a class="back" href="../index.html#research">回果汁龍首頁</a>
+        <div class="kicker">// RL PAPER MAP · 大學畢業專題</div>
+        <h1>強化學習論文地圖</h1>
+        <p class="lead">我的大學畢業專題 <a href="mamc.html">MAMC</a> 站在哪些論文上面？這張圖把參考到的經典論文照年代排好，畫出誰改良自誰。點任何一個方框，就有白話說明，還有它跟 MAMC 的關係。</p>
+        <p class="note">這張只放強化學習（大學專題）。我現在做的資料探勘，在另一張 <a href="overview.html">研究地圖</a>。</p>
+
+        <div class="card" id="mapCard">
+            <div class="chips" id="chips" role="group" aria-label="依主題亮起來"></div>
+            <svg id="map" role="group" aria-label="強化學習論文關係圖"></svg>
+            <div class="legend"><span><i></i>改良自／直接用到</span><span><i class="dash"></i>想法相關或拿來比較</span><span><i class="box"></i>不在 MAMC 的參考文獻，補上來讓關係接得起來</span></div>
+            <div class="info" id="info" aria-live="polite"></div>
+        </div>
+
+        <h2 id="routes"><span class="no">// 01</span>不知道從哪篇開始讀？</h2>
+        <p class="sub">三條路線，最後都走到 MAMC。完全沒學過強化學習的話，先玩 <a href="mamc.html#rl">格子世界</a> 再回來。</p>
+        <div class="routes" id="rt"></div>
+
+        <h2 id="list"><span class="no">// 02</span>每一篇在做什麼</h2>
+        <div id="lists"></div>
+
+        <h2 id="bridge"><span class="no">// 03</span>跟資料探勘有關係嗎？</h2>
+        <p>兩個領域差很多：強化學習是「邊試邊學怎麼做決定」，資料探勘是「從已經有的資料裡找規律」。不過有一個地方碰得到：MAMC 挑 actor 用的「<b>沒有人兩項都贏你</b>」，就是資料庫裡的 <a href="skyline.html">Skyline 查詢</a>。一邊叫非支配前沿，一邊叫 skyline，是同一個概念。</p>
+        <div class="acts">
+            <a class="btn go" href="mamc.html#diff">MAMC 跟別人哪裡不一樣</a>
+            <a class="btn" href="overview.html">資料探勘的研究地圖</a>
+            <a class="btn" href="papers.html">論文書架</a>
+        </div>
+        <p class="note">「誰改良自誰」是照各篇論文自己的說法和 MAMC 論文的相關研究整理的，只畫主要的關係。年份用正式發表的年份，預印本通常更早。沒有 arXiv 連結的，連到 Google 學術搜尋。MAMC 的參考文獻一共 34 篇，這裡挑跟方法最有關的。</p>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+        const $ = id => document.getElementById(id);
+        const NS = 'http://www.w3.org/2000/svg';
+        const CAT = {
+            base: ['打地基', 'var(--c-base)'], main: ['Actor-Critic 主線', 'var(--c-main)'], bias: ['估太高、估太低', 'var(--c-bias)'],
+            expl: ['怎麼探索', 'var(--c-expl)'], eff: ['用更少資料學', 'var(--c-eff)'], tool: ['直接拿來用的工具', 'var(--c-tool)']
+        };
+        // id: [圖上的短名, 全名, 年份, 類別, 欄, 列, 論文標題, 做了什麼, 跟 MAMC 的關係, arXiv 編號, 是否為補充]
+        const P = {
+            td: ['TD', 'TD 學習', 1988, 'base', 1, 0, 'Learning to Predict by the Methods of Temporal Differences', '不用等整局玩完：用「下一步的估計」來修正「這一步的估計」。', 'MAMC 的每個 critic 都是這樣學的：目標 y＝這一步的分數＋打折後的下一步估計。'],
+            ql: ['Q-learning', 'Q-learning', 1992, 'base', 1, 1, 'Q-learning', '用一張表記「在這個情況做這個動作，之後總共能拿幾分」，每次都假設下一步會選分數最高的。', '「選最高的」就是高估的來源，MAMC 的分位數就是在處理這件事。可以到畢業專題頁的格子世界自己玩。'],
+            ac: ['Actor-Critic', 'Actor-Critic', 1999, 'main', 2, 2, 'Actor-Critic Algorithms', '分成兩個角色：actor 負責做動作，critic 負責打分，兩邊一起進步。', 'MAMC 的骨架，只是兩邊各放了 10 個。'],
+            dqn: ['DQN', 'DQN', 2015, 'base', 1, 3, 'Human-level control through deep reinforcement learning', '用神經網路代替 Q 表，直接看畫面學會玩 Atari。經驗回放區和「目標網路」讓訓練穩下來。', 'MAMC 也用回放區和目標 critic。'],
+            dpg: ['DPG', 'DPG 確定性策略梯度', 2014, 'main', 2, 3, 'Deterministic Policy Gradient Algorithms', '證明 actor 可以直接輸出一個動作（不用輸出機率），還是算得出該往哪個方向改。', 'MAMC 的 actor 就是這種「確定性策略」。', '', 1],
+            ddqn: ['Double DQN', 'Double DQN', 2016, 'bias', 0, 4, 'Deep Reinforcement Learning with Double Q-learning', '發現 DQN 真的會高估；把「選動作」和「打分」交給兩個不同的網路，高估就變少。', '「不要只聽一個 critic」這條路的起點，後來的 TD3、REDQ、MAMC 都在走。', '1509.06461', 1],
+            ddpg: ['DDPG', 'DDPG', 2016, 'main', 2, 4, 'Continuous control with deep reinforcement learning', '把 DQN 的技巧接到 DPG 上，讓深度強化學習可以控制關節力道這種連續的動作。', '1 個 actor＋1 個 critic，MAMC 這一系的起點。缺點是容易高估。', '1509.02971'],
+            avg: ['Avg-DQN', 'Averaged-DQN', 2017, 'bias', 1, 5, 'Averaged-DQN: Variance Reduction and Stabilization for Deep Reinforcement Learning', '把最近幾次學到的 Q 值平均起來當目標，分數不會忽高忽低。', '同樣是用「很多個估計」換穩定。MAMC 的理論也在證明：多個 actor、多個 critic 的目標值變異數比較小。', '1611.01929'],
+            ucb: ['UCB 集成', 'UCB Exploration via Q-Ensembles', 2017, 'expl', 4, 5, 'UCB Exploration via Q-Ensembles', '養很多個 Q 函數，挑「平均高、或大家意見分歧大」的動作去試。', 'MAMC 的創造力也在看「意見多分歧」，但不跟分數加在一起，而是分成兩項比。', '1706.01502'],
+            rainbow: ['Rainbow', 'Rainbow', 2018, 'eff', 0, 6, 'Rainbow: Combining Improvements in Deep Reinforcement Learning', '把六種 DQN 的改良合在一起，發現大多可以互補，再一個一個拿掉看誰最重要。', '「好幾個零件組起來，再做消融實驗」的示範。MAMC 也有做單目標、多目標挑人的比較。', '1710.02298'],
+            td3: ['TD3', 'TD3', 2018, 'main', 2, 6, 'Addressing Function Approximation Error in Actor-Critic Methods', '養兩個 critic，目標取比較小的那個，壓住高估；actor 也更新得慢一點。', 'MAMC 直接的前一代，也是比較對象。TD3 固定取最小，MAMC 改成可以調的分位數。', '1802.09477'],
+            sac: ['SAC', 'SAC', 2018, 'expl', 3, 6, 'Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor', 'actor 輸出機率分布，除了拿高分，還鼓勵動作保持多樣，自然就會探索。', '比較對象之一。MAMC 是確定性策略，論文認為這可能就是輸給 REDQ（建在 SAC 上）的原因。', '1801.01290'],
+            maxmin: ['Maxmin', 'Maxmin Q-learning', 2020, 'bias', 0, 7, 'Maxmin Q-learning: Controlling the Estimation Bias of Q-learning', '養 N 個 Q 函數、全部取最小。N 越大越保守，所以 N 就是控制偏差的旋鈕。', '也是「保守程度可以調」。它調的是數量，MAMC 的數量固定，調的是取第幾名（q）。', '2002.06487'],
+            tqc: ['TQC', 'TQC', 2020, 'bias', 1, 7, 'Controlling Overestimation Bias with Truncated Mixture of Continuous Distributional Quantile Critics', '每個 critic 不只猜一個數字，而是猜整個分數的分布；全部混在一起後，丟掉最高的那一截。', '名字都有「分位數」但意思不同：TQC 是一個 critic 對「回報分布」的分位數，MAMC 是在 10 個 critic 的分數之間取分位數。', '2005.04269'],
+            oac: ['OAC', 'OAC', 2019, 'expl', 3, 7, 'Better Exploration with Optimistic Actor-Critic', '指出「取最小」會讓 actor 不敢去沒試過的地方；改成訓練看下界、探索看上界。', 'MAMC 用另一種方式解同一個問題：派一個評審意見分歧大的 actor 出去。', '1910.12807'],
+            redq: ['REDQ', 'REDQ', 2021, 'eff', 1, 8, 'Randomized Ensembled Double Q-Learning: Learning Fast Without a Model', '10 個 critic，每次隨機挑 2 個取小，然後每走一步就更新 20 次，學得很快。', 'critic 數一樣是 10。MAMC 的實驗裡最強的對手，訓練後期還是它比較好。', '2101.05982'],
+            sun: ['SUNRISE', 'SUNRISE', 2021, 'expl', 4, 8, 'SUNRISE: A Simple Unified Framework for Ensemble Learning in Deep Reinforcement Learning', '同時養好幾組 SAC：不確定的資料少學一點，動作用 UCB 挑。', '最早的多 actor 多 critic 方法之一。它一組一組固定配對，MAMC 全部打散。', '2007.04938'],
+            qmd3: ['QMD3', 'QMD3', 2022, 'bias', 1, 9, 'Controlling Underestimation Bias in Reinforcement Learning via Quasi-Median Operation', '取最小會估太低，所以改從好幾個 critic 裡取「準中位數」，再套到 TD3 上。', '跟 MAMC 的分位數想法很近：q = 0.5 就是中位數。MAMC 讓這個位置可以調，而且 actor 也有很多個。'],
+            darc: ['DARC', 'DARC', 2022, 'main', 2, 9, 'Efficient Continuous Control with Double Actors and Regularized Critics', '第二個 actor 有用：兩個 actor 的分數加權平均當目標，再讓兩個 critic 不要差太多。', '比較對象，也是 MAMC 估計誤差證明參考的論文。MAMC 把 2 × 2 擴到 10 × 10。', '2106.03050'],
+            wp: ['WPVOP', 'WPVOP', 2024, 'expl', 3, 9, 'Improving Exploration in Actor–Critic With Weakly Pessimistic Value Estimation and Optimistic Policy Optimization', '把保守的估計放寬一點，再讓 actor 往比較樂觀的方向更新。', '同時在意「估得準」和「敢探索」，跟 MAMC 目標一樣、做法不同。'],
+            mamc: ['MAMC', 'MAMC（我們的）', 2025, 'main', 2, 10, 'Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method', '10 個 actor、10 個 critic 不固定配對；目標用分位數＋中位數算；挑誰去探索看技術力和創造力兩項。', '圖上亮起來的，就是一路走到 MAMC 的論文。', '2510.01083'],
+            nsga: ['NSGA-II', 'NSGA-II', 2002, 'tool', 1, 11, 'A Fast and Elitist Multiobjective Genetic Algorithm: NSGA-II', '同時有好幾個目標時怎麼排名：先分層（沒有人全面贏你就在第一層），同一層再挑比較不擁擠的。', 'MAMC 挑 actor 就用這套排序，兩個目標是技術力和創造力。'],
+            smr: ['SMR', 'SMR', 2024, 'tool', 2, 11, 'Off-Policy RL Algorithms Can be Sample-Efficient for Continuous Control via Sample Multiple Reuse', '抽出來的同一批資料，連續重複學好幾次，互動次數不變但學得更多。', 'MAMC 和所有比較對象都加了 SMR（重複 10 次），比起來才公平。', '2305.18443'],
+            muj: ['MuJoCo', 'MuJoCo', 2012, 'tool', 3, 11, 'MuJoCo: A Physics Engine for Model-Based Control', '又快又準的物理模擬器，專門算機器人的關節和碰撞。', '實驗用的五個機器人（Hopper、HalfCheetah、Walker2d、Ant、Humanoid）都在裡面跑。']
+        };
+        // [從, 到, 實線 1／虛線 0, 走道（欄，可以是小數）, 微調]
+        const E = [
+            ['td', 'ql', 1], ['td', 'ac', 1, 1.5], ['ql', 'dqn', 1], ['ac', 'dpg', 1], ['dqn', 'ddpg', 1], ['dpg', 'ddpg', 1], ['dqn', 'ddqn', 1], ['dqn', 'avg', 1],
+            ['dqn', 'ucb', 1, 3.5], ['ddqn', 'rainbow', 1], ['ddpg', 'td3', 1], ['ddqn', 'td3', 1, 0.5], ['ddpg', 'sac', 0], ['td3', 'sac', 0], ['avg', 'maxmin', 0, 0.5],
+            ['sac', 'tqc', 1], ['sac', 'oac', 1], ['maxmin', 'redq', 0], ['sac', 'redq', 1, 1.5, 0.05], ['sac', 'sun', 1, 3.5], ['ucb', 'sun', 1],
+            ['td3', 'qmd3', 1, 1.5, -0.05], ['td3', 'darc', 1], ['oac', 'wp', 0], ['td3', 'mamc', 1, 2.5], ['darc', 'mamc', 0], ['qmd3', 'mamc', 0], ['redq', 'mamc', 0, 0.5], ['sun', 'mamc', 0],
+            ['nsga', 'mamc', 1], ['smr', 'mamc', 1], ['muj', 'mamc', 1]
+        ];
+        const YEAR = ['1988', '1992', '1999', '2014–15', '2016', '2017', '2018', '2019–20', '2021', '2022–24', '2025', '工具'];
+        const wide = matchMedia('(min-width: 900px)');
+        const link = p => p[9] ? ['https://arxiv.org/abs/' + p[9], 'arXiv →'] : ['https://scholar.google.com/scholar?q=' + encodeURIComponent('"' + p[6] + '"'), 'Google 學術搜尋 →'];
+        const svg = $('map'), info = $('info');
+        let sel = null, cat = null;
+
+        function el(tag, at, par, txt) {
+            const e = document.createElementNS(NS, tag);
+            for (const k in at) e.setAttribute(k, at[k]);
+            if (txt != null) e.textContent = txt;
+            if (par) par.appendChild(e);
+            return e;
+        }
+
+        // 同一份（欄, 列）座標，手機直著畫、電腦橫著畫
+        function draw() {
+            const W = wide.matches;
+            const cs = W ? 66 : 68, rs = W ? 90 : 62;              // 欄距、列距
+            const nc = W ? 38 : 58, nr = W ? 78 : 36;              // 節點在「欄方向」「列方向」的長度
+            const c0 = W ? 46 : 34, r0 = W ? 44 : 32;
+            const pt = (c, r) => W ? [r0 + r * rs, c0 + c * cs] : [c0 + c * cs, r0 + r * rs];
+            const hr = nr / 2 / rs;                                // 節點半長（列單位）
+            svg.textContent = '';
+            const VW = W ? r0 * 2 + 11 * rs : 340, VH = W ? c0 + 4 * cs + 26 : r0 * 2 + 11 * rs - 8;
+            svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+            el('rect', { class: 'bg', x: 0, y: 0, width: VW, height: VH }, svg).addEventListener('click', () => pick(null));
+            YEAR.forEach((y, r) => {
+                if (W) el('text', { class: 'yr', x: pt(0, r)[0], y: 12, 'text-anchor': 'middle' }, svg, y);
+            });
+            const eg = el('g', {}, svg);
+            E.forEach(([a, b, solid, via, off = 0]) => {
+                const A = P[a], B = P[b], up = B[5] < A[5];
+                let pts, d;
+                if (A[5] === B[5]) {
+                    const h = nc / 2 / cs;
+                    pts = [[A[4] + h, A[5]], [B[4] - h, B[5]]];
+                } else {
+                    const s = up ? -1 : 1, bc = b === 'mamc' ? (via ?? A[4]) : B[4];
+                    const p0 = [A[4], A[5] + s * hr], p9 = [bc, B[5] - s * hr];
+                    if (via != null) {
+                        const g = via + off, l1 = A[5] + 0.5 + off * 0.6, l2 = B[5] - 0.5 + off * 0.6;
+                        pts = b === 'mamc' ? [p0, [A[4], l1], [bc, l1], p9] : [p0, [A[4], l1], [g, l1], [g, l2], [bc, l2], p9];
+                    } else if (A[4] === bc) pts = [p0, p9];
+                    else {
+                        const m = (p0[1] + p9[1]) / 2, q = [p0, [p0[0], m], [p9[0], m], p9].map(v => pt(...v));
+                        d = 'M' + q[0] + ' C' + q[1] + ' ' + q[2] + ' ' + q[3];
+                        pts = [p0, p9];
+                    }
+                }
+                const px = pts.map(v => pt(...v));
+                const end = px[px.length - 1], prev = d ? pt(pts[1][0], pts[1][1] - (up ? -1 : 1)) : px[px.length - 2];
+                if (!d) {
+                    d = 'M' + px[0];
+                    for (let i = 1; i < px.length - 1; i++) {
+                        const [x, y] = px[i], cut = q => { const L = Math.hypot(q[0] - x, q[1] - y), k = Math.min(7, L / 2) / (L || 1); return [x + (q[0] - x) * k, y + (q[1] - y) * k]; };
+                        d += ' L' + cut(px[i - 1]) + ' Q' + px[i] + ' ' + cut(px[i + 1]);
+                    }
+                    d += ' L' + end;
+                }
+                const g = solid ? '' : ' dash';
+                el('path', { class: 'e' + g, d, 'data-a': a, 'data-b': b }, eg);
+                const L = Math.hypot(end[0] - prev[0], end[1] - prev[1]) || 1, ux = (end[0] - prev[0]) / L, uy = (end[1] - prev[1]) / L;
+                el('path', { class: 'hd' + g, 'data-a': a, 'data-b': b, d: 'M' + end + ' L' + [end[0] - ux * 7 - uy * 3.6, end[1] - uy * 7 + ux * 3.6] + ' L' + [end[0] - ux * 7 + uy * 3.6, end[1] - uy * 7 - ux * 3.6] + 'Z' }, eg);
+            });
+            for (const id in P) {
+                const p = P[id], [x, y] = pt(p[4], p[5]);
+                let w = W ? nr : nc, h = W ? nc : nr;
+                if (id === 'mamc') { if (W) h = 4 * cs + nc; else w = 4 * cs + nc; }
+                const g = el('g', { class: 'n' + (id === 'mamc' ? ' me' : '') + (p[10] ? ' extra' : ''), 'data-id': id, tabindex: 0, role: 'button', 'aria-label': p[1] + '，' + p[2] + ' 年', style: '--c:' + CAT[p[3]][1] }, svg);
+                el('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 8 }, g);
+                if (id === 'mamc' && W) {
+                    el('text', { x, y: y - 14 }, g, 'MAMC');
+                    el('text', { x, y: y + 4, class: 'y' }, g, '2025');
+                    el('text', { x, y: y + 22, class: 'y' }, g, '畢業專題');
+                } else {
+                    el('text', { x, y: y - 1, style: !W && p[0].length > 9 ? 'font-size:8.6px' : '' }, g, p[0]);
+                    el('text', { x, y: y + 12, class: 'y' }, g, id === 'mamc' ? '2025 畢業專題' : p[2]);
+                }
+                g.addEventListener('click', () => pick(id));
+                g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(id); } });
+            }
+            paint();
+        }
+
+        // 往回找所有祖先（一路走到它的論文）
+        function family(id) {
+            const on = new Set([id]), ed = new Set(), st = [id];
+            while (st.length) {
+                const x = st.pop();
+                E.forEach(([a, b]) => { if (b === x) { ed.add(a + '>' + b); if (!on.has(a)) { on.add(a); st.push(a); } } });
+            }
+            E.forEach(([a, b]) => { if (a === id) { on.add(b); ed.add(a + '>' + b); } });
+            return [on, ed];
+        }
+        function paint() {
+            let on = null, ed = new Set();
+            if (sel) [on, ed] = family(sel);
+            else if (cat) on = new Set(Object.keys(P).filter(k => P[k][3] === cat));
+            svg.classList.toggle('dim', !!on);
+            svg.querySelectorAll('.n').forEach(n => { n.classList.toggle('on', !!on && on.has(n.dataset.id)); n.classList.toggle('sel', n.dataset.id === sel); });
+            svg.querySelectorAll('.e, .hd').forEach(e => e.classList.toggle('on', ed.has(e.dataset.a + '>' + e.dataset.b)));
+            document.querySelectorAll('#chips .chip').forEach(c => c.setAttribute('aria-pressed', !sel && (c.dataset.c || null) === cat));
+        }
+        const HINT = '<div class="h">點一個方框看說明</div><p>它前面的論文會一起亮起來。點 MAMC 可以看到一路走來的整條路。上面的標籤可以只亮一個主題。</p>';
+        function html(id) {
+            const p = P[id], l = link(p);
+            return '<button type="button" class="btn x" aria-label="關閉">✕</button><div class="h">' + p[1] + '<small>' + p[2] + '・' + CAT[p[3]][0] + '</small></div>'
+                + '<p class="t">' + p[6] + '</p><p><b>做了什麼：</b>' + p[7] + '</p><p><b>' + (id === 'mamc' ? '怎麼看這張圖：' : '跟 MAMC：') + '</b>' + p[8] + '</p>'
+                + '<p><a href="' + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a>' + (id === 'mamc' ? '　<a href="mamc.html">互動解說 →</a>' : '') + '</p>';
+        }
+        function pick(id) {
+            sel = id;
+            if (id) cat = null;
+            info.innerHTML = id ? html(id) : HINT;
+            info.style.setProperty('--c', id ? CAT[P[id][3]][1] : 'var(--accent)');
+            info.classList.toggle('on', !!id);
+            info.scrollTop = 0;
+            const x = info.querySelector('.x');
+            if (x) x.addEventListener('click', () => pick(null));
+            paint();
+            // 手機：說明蓋到剛點的方框時，把方框捲上來
+            if (id && !wide.matches) {
+                const b = svg.querySelector('.n[data-id="' + id + '"]').getBoundingClientRect(), limit = innerHeight - info.offsetHeight - 12;
+                if (b.bottom > limit || b.top < 0) window.scrollBy({ top: b.bottom - limit * 0.75, behavior: 'smooth' });
+            }
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) pick(null); });
+
+        [['', '全部', ''], ...Object.keys(CAT).map(k => [k, ...CAT[k]])].forEach(([k, t, c]) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'chip'; b.dataset.c = k;
+            if (c) { const i = document.createElement('i'); i.style.background = c; b.appendChild(i); }
+            b.append(t);
+            b.addEventListener('click', () => { cat = k || null; pick(null); });
+            $('chips').appendChild(b);
+        });
+
+        // 電腦版說明框固定成最長那篇的高度
+        function reserve() {
+            info.style.minHeight = '';
+            if (!wide.matches) return;
+            const m = info.cloneNode(false);
+            m.removeAttribute('id'); m.removeAttribute('aria-live');
+            Object.assign(m.style, { position: 'absolute', visibility: 'hidden', left: '-9999px', top: '0', width: info.offsetWidth + 'px' });
+            document.body.appendChild(m);
+            let h = 0;
+            for (const id in P) { m.innerHTML = html(id); h = Math.max(h, Math.ceil(m.getBoundingClientRect().height)); }
+            m.remove();
+            info.style.minHeight = h + 'px';
+        }
+        let rt = 0;
+        window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reserve, 150); });
+        wide.addEventListener('change', () => { draw(); reserve(); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(reserve);
+
+        // 閱讀路線
+        const goBtn = (id, txt) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'go-n'; b.textContent = txt || P[id][1];
+            b.addEventListener('click', () => { $('mapCard').scrollIntoView({ block: 'start', behavior: 'instant' }); pick(id); });
+            return b;
+        };
+        [
+            ['最短的一條', 'var(--c-main)', [['ql', '先懂「分數表」和「選最高的」'], ['dqn', '表太大，換成神經網路'], ['ddpg', '動作變成連續的，多一個 actor'], ['td3', 'DDPG 會高估，養兩個 critic 取小'], ['mamc', '兩個不夠，兩邊都放 10 個']]],
+            ['分數怎麼估才準', 'var(--c-bias)', [['ddqn', '為什麼會高估'], ['td3', '取最小，壓住高估'], ['maxmin', '保守程度變成可以調'], ['qmd3', '取最小又太低，改取中間'], ['mamc', '用分位數，想多保守自己調']]],
+            ['要派誰去探索', 'var(--c-expl)', [['ucb', '意見分歧大的地方值得去'], ['oac', '取最小會讓 actor 不敢探索'], ['sun', '很多個 actor 一起，用 UCB 挑動作'], ['nsga', '兩個目標不用加成一個分數'], ['mamc', '技術力、創造力兩項一起看']]]
+        ].forEach(([t, c, st]) => {
+            const d = document.createElement('div'), h = document.createElement('h3'), o = document.createElement('ol');
+            d.className = 'card'; d.style.setProperty('--c', c); h.textContent = t;
+            st.forEach(([id, w]) => { const li = document.createElement('li'); li.append(goBtn(id), '（' + P[id][2] + '）：' + w); o.appendChild(li); });
+            d.append(h, o); $('rt').appendChild(d);
+        });
+
+        // 清單
+        for (const k in CAT) {
+            const g = document.createElement('div');
+            g.className = 'grp'; g.style.setProperty('--c', CAT[k][1]);
+            g.innerHTML = '<h3>' + CAT[k][0] + '</h3><div class="plist">' + Object.keys(P).filter(i => P[i][3] === k && i !== 'mamc').sort((a, b) => P[a][2] - P[b][2]).map(i => {
+                const p = P[i], l = link(p);
+                return '<div class="pp"><div class="h">' + p[1] + '<small>' + p[2] + '</small>' + (p[10] ? '<span class="ex">補充</span>' : '') + '</div><p class="t">' + p[6] + '</p><p>' + p[7] + '</p><a href="' + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a></div>';
+            }).join('') + '</div>';
+            $('lists').appendChild(g);
+        }
+
+        draw();
+        pick(null);
+        reserve();
+    })();
+    </script>
+</body>
+
+</html>

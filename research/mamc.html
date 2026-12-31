@@ -270,6 +270,20 @@
         .qz .why { font-size: 0.88rem; color: var(--muted); visibility: hidden; }
         .qz.done .why { visibility: visible; }
 
+        /* 九宮格 */
+        .four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+        .nine { display: grid; grid-template-columns: 2.6rem repeat(3, minmax(0, 1fr)); gap: 5px; font-size: 0.82rem; }
+        .nine .hd { color: var(--muted); font-weight: 700; text-align: center; align-self: center; font-size: 0.76rem; line-height: 1.35; }
+        .nine .g { border: 1px dashed var(--border); border-radius: 10px; min-height: 5.2rem; padding: 5px; display: flex; flex-direction: column; gap: 4px; justify-content: center; min-width: 0; }
+        .nine .g.none { color: var(--muted); text-align: center; font-size: 0.76rem; opacity: 0.6; }
+        .nine .g.us { border: 2px solid var(--accent2); }
+        .nine button { font: 700 0.8rem 'Space Mono', monospace; padding: 0.32rem 0.1rem; border-radius: 7px; cursor: pointer; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); min-width: 0; }
+        [data-theme="light"] .nine button { border: 2px solid #1d2b12; background: #fff; }
+        .nine button.me { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
+        [data-theme="light"] .nine button.me { color: #1d2b12; background: #ffb02e; border-color: #1d2b12; }
+        .nine button[aria-pressed="true"] { outline: 3px solid var(--accent2); outline-offset: 1px; }
+        svg.chart .off { fill: var(--fx); opacity: 0.35; }
+
         details.code-dl summary { cursor: pointer; font-weight: 700; }
         details.code-dl pre.code { margin-top: 0.6rem; max-height: 520px; }
         details.code-dl pre.code .l { white-space: pre; }
@@ -282,6 +296,8 @@
             .lay-b { grid-template-areas: "c f" "o f" "n f"; }
             .lay-t { grid-template-areas: "c c" "e f" "r f" "y f"; }
             .lay-s { grid-template-areas: "c c" "e f" "r f"; }
+            .lay-d { grid-template-areas: "f e"; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+            .lay-d .explain { margin: 0; }
             .lay .gw { margin-top: 0; }
             .lay h3 { margin-top: 0.4rem; }
             .lay-s .a-r { justify-content: flex-start !important; }
@@ -309,10 +325,11 @@
         <div class="acts">
             <a class="btn go" href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">📄 論文（arXiv:2510.01083）</a>
             <a class="btn" href="#glossary">📖 名詞小辭典</a>
+            <a class="btn" href="rl-map.html">🗺 強化學習論文地圖</a>
             <a class="btn" href="code/mamc_core.py" download>⬇ 下載 Python 範例</a>
         </div>
         <nav class="jumps" aria-label="目錄">
-            <a href="#minute">一分鐘看懂</a><a href="#rl">強化學習</a><a href="#bias">估太高的問題</a><a href="#target">目標 Q 值</a><a href="#select">選誰去探索</a><a href="#algo">整個流程</a><a href="#theory">為什麼比較穩</a><a href="#results">實驗結果</a><a href="#glossary">名詞小辭典</a><a href="#quiz">小測驗</a>
+            <a href="#minute">一分鐘看懂</a><a href="#rl">強化學習</a><a href="#bias">估太高的問題</a><a href="#target">目標 Q 值</a><a href="#select">選誰去探索</a><a href="#algo">整個流程</a><a href="#theory">為什麼比較穩</a><a href="#diff">跟別人哪裡不一樣</a><a href="#results">實驗結果</a><a href="#glossary">名詞小辭典</a><a href="#quiz">小測驗</a>
         </nav>
 
         <!-- ───────────── 一分鐘看懂 ───────────── -->
@@ -382,7 +399,7 @@
             <p class="note a-n">模擬設定：8 個動作的真實 Q 值都是 50，每位評審對每個動作的猜測 = 50 + 雜訊（標準差 6）。actor 跟著「帶它的那位評審」挑最高分的動作（紅點就是那位評審）。這是說明原理的玩具模型。玩具裡 TD3 剛好接近 0：一位評審偏高、另一位沒偏，取小剛好抵銷；真正訓練時兩位評審都往「取小」的同一個目標學，會一起被往下拉，所以 TD3 容易低估。誤差也會一輪一輪累積，影響比玩具大。</p>
         </div>
         <p>可以看到：一位評審（<button type="button" class="term" data-t="ddpg">DDPG</button>）明顯高估；q 越小越保守，q = 0 就是取最小值，會低估；中間某個 q 剛好打平。</p>
-        <p>那為什麼論文預設 <b>q = 0.2</b>，比玩具裡打平的位置還保守？因為玩具只看一步。真正訓練時，這一步的目標 y 會變成下一步的「下一格 Q 值」，高估會一輪一輪滾大、讓 actor 追錯方向，所以實務上寧可稍微保守一點。論文實驗也發現 q 在 0.2～0.3 附近表現最穩（第 07 段）。</p>
+        <p>那為什麼論文預設 <b>q = 0.2</b>，比玩具裡打平的位置還保守？因為玩具只看一步。真正訓練時，這一步的目標 y 會變成下一步的「下一格 Q 值」，高估會一輪一輪滾大、讓 actor 追錯方向，所以實務上寧可稍微保守一點。論文實驗也發現 q 在 0.2～0.3 附近表現最穩（第 08 段）。</p>
         <h3>分位數怎麼算？</h3>
         <p>把 n 個分數由小到大排成 x<sub>1</sub> ≤ x<sub>2</sub> ≤ … ≤ x<sub>n</sub>。位置 <span class="f">i = (n − 1)·q</span>，如果剛好是整數就直接取那一個；如果落在兩個數中間，就按比例<button type="button" class="term" data-t="interp">內插</button>。例如 10 個數、q = 0.2：位置 = 9 × 0.2 = 1.8，在第 2 個和第 3 個之間、靠近第 3 個（0.8），所以答案 = x<sub>2</sub> + 0.8 ×（x<sub>3</sub> − x<sub>2</sub>）。上面的說明框每次都會照這個算給你看。</p>
 
@@ -496,8 +513,38 @@
         </ul>
         <p class="warnbox">這些是在一些假設下的性質，不是保證每次都比較好；所以下面還是要用實驗來驗證。</p>
 
+        <!-- ───────────── 跟別人哪裡不一樣 ───────────── -->
+        <h2 id="diff"><span class="no">// 07</span>跟別人哪裡不一樣？</h2>
+        <p>「很多個 critic」不是我們第一個做的，「很多個 actor」也不是。不一樣的地方在於<b>怎麼把它們湊在一起用</b>，主要有四點：</p>
+        <div class="minute four">
+            <div><span class="em">🔀</span><b>① 演員和評審不綁定</b><p><button type="button" class="term" data-t="sunrise">SUNRISE</button> 是一個 actor 帶自己的 critic，一組一組分開練。MAMC 的 10 個 actor 輪流聽 10 個 critic 的意見，每個 critic 的目標分數也由大家一起算。</p></div>
+            <div><span class="em">🎚</span><b>② 保守程度可以調</b><p>TD3、SAC、REDQ 都是「取最小」，保守程度是固定的。MAMC 用<button type="button" class="term" data-t="quantile">分位數</button> q 當旋鈕：q = 0 就是全部取最小，q = 0.5 就是中位數。演員之間再取一次中位數。</p></div>
+            <div><span class="em">⚖️</span><b>③ 挑人看兩項，不加成一個分數</b><p>SUNRISE 用「平均＋λ × 標準差」加成一個分數，λ 要自己調。MAMC 把技術力、創造力分開看，用非支配排序挑。把兩項平均成一個分數的版本，在 Ant 三個階段都比較低（最後 3395 比 4276）。</p></div>
+            <div><span class="em">1️⃣</span><b>④ 最後只派一個上場</b><p>SUNRISE 測試時要把每個 actor 的動作都算出來再平均。MAMC 訓練時記住技術力最高的那個，真正使用時只跑一個網路。</p></div>
+        </div>
+
+        <h3>自己點點看：演員 × 評審九宮格</h3>
+        <p class="sub">這是論文表 1 的分類：照「有幾個 actor、幾個 critic」分成九格。點一個方法，看它怎麼做、跟 MAMC 差在哪。</p>
+        <div class="card lay lay-d">
+            <div class="a-f"><div class="nine" id="nine"></div></div>
+            <div class="a-e explain" id="nineExp"></div>
+        </div>
+
+        <h3>同一排分數，每家取哪一個？</h3>
+        <p class="sub">10 個 critic 對同一個動作打分，真實值是 50。深色的點是那個方法有用到的，直線是它最後採用的值。</p>
+        <div class="card">
+            <div class="row">
+                <label class="sl">MAMC 的 q <input type="range" id="dQ" min="0" max="0.5" step="0.05" value="0.2"><output id="dQO">0.20</output></label>
+                <span class="sp"></span>
+                <button type="button" class="btn" id="dAgain">換一組分數</button>
+            </div>
+            <svg class="chart" id="dPlot" viewBox="0 0 340 214" role="img" aria-label="各方法從 10 個 critic 分數取出的值" style="max-width: 580px; margin: 0 auto"></svg>
+            <p class="note">把 q 拉到 0，MAMC 就跟「全部取最小」一樣；拉到 0.5 就是中位數。SAC 其實還會再減掉一項跟熵有關的值，這裡只比「怎麼從很多分數取一個」。這是假資料，用來看取法的差別，不是實驗結果。</p>
+        </div>
+        <div class="warnbox"><b>哪些是借來的？</b>集成多個 critic 的想法、TD3 的「目標動作加雜訊」、<button type="button" class="term" data-t="smr">SMR</button>（同一批資料重複學 10 次）和 <button type="button" class="term" data-t="nsga">NSGA-II</button> 的排序，都是前人的成果。每一篇做了什麼、怎麼一路接到 MAMC，整理在 <a href="rl-map.html">強化學習論文地圖</a>。</div>
+
         <!-- ───────────── 實驗 ───────────── -->
-        <h2 id="results"><span class="no">// 07</span>實驗結果</h2>
+        <h2 id="results"><span class="no">// 08</span>實驗結果</h2>
         <p>我們在 <button type="button" class="term" data-t="mujoco">MuJoCo</button> 物理模擬的 5 個機器人環境測試（v5 版本）：</p>
         <div class="tbl"><table class="t">
             <thead><tr><th>環境</th><th>長怎樣</th><th>狀態維度</th><th>動作維度</th><th>難度</th></tr></thead>
@@ -575,12 +622,13 @@
                 <a class="btn go" href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">arXiv 頁面</a>
                 <a class="btn" href="https://arxiv.org/pdf/2510.01083" target="_blank" rel="noopener">PDF</a>
                 <a class="btn" href="https://github.com/AndyWu101/MAMC" target="_blank" rel="noopener">完整訓練程式（GitHub）</a>
+                <a class="btn" href="rl-map.html">參考的經典論文（地圖）</a>
                 <a class="btn" href="papers.html">論文書架</a>
             </div>
         </div>
 
         <!-- ───────────── 名詞小辭典 ───────────── -->
-        <h2 id="glossary"><span class="no">// 08</span>名詞小辭典</h2>
+        <h2 id="glossary"><span class="no">// 09</span>名詞小辭典</h2>
         <p class="sub">內文裡有虛線的字都可以點；這裡是全部的名詞，可以搜尋（中文、英文都可以）。</p>
         <div class="gl-tools">
             <input type="search" id="glQ" placeholder="搜尋，例如 critic、分位數、帕雷托" aria-label="搜尋名詞">
@@ -589,13 +637,13 @@
         <div class="gl" id="gl"></div>
 
         <!-- ───────────── 小測驗 ───────────── -->
-        <h2 id="quiz"><span class="no">// 09</span>小測驗：看完考考自己</h2>
+        <h2 id="quiz"><span class="no">// 10</span>小測驗：看完考考自己</h2>
         <p class="sub">點選項就會告訴你對不對、為什麼。</p>
         <p class="sub" id="qzScore">還沒作答，共 6 題。</p>
         <div class="quiz" id="qz"></div>
 
         <!-- ───────────── 程式碼 ───────────── -->
-        <h2 id="code"><span class="no">// 10</span>自己跑跑看</h2>
+        <h2 id="code"><span class="no">// 11</span>自己跑跑看</h2>
         <p>神經網路的訓練要 GPU 跑好幾個小時（完整訓練程式在 <a href="https://github.com/AndyWu101/MAMC" target="_blank" rel="noopener">GitHub</a>），這裡放的是 MAMC 裡「不用訓練網路」的計算：分位數、目標 Q 值、技術力與創造力、非支配排序、擁擠距離、挑候選。純 Python、不用裝任何套件，跟這頁的互動示範是同一套算法（有用隨機資料互相比對過）。</p>
         <details class="code-dl" id="codeBox">
             <summary>展開 mamc_core.py</summary>
@@ -1277,7 +1325,84 @@
         drawV6();
         reserve($('vExp'), () => ['<span class="ln">1 位評審：標準差 6.66。15 位取平均：標準差 1.66（理論值 6 ÷ √15 = 1.55）。</span><span class="ln">變異數是標準差的平方，15 位評審大約變成原本的 1/15。前提是評審們的錯誤彼此獨立；真實的 critic 用類似的資料訓練，錯誤會有點相關，所以效果沒這麼理想，論文的定理才需要加條件。</span>']);
 
-        // ───────────── 07 q 敏感度（論文表 5） ─────────────
+        // ───────────── 07 跟別人哪裡不一樣 ─────────────
+        (() => {
+            const M = {
+                DDPG: [0, 0, 'DDPG（2016）', '一個 actor、一個 critic。critic 說多少就信多少。', '只有一位評審，猜太高也沒人攔，容易高估。MAMC 請 10 位評審，再取偏低的分位數。'],
+                TD3: [0, 1, 'TD3（2018）', '兩個 critic，目標取比較小的那個；actor 隔幾次才更新一次。', 'MAMC 也是確定性策略，從 TD3 這條路線走過來。但「兩個取小」的保守程度是固定的，MAMC 用 q 調。'],
+                SAC: [0, 1, 'SAC（2018）', '兩個 critic 取小，actor 輸出的是機率分布，還會因為「動作夠多樣」加分。', 'SAC 的探索寫在 actor 自己身上（隨機策略）；MAMC 的 actor 是確定性的，探索靠「派哪一個 actor 出去」加一點雜訊。'],
+                OAC: [0, 1, 'OAC（2019）', '訓練時看估計值的下界（保守），出去探索時看上界（樂觀）。', '也是把「訓練」和「探索」分開看，但只有一個 actor。MAMC 是有 10 個 actor 可以挑，創造力就是在看評審意見多不一致。'],
+                REDQ: [0, 2, 'REDQ（2021）', '10 個 critic，每次隨機挑 2 個取小；每走一步就更新 20 次。', 'critic 數一樣是 10。REDQ 靠隨機挑，MAMC 10 個都看、取第 q 分位，另外還有 10 個 actor。後期 REDQ 還是比我們好。'],
+                QMD3: [0, 2, 'QMD3（2022）', '很多個 critic，取「準中位數」，避免取最小造成的低估；actor 由所有 critic 一起帶。', '同樣是「不要取最小、取中間一點」的想法。中位數的位置固定，MAMC 的 q 可以依環境調整。'],
+                WPVOP: [0, 2, 'WPVOP（2024）', '把保守的下界放寬一些，並讓 actor 往比較樂觀的方向更新。', '也在處理「太保守就不敢探索」。它調整的是估計值和 actor 的更新方向，MAMC 是從很多個 actor 裡挑人去探索。'],
+                DARC: [1, 1, 'DARC（2022）', '兩個 actor、兩個 critic。目標是兩個 actor 分數的加權平均，還會讓兩個 critic 不要差太多；互動時選分數比較高的那個 actor。', '最接近的前輩之一，MAMC 的理論證明也參考了它。差別是人數擴到 10 × 10、改用分位數＋中位數，挑 actor 時多看一項創造力。'],
+                SUNRISE: [2, 2, 'SUNRISE（2021）', '好幾組 SAC，每組有自己的 actor 和 critic；意見分歧大的資料少學一點，挑動作看「平均＋λ × 標準差」。', '同一格的方法。SUNRISE 每組固定配對，MAMC 打散；SUNRISE 加成一個分數，MAMC 兩項分開排序；SUNRISE 測試時平均所有 actor，MAMC 只派一個。'],
+                MAMC: [2, 2, 'MAMC（2025，我們的）', '10 個 actor、10 個 critic，不固定配對。目標＝每個 actor 取第 q 分位，再在 actor 之間取中位數。', '挑誰去探索看技術力＋創造力兩項，最後只交出技術力最高的一個 actor。']
+            };
+            const box = $('nine'), ex = $('nineExp');
+            const add = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt) d.textContent = txt; box.appendChild(d); return d; };
+            add('hd', '');
+            ['1 個 critic', '2 個 critic', '很多 critic'].forEach(t => add('hd', t));
+            ['1 個 actor', '2 個 actor', '很多 actor'].forEach((t, r) => {
+                add('hd', t);
+                for (let c = 0; c < 3; c++) {
+                    const ks = Object.keys(M).filter(k => M[k][0] === r && M[k][1] === c);
+                    const g = add('g' + (ks.length ? '' : ' none') + (r === 2 && c === 2 ? ' us' : ''), ks.length ? '' : '—');
+                    ks.forEach(k => {
+                        const b = document.createElement('button');
+                        b.type = 'button'; b.textContent = k; b.dataset.m = k; if (k === 'MAMC') b.className = 'me';
+                        b.addEventListener('click', () => show(k));
+                        g.appendChild(b);
+                    });
+                }
+            });
+            const html = k => '<span class="h">' + M[k][2] + '</span><span class="ln"><b>怎麼做：</b>' + M[k][3] + '</span><span class="ln"><b>' + (k === 'MAMC' ? '還有：' : '跟 MAMC 比：') + '</b>' + M[k][4] + '</span>';
+            function show(k) {
+                ex.innerHTML = html(k);
+                box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === k));
+            }
+            reserve(ex, () => Object.keys(M).map(html));
+            show('SUNRISE');
+
+            let seed = 7, Q, pair;
+            function roll() {
+                const r = mulberry32(seed);
+                const g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+                Q = Array.from({ length: 10 }, () => Math.max(37, Math.min(63, 50 + 5.5 * g())));
+                const a = Math.floor(r() * 10); let b = Math.floor(r() * 9); if (b >= a) b++;
+                pair = [a, b];
+            }
+            function draw() {
+                const q = +$('dQ').value, svg = $('dPlot'), all = Q.map((_, i) => i);
+                $('dQO').textContent = q.toFixed(2);
+                svg.textContent = '';
+                const X = v => 92 + (v - 36) / 28 * 168;
+                const rows = [
+                    ['DDPG', '只有 1 位', [0], Q[0]],
+                    ['TD3、SAC', '2 位取小', [0, 1], Math.min(Q[0], Q[1])],
+                    ['REDQ', '隨機 2 位取小', pair, Math.min(Q[pair[0]], Q[pair[1]])],
+                    ['Maxmin', '全部取最小', all, Math.min(...Q)],
+                    ['MAMC', '第 q 分位', all, window.MAMC.quantile(Q, q)]
+                ];
+                el('line', { x1: X(50), x2: X(50), y1: 16, y2: 200, class: 'zero' }, svg);
+                el('text', { x: X(50), y: 11, 'text-anchor': 'middle', class: 't-good' }, svg, '真實 50');
+                rows.forEach((r, i) => {
+                    const y = 34 + i * 38;
+                    el('line', { x1: X(36), x2: X(64), y1: y, y2: y, class: 'grid' }, svg);
+                    el('text', { x: 2, y: y - 2, class: 't-text', style: 'font-weight:700' }, svg, r[0]);
+                    el('text', { x: 2, y: y + 11, style: 'font-size:10px' }, svg, r[1]);
+                    Q.forEach((v, j) => { if (!r[2].includes(j)) el('circle', { cx: X(v), cy: y, r: 3.2, class: 'off' }, svg); });
+                    r[2].forEach(j => el('circle', { cx: X(Q[j]), cy: y, r: 3.8, class: 'dot' }, svg));
+                    el('line', { x1: X(r[3]), x2: X(r[3]), y1: y - 11, y2: y + 11, class: 'qline' }, svg);
+                    el('text', { x: 338, y: y + 4, 'text-anchor': 'end', class: 't-text' }, svg, fmt(r[3]) + '（' + sgn(r[3] - 50) + '）');
+                });
+            }
+            $('dQ').addEventListener('input', draw);
+            $('dAgain').addEventListener('click', () => { seed++; roll(); draw(); });
+            roll(); draw();
+        })();
+
+        // ───────────── 08 q 敏感度（論文表 5） ─────────────
         (function drawQ() {
             const svg = $('qPlot'), qs = [0.1, 0.2, 0.3, 0.4, 0.5];
             const D = [['HalfCheetah', [[9119, 1077], [8153, 1115], [9117, 1070], [9191, 1043], [9466, 1256]], 12000],

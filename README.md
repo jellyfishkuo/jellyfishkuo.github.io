@@ -43,8 +43,9 @@
 共 35 個（其中 7 個是讀論文做的，頁面附書目與 DOI），大部分用同一份 8 筆超商交易（☕🍞🥛🍙🥚🥔）當例子。每個 Demo 都能一步一步看演算法怎麼跑，Java / Python 程式碼逐行高亮，程式檔放在 [`research/code/`](research/code/) 可直接執行。首頁 Research 區可以點主題標籤篩選。
 
 - [🎓 大學畢業專題：MAMC 多 Actor 多 Critic 強化學習](research/mamc.html)（arXiv:2510.01083）：從格子世界 Q-learning 講起，互動示範「評審為什麼估太高」、分位數怎麼算目標 Q 值、用帕雷托前沿挑 actor、整個演算法逐步走、實驗結果；50 多個名詞都有白話解釋，附 [Python 範例](research/code/mamc_core.py)。
+- [強化學習論文地圖](research/rl-map.html)：畢業專題參考的經典論文（TD、Q-learning、DQN、DDPG、TD3、SAC、REDQ…）誰改良自誰，點一個就有白話說明和它跟 MAMC 的關係。跟資料探勘的研究地圖分開。
 - [研究闖關](research/quest.html)：35 個 Demo 的「🎯 練習模式」照閱讀路線排成 5 個世界的關卡，答滿 5 題、答對一半以上過關，答對率換星星。
-- [研究地圖](research/overview.html)：所有演算法「改良自誰」的關係圖、建議閱讀順序、比較表。
+- [研究地圖](research/overview.html)：所有資料探勘演算法「改良自誰」的關係圖、建議閱讀順序、比較表。
 - [效能比賽場](research/benchmark.html)：在瀏覽器裡產生上萬筆隨機交易，實際跑頻繁／高效益樣式演算法，畫出門檻對時間的圖。
 - [論文書架](research/papers.html)：讀過、做成 Demo 的論文（白話摘要＋DOI），以及每個 Demo 背後的經典原始論文，依年份排、可依主題篩選。
 

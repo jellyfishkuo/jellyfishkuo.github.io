@@ -64,7 +64,7 @@ with sync_playwright() as p:
                     bad.append(hr)
             check(not bad, f'{len(set(hrefs))} 個不同的連結都指到存在的檔案 {bad}')
             # 每個現有的 Demo 頁都至少有一個連結（圖、清單、表格）
-            pages = {os.path.basename(f) for f in glob.glob(os.path.join(REPO, 'research', '*.html'))} - {'overview.html'}
+            pages = {os.path.basename(f) for f in glob.glob(os.path.join(REPO, 'research', '*.html'))} - {'overview.html', 'papers.html', 'quest.html', 'mamc.html', 'rl-map.html'}   # 這些不是資料探勘 Demo
             missing = sorted(pages - set(hrefs))
             check(not missing, f'{len(pages)} 個現有 Demo 頁都連得到 {missing}')
             n_soon = pg.locator('svg.graph .node.soon').count()

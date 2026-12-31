@@ -349,6 +349,7 @@
         .hub small { color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
         [data-theme="light"] .hub a { border: 2.5px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); }
         .hub a.capstone { grid-column: 1 / -1; border-color: rgba(6, 182, 212, 0.5); background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(6, 182, 212, 0.12)); }
+        @media (min-width: 600px) { .hub a.capstone { grid-column: 1 / -2; } }
         [data-theme="light"] .hub a.capstone { border-color: var(--ink); background: #fff3d6; }
 
         .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
@@ -774,13 +775,17 @@
                         <img class="only-dark" src="assets/icons/mamc.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/mamc-light.svg" alt="" width="36" height="36">
                         <span><b>🎓 我的大學畢業專題：MAMC 強化學習</b><small>10 個 actor、10 個 critic 一起學（arXiv 2025）。從強化學習是什麼開始，名詞都有白話解釋，每一步都能自己按</small></span>
                     </a>
+                    <a href="research/rl-map.html">
+                        <img class="only-dark" src="assets/icons/rl-map.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/rl-map-light.svg" alt="" width="36" height="36">
+                        <span><b>強化學習論文地圖</b><small>畢業專題參考的經典論文，誰改良自誰</small></span>
+                    </a>
                     <a href="research/quest.html">
                         <img class="only-dark" src="assets/icons/quest.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/quest-light.svg" alt="" width="36" height="36">
                         <span><b>研究闖關</b><small>35 個 Demo 的練習題排成關卡，答題拿星星</small></span>
                     </a>
                     <a href="research/overview.html">
                         <img class="only-dark" src="assets/icons/overview.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/overview-light.svg" alt="" width="36" height="36">
-                        <span><b>研究地圖</b><small>演算法「改良自誰」的關係圖、建議閱讀順序、比較表</small></span>
+                        <span><b>研究地圖</b><small>資料探勘演算法「改良自誰」的關係圖、建議閱讀順序、比較表</small></span>
                     </a>
                     <a href="research/benchmark.html">
                         <img class="only-dark" src="assets/icons/benchmark.svg" alt="" width="36" height="36"><img class="only-light" src="assets/icons/benchmark-light.svg" alt="" width="36" height="36">
@@ -1322,6 +1327,7 @@
             // 研究區的入口
             const HUB = {
                 'research/mamc.html': ['看畢業專題 →', '主人的大學畢業專題是強化學習：10 個演員、10 個評審一起學控制機器人', '評審打分會估太高？主人的畢業專題用「分位數」決定要多保守，可以自己拉拉看', '10 個 actor 要派誰出去練習？主人的專題用帕雷托前沿來挑'],
+                'research/rl-map.html': ['看論文地圖 →', 'DQN、DDPG、TD3 誰改良自誰？強化學習論文地圖一張圖看完', '主人的畢業專題站在哪些論文上面？點強化學習論文地圖的方框就有白話說明'],
                 'research/quest.html': ['去闖關 →', '研究闖關把每個 Demo 的練習題排成關卡，答對拿星星'],
                 'research/overview.html': ['看研究地圖 →', 'FP-Growth 改良自誰？研究地圖把演算法的關係畫成一張圖', '不知道 Demo 要從哪個看起？研究地圖有建議的閱讀順序'],
                 'research/benchmark.html': ['去比賽 →', 'Apriori 跟 FP-Growth 誰比較快？去效能比賽場實際跑跑看', '效能比賽場會產生上萬筆交易，直接在你的瀏覽器裡跑演算法'],
