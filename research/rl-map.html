@@ -162,13 +162,28 @@
         .go-n { font: inherit; font-weight: 700; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
         .grp h3 { color: var(--c); margin-bottom: 0.5rem; }
-        .plist { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-        .pp { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.6rem 0.8rem; min-width: 0; }
-        [data-theme="light"] .pp { border: 2px solid #1d2b12; border-left: 7px solid var(--c); }
-        .pp .h { font-weight: 700; } .pp .h small { font: 0.76rem 'Space Mono', monospace; color: var(--muted); margin-left: 0.4rem; }
+        .grp { margin-top: 1.8rem; }
+        .pp { background: var(--panel); border: 1px solid var(--border); border-left: 5px solid var(--c); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 1rem; min-width: 0; scroll-margin-top: 0.8rem; outline: none; transition: box-shadow 0.3s; }
+        [data-theme="light"] .pp { border: 2.5px solid #1d2b12; border-left: 9px solid var(--c); box-shadow: 4px 4px 0 #1d2b12; }
+        .pp.flash, [data-theme="light"] .pp.flash { box-shadow: 0 0 0 4px var(--accent2); }
+        .pp h4 { font-size: 1.15rem; line-height: 1.4; } .pp h4 small { font: 0.8rem 'Space Mono', monospace; color: var(--c); margin-left: 0.5rem; }
         .pp .t { font-size: 0.8rem; color: var(--muted); margin: 0.1rem 0; line-height: 1.5; overflow-wrap: anywhere; }
-        .pp p { font-size: 0.88rem; margin: 0.2rem 0; line-height: 1.6; }
-        .pp a { font-size: 0.84rem; }
+        .pp .one { font-weight: 700; margin: 0.4rem 0 0; line-height: 1.65; }
+        .pp .cols { display: grid; column-gap: 1.6rem; }
+        .pp .cols > div { min-width: 0; }
+        @media (min-width: 820px) { .pp .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+        .sc { margin-top: 0.8rem; font-size: 0.94rem; } .sc p { margin: 0; line-height: 1.75; }
+        .sc h5 { font-size: 0.86rem; color: var(--c); margin-bottom: 0.15rem; }
+        .sc ol { margin: 0 0 0 1.3rem; } .sc li { margin: 0.2rem 0; line-height: 1.7; } .sc li::marker { color: var(--c); font-weight: 700; }
+        .sc.eg { background: var(--panel-2); border: 1px dashed var(--c); border-radius: 10px; padding: 0.6rem 0.8rem; }
+        .sc.us { border-left: 3px solid var(--accent2); padding-left: 0.7rem; }
+        .pp footer { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; margin-top: 0.9rem; font-size: 0.86rem; }
+        .pp footer .src { color: var(--muted); margin-left: auto; }
+        .words h3 { margin: 0 0 0.4rem; }
+        .words dl { display: grid; gap: 0.5rem 1.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+        .words dt { font-weight: 700; font-size: 0.94rem; } .words dd { font-size: 0.88rem; color: var(--muted); line-height: 1.65; }
+        .info .lk { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 0.4rem; }
+        .info .lk .btn { font-size: 0.84rem; padding: 0.25rem 0.75rem; }
         .ex { font-size: 0.72rem; font-weight: 400; color: var(--warn); border: 1px dashed var(--warn); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.4rem; white-space: nowrap; }
         .note { font-size: 0.85rem; color: var(--muted); }
     </style>
@@ -194,6 +209,19 @@
         <div class="routes" id="rt"></div>
 
         <h2 id="list"><span class="no">// 02</span>每一篇在做什麼</h2>
+        <p class="sub">每篇都照同樣的順序寫：之前卡在哪、它怎麼做、用例子看、結果、跟 MAMC 的關係。看這頁就夠，不用先讀過論文。例子裡的數字是為了說明編的，「結果」裡的數字才是論文的。</p>
+        <div class="card soft words">
+            <h3>先看懂這六個詞</h3>
+            <dl>
+                <div><dt>actor（演員）</dt><dd>負責做動作的神經網路：看到現在的情況，決定怎麼動。</dd></div>
+                <div><dt>critic（評審）</dt><dd>負責打分的神經網路：猜「這樣做，之後總共能拿幾分」。</dd></div>
+                <div><dt>Q 值</dt><dd>critic 打的那個分數，是猜的，不是真的分數。</dd></div>
+                <div><dt>目標</dt><dd>critic 學習時的「參考答案」：這一步拿到的分數＋打折後的下一步分數。下一步也是猜的，所以會有誤差。</dd></div>
+                <div><dt>高估、低估</dt><dd>猜得比真的高，或比真的低。高估會讓 actor 一直往錯的方向跑，低估會讓它不敢試好的動作。</dd></div>
+                <div><dt>探索</dt><dd>去試還不確定好不好的動作，才有機會發現更好的做法。</dd></div>
+            </dl>
+            <p class="note">更多名詞在畢業專題頁的 <a href="mamc.html#glossary">名詞小辭典</a>。</p>
+        </div>
         <div id="lists"></div>
 
         <h2 id="bridge"><span class="no">// 03</span>跟資料探勘有關係嗎？</h2>
@@ -203,7 +231,7 @@
             <a class="btn" href="overview.html">資料探勘的研究地圖</a>
             <a class="btn" href="papers.html">論文書架</a>
         </div>
-        <p class="note">「誰改良自誰」是照各篇論文自己的說法和 MAMC 論文的相關研究整理的，只畫主要的關係。年份用正式發表的年份，預印本通常更早。沒有 arXiv 連結的，連到 Google 學術搜尋。MAMC 的參考文獻一共 34 篇，這裡挑跟方法最有關的。</p>
+        <p class="note">「誰改良自誰」是照各篇論文自己的說法和 MAMC 論文的相關研究整理的，只畫主要的關係。年份用正式發表的年份，預印本通常更早。MAMC 的參考文獻一共 34 篇，這裡挑跟方法最有關的。</p>
     </div>
 
     <script>
@@ -242,6 +270,156 @@
             smr: ['SMR', 'SMR', 2024, 'tool', 2, 11, 'Off-Policy RL Algorithms Can be Sample-Efficient for Continuous Control via Sample Multiple Reuse', '抽出來的同一批資料，連續重複學好幾次，互動次數不變但學得更多。', 'MAMC 和所有比較對象都加了 SMR（重複 10 次），比起來才公平。', '2305.18443'],
             muj: ['MuJoCo', 'MuJoCo', 2012, 'tool', 3, 11, 'MuJoCo: A Physics Engine for Model-Based Control', '又快又準的物理模擬器，專門算機器人的關節和碰撞。', '實驗用的五個機器人（Hopper、HalfCheetah、Walker2d、Ant、Humanoid）都在裡面跑。']
         };
+        // 每一篇的完整說明：q 之前卡在哪、how 怎麼做（一步一步）、ex 用例子看、res 結果。跟 MAMC 的關係在 P 裡
+        const D = {
+            td: {
+                q: '以前要學會「預測」，得等事情全部結束、看到最後結果，才知道一開始猜得準不準，再回頭改。過程很長的話，學得慢，中間每一步也都要先記著。',
+                how: ['每走一步，就猜一次最後的結果。', '走到下一步再猜一次。這時候知道的比較多，通常也猜得比較準。', '把「上一步的猜測」往「這一步的猜測」拉近一點。兩次猜測的差，叫做 <b>TD 誤差</b>。'],
+                ex: '開車回家，出門時猜要 30 分鐘。開了 10 分鐘遇到塞車，改猜「還要 35 分鐘」，加起來是 45 分鐘。不用等到家，現在就可以把出門時的猜測從 30 往 45 修正。',
+                res: '論文證明在一些特殊情況下一定會學到正確答案，也指出在大多數真實的預測問題上，這種學法比「等最後結果」更省記憶體、更準。'
+            },
+            ql: {
+                q: 'TD 會預測分數，但還不會「做決定」。不知道環境的規則時，要怎麼靠自己試，學出每一步最好的動作？',
+                how: ['做一張表，每一格 Q(s, a) 記「在狀態 s 做動作 a，之後總共能拿幾分」。', '走一步，看拿到幾分、走到哪裡。', '把那一格往「這一步的分數＋打折後的下一步最高分」拉近一點。', '學完之後，每個狀態都挑分數最高的動作來做。'],
+                ex: '現在這格是 2 分。走一步拿到 1 分，下一格最高 10 分、打九折算 9 分，所以目標是 1 + 9 = 10。學習率 0.5 的話，新的值＝2 + 0.5 × (10 − 2) = <b>6</b>。',
+                res: '論文證明：只要每個狀態的每個動作都一直有機會被試到，而且用表格記，最後一定會學到最好的分數表。缺點是狀態太多時，表格放不下。'
+            },
+            ac: {
+                q: '當時的做法分兩派。只學分數的（只有 critic），不一定找得到好的做法；只調整做法的（只有 actor），每次算出來的改進方向忽左忽右，學得慢，學過的東西也沒有累積下來。',
+                how: ['兩個一起用：<b>critic</b> 用 TD 學「照現在的做法能拿幾分」。', '<b>actor</b> 聽 critic 的意見，往分數變高的方向改一點點。', '兩個人的速度不一樣：critic 學得快、actor 改得慢。這樣 actor 每次要改的時候，critic 的評分都已經跟上了。'],
+                ex: '學投籃：球員是 actor，教練是 critic。教練要先看懂球員現在的姿勢，球員再改一小步。如果球員每一球都大改姿勢，教練永遠跟不上，給的意見就沒用。',
+                res: '論文從數學上說明這種「一快一慢」的學法會收斂，也指出 critic 該看哪些特徵，是由 actor 的參數決定的，不能隨便選。之後的 DDPG、TD3、SAC 都是這個架構。'
+            },
+            dqn: {
+                q: 'Q-learning 的表格記不下遊戲畫面：畫面的可能性多到數不完。把表格換成神經網路又很容易學壞，因為連續的畫面長得太像，而且網路一改，要追的目標也跟著跑。',
+                how: ['神經網路看遊戲畫面，輸出每一個按鍵的 Q 值。', '<b>經驗回放</b>：把玩過的每一步存起來，訓練時隨機抽一批出來學，打散前後的關聯。', '<b>目標網路</b>：另外留一份舊的網路專門算目標，隔一段時間才換新的，目標就不會一直動。'],
+                ex: '像準備考試：把做過的題目打散來複習，不要整本照順序背（經驗回放）；對答案時用固定的一份解答，不要一邊寫一邊改解答（目標網路）。',
+                res: '同一套設定玩 49 款 Atari 遊戲，有 29 款拿到人類玩家 75% 以上的分數。把經驗回放關掉，成績就會大幅變差。這篇之後，「深度強化學習」才紅起來。'
+            },
+            dpg: {
+                q: '動作是連續的時候（例如馬達出 0.37 的力），當時的 actor 是輸出一個機率分布再抽動作。要算「該往哪改」，得把各種可能的動作都平均過一遍，關節一多就需要非常多資料。',
+                how: ['actor 直接輸出「一個」動作，同樣的狀態永遠給同樣的動作，這叫<b>確定性策略</b>。', '問 critic：「這個動作往哪邊挪一點，分數會變高？」', 'actor 照那個方向改。', '動作固定就不會自己探索，所以跟環境互動時，另外用一個會亂試的做法去收集資料。'],
+                ex: 'actor 現在出力 0.37，critic 說「再大一點分數更高」，actor 就往上調。不用把 0 到 1 的每一種力道都試過。',
+                res: '論文證明這樣算出來的改進方向是對的。在幾個測試問題上贏過機率式的做法，動作的維度越高，贏得越明顯。'
+            },
+            ddqn: {
+                q: 'Q-learning 的目標會「挑最高分」。可是分數都是估計的，最高的那個常常只是剛好猜太高，所以越學越樂觀。大家知道理論上會這樣，但不確定 DQN 這種大網路是不是真的有問題。',
+                how: ['把「挑動作」和「打分」拆開，交給兩個不同的網路。', '正在學的網路負責<b>挑</b>：哪個動作最好？', '目標網路負責<b>打分</b>：那個動作值幾分？', '兩個網路要同時對同一個動作猜太高，才會高估，機會小很多。DQN 本來就有這兩個網路，幾乎不用多花力氣。'],
+                ex: '三個動作其實都值 5 分。網路 A 猜 4、5、7，直接取最高就是 7，多了 2 分。改成 A 挑出第三個動作，再問網路 B 它值幾分，B 猜 5，目標就是 5。',
+                res: '檢查 49 款 Atari 遊戲，DQN 每一款都有高估，只是程度不同。改成 Double DQN 後，分數的中位數從人類的 93.5% 進步到 114.7%。'
+            },
+            ddpg: {
+                q: 'DQN 每一步要把所有動作的分數比一遍，挑最高的。但關節力道是連續的，有無限多種，沒辦法一個一個比。DPG 可以處理連續動作，可是直接接上大的神經網路，訓練會很不穩。',
+                how: ['照 DPG：actor 直接輸出動作，critic 打分。', '照 DQN：用經驗回放和目標網路，讓訓練穩下來。', '目標網路改成<b>軟更新</b>：每次只往新的網路靠近一點點，不是隔一陣子整個換掉。', '加上批次正規化，讓角度、速度這些單位不同的輸入，大小變得差不多。', '探索時在動作上加一點雜訊。'],
+                ex: '軟更新：新的目標＝τ × 正在學的網路＋(1 − τ) × 舊的目標。MAMC 用 τ = 0.005，每次只換 0.5%，目標慢慢動，critic 才追得上。',
+                res: '同一套演算法和設定，解了 20 多種模擬的控制問題，有些還是直接看畫面學。幾乎都在 250 萬步內學會，大約是 DQN 玩 Atari 的 1/20。拿掉目標網路，很多環境就學不好。'
+            },
+            avg: {
+                q: 'DQN 訓練時，分數常常突然掉下去，過一陣子又爬回來。論文分析後認為，原因是目標分數本身的誤差忽大忽小。',
+                how: ['把最近 K 次學到的 Q 網路都留著。', '算目標時，每個網路都打一次分，再取平均。', '只有「打分」要多算 K 次，真正花時間的訓練次數跟 DQN 一樣。'],
+                ex: '同一個動作，最近五次的網路猜 48、55、50、44、53，平均是 <b>50</b>。單獨用其中一個，可能差到 6 分；平均起來就穩了。',
+                res: '在 Breakout、Seaquest、Asterix 三款遊戲上，平均的網路越多，高估越少、分數越高，重複訓練好幾次的結果也越接近。'
+            },
+            ucb: {
+                q: 'DQN 的探索是「偶爾隨便按一下」。就算早就知道某個動作很爛，還是一樣會去試，浪費很多次機會。',
+                how: ['同時養 10 個 Q 函數，一開始各自隨機，所以意見會不一樣。', '<b>平均</b>代表目前覺得這個動作多好；<b>標準差</b>代表大家意見多分歧，也就是還沒摸清楚。', '挑「平均＋λ × 標準差」最高的動作。這個公式叫 UCB（信賴上界），本來是用在吃角子老虎機的問題上。'],
+                ex: '動作甲：平均 10、標準差 1；動作乙：平均 9、標準差 4。λ = 0.5 時，甲是 10.5、乙是 11，所以選<b>乙</b>。乙現在看起來差一點，但很可能比想像中好。',
+                res: '在 49 款 Atari 遊戲上，跟 Double DQN 等另外三種做法比，有 30 款的最高平均分數是它拿到的。'
+            },
+            rainbow: {
+                q: 'DQN 出來之後，大家各自提出很多改良，每一篇都說自己有用。但全部加在一起會更好，還是會互相打架，沒有人知道。',
+                how: ['Double DQN：減少高估。', '優先回放：猜錯比較多的經驗，多抽出來複習。', 'Dueling 網路：把「這個狀態好不好」和「這個動作比別的好多少」分開算。', '多步學習：一次往後看好幾步的分數。', '分布式：不只猜平均分數，而是猜整個分數的分布。', 'Noisy Nets：把雜訊放進網路裡，讓它自己學要多愛探索。'],
+                howT: '合在一起的六個改良',
+                ex: '這篇最值得學的是「消融實驗」：六個全部裝上去之後，一次拿掉一個再跑一遍，看成績掉多少，就知道誰最重要。',
+                res: '在 57 款 Atari 遊戲上，分數的中位數是人類的 223%（DQN 是 79%），而且只用 700 萬個畫面就追上 DQN 的最好成績。拿掉之後掉最多的是優先回放和多步學習。'
+            },
+            td3: {
+                q: 'DDPG 一樣會高估，但 Double DQN 那招搬過來不太有用：actor 改得很慢，兩個網路長得太像，等於問了同一個人兩次。',
+                how: ['<b>兩個 critic 取小</b>：各自獨立學，目標用分數比較低的那個。', '<b>延遲更新</b>：critic 學兩次，actor 才改一次，等評分準一點再改。', '<b>目標動作加一點雜訊</b>：讓相近的動作分數也相近，免得 actor 專挑 critic 剛好猜太高的那一點。'],
+                ex: '兩個 critic 給 52 和 47，就用 <b>47</b>。為什麼寧可低估？被低估的動作，actor 只是不去選；被高估的動作，actor 會一直往那裡跑，錯誤越滾越大。',
+                res: '七個連續控制任務各跑 100 萬步，學得速度和最後分數都追平或超過當時所有對手。例如 HalfCheetah 拿到 9637 分，DDPG 是 3306 分。',
+                rel: '「目標動作加雜訊」MAMC 也有用；延遲更新沒有用，改成把 actor 的學習率調小。'
+            },
+            sac: {
+                q: '當時的方法有兩個毛病：要非常多資料，而且很挑設定，參數差一點就學不起來。像 DDPG，在 Ant 和 Humanoid 這種難的任務上完全沒有進步。',
+                how: ['actor 輸出的是一個範圍（機率分布），再從裡面抽動作。', '除了拿高分，動作越多樣也越加分，這個「多樣程度」叫做<b>熵</b>。', '跟 TD3 一樣，兩個 critic 取比較小的。', '舊的經驗可以重複拿來學，所以比較省資料。'],
+                ex: '目標＝分數＋α × 熵。去便利商店有兩條一樣快的路，一般的做法只會記住一條；SAC 兩條都會留著，哪天其中一條封路，還有另一條可以走。',
+                res: '簡單的任務跟別人差不多，難的任務學得更快、分數也明顯更高。論文還做了不隨機的版本來比：不同次訓練的結果差很多，表示「隨機」讓訓練變穩了。'
+            },
+            maxmin: {
+                q: 'Q-learning 會高估，Double Q-learning 會低估。論文發現哪個比較好要看環境：沒去過的地方如果剛好很好，高估會鼓勵你去試；如果剛好很糟，低估能幫你避開。所以需要一個能調的旋鈕。',
+                how: ['養 N 個 Q 函數。', '每個動作先看 N 個分數，取<b>最小</b>的。', '再從這些最小值裡，挑<b>最大</b>的動作。名字 Maxmin 就是這樣來的。', 'N = 1 就是原本的 Q-learning；N 越大，估出來越保守。'],
+                ex: '三個 Q 函數。動作甲猜 6、9、7，最小是 6；動作乙猜 5、5、8，最小是 5。兩個取大的，目標用 <b>6</b>。如果只有一個 Q 函數，又剛好是第二個，就會拿 9 去學。',
+                res: '論文證明，選對 N 可以讓估計幾乎不偏，而且比 Q-learning 更穩。在七個小遊戲環境的測試裡，表現也比較好。'
+            },
+            tqc: {
+                q: '「兩個 critic 取最小」太粗了：要調保守程度，只能增加或減少 critic 的數量，沒辦法微調。',
+                how: ['每個 critic 不只猜一個分數，而是猜 25 個可能的分數，合起來代表整個分布。', '5 個 critic 就有 125 個分數，全部混在一起排序。', '把最高的一小截丟掉，例如每個 critic 丟 2 個，總共丟 10 個，也就是 8%。', '剩下的取平均，當作目標。'],
+                ex: '假設有 10 個分數：40、42、44 … 58。全部平均是 49；丟掉最高的 56 和 58，平均變成 <b>47</b>。想更保守就多丟幾個，每丟一個只變一點點，所以可以調得很細。',
+                res: '在 MuJoCo 的每個環境都超過當時最好的方法，最難的 Humanoid 進步 25%。代價是要算的東西變多，訓練比較慢。'
+            },
+            oac: {
+                q: 'TD3 和 SAC 都用兩個 critic 裡比較低的分數。訓練時很安全，但拿來決定「去哪裡探索」有兩個問題：critic 不準的時候，actor 會太早縮在一個假的高點；而且往四面八方亂試，連早就試過的那一邊也一直重複試。',
+                how: ['訓練時照樣看<b>下界</b>（比較低的分數），避免高估。', '出去探索時改看<b>上界</b>：平均＋β × 標準差。', '不是亂試，而是往「上界變高」的方向偏過去試。', '限制探索的動作不能離原本的 actor 太遠，訓練才不會壞掉。'],
+                ex: '兩個 critic 給 40 和 60，平均 50、標準差 10。訓練時用 40；探索時想的是「它說不定值 60，去試試看」。',
+                res: '在 Humanoid 上，用同樣多的資料學得比 SAC 好，是當時最好的結果；Ant 進步一些，Hopper 也達到當時最好，Walker2d 跟 SAC 差不多。'
+            },
+            redq: {
+                q: '跟環境互動很貴（真的機器人會壞、會花時間），所以希望每互動一次就多學幾次。但是直接叫 SAC 每一步學 20 次，critic 的誤差會大起大落，反而學不好。',
+                how: ['每互動一步，就更新 <b>20 次</b>。', '養 <b>10 個</b> critic，一開始各自隨機，學的是同一個目標。', '算目標時，每次隨機抽 <b>2 個</b>，取比較小的，用來壓住高估。', '訓練 actor 時，看 10 個 critic 的平均。'],
+                ex: '10 個分數裡，這次抽到 52 和 47，用 47；下次抽到別的兩個。每次都不一樣，所以不會像「10 個全部取最小」那樣永遠用最悲觀的分數。',
+                res: '學得比 SAC 快很多，跟當時最省資料的 MBPO 一樣好或更好。MBPO 要另外學一個「模擬環境」的模型，REDQ 不用，參數比較少，實際跑的時間也比較短。',
+                rel: '為了公平，MAMC 的實驗裡 REDQ 也加了 SMR，每步更新次數改成 1。'
+            },
+            sun: {
+                q: '「養很多個一起學」可以解決不同的問題：目標不準、不敢探索、訓練不穩。但以前的論文每篇只處理其中一個，沒有人把它們合在一起。',
+                how: ['養 5 組 SAC，每組有自己的 actor 和 critic，學的資料也隨機抽得不一樣，讓大家意見有差異。', '<b>不確定的少學一點</b>：大家對目標分數意見分歧很大時，這筆資料的權重就調低。', '<b>探索</b>：每個 actor 提一個動作，選「平均＋λ × 標準差」最高的（跟 UCB 集成同一招）。', '<b>測試</b>：把所有 actor 的動作平均起來。'],
+                ex: '權重介於 0.5 和 1 之間：5 個 critic 都猜 50，完全一致，權重是 1；一個猜 20、一個猜 90，差很多，權重就降到接近 0.5，學的時候只信一半。',
+                res: '裝在 SAC 和 Rainbow 上都有進步，連續控制和 Atari 遊戲都有測。組數越多越好，但大約 5 組之後就不太會再進步。'
+            },
+            qmd3: {
+                q: 'Maxmin 和 TD3 為了不高估，都取最小的分數，結果變成<b>低估</b>：有些動作其實不錯，但分數被壓太低，actor 就不去選了。',
+                how: ['養好幾個 critic，各自給分。', '把分數排好，取<b>中間附近</b>的那個當目標，論文叫它「準中位數」，不取最小，也不取最大。', '用在選項型動作的叫 QMQ；用在連續動作的叫 QMD3，建在 TD3 上，actor 一樣晚一點才更新。', 'actor 由所有 critic 一起帶，不是只聽其中一個，探索會比較好。'],
+                ex: '四個 critic 給 43、47、51、60，真實大約 50。取最小是 43，低了 7 分；取中間會落在 47 到 51 之間，比較接近，也不會被 60 這種離譜的分數拉走。',
+                res: '論文的分析和實驗指出，低估的情況改善了，估計值也比 Maxmin、TD3 穩定很多，在選項型和連續型的任務都有測試。'
+            },
+            darc: {
+                q: 'DDPG 只有一個 critic，會高估；TD3 取最小，又會低估。大家一直在加 critic，卻很少人問：<b>多一個 actor</b> 有沒有用？',
+                how: ['放兩個 actor 和兩個 critic，每個 critic 各帶一個 actor。', '目標＝ν × 比較小的分數＋(1 − ν) × 比較大的分數。ν 可以調，越大越保守。', '多加一個懲罰，讓兩個 critic 的意見不要差太多。', '跟環境互動時，兩個 actor 各提一個動作，選分數比較高的那個。'],
+                ex: '兩條路的分數是 45 和 55，ν = 0.1：0.1 × 45 + 0.9 × 55 = <b>54</b>。論文另外做了一個挖金礦的小遊戲：近的礦分數低、遠的礦分數高，兩個 actor 比較不會卡在分數低的那邊。',
+                res: '在 MuJoCo 上，把 DDPG 的分數當 100%，TD3 平均是 245%、SAC 是 191%，DARC 是 <b>331%</b>。'
+            },
+            wp: {
+                q: '跟 OAC 看到同一個問題：取兩個 critic 比較小的，太悲觀了。分數被低估的地方 actor 不會去，就永遠不知道那裡其實好不好。',
+                how: ['<b>弱悲觀估計</b>：把太低的下界往上調一點，也讓它變得平滑。論文證明這個估計有上限和下限，不會調過頭又變成高估。', '<b>樂觀更新</b>：如果一個狀態下，各種動作的分數都差不多（標準差小於門檻），代表 critic 也分不出好壞。這時就讓 actor 往看起來最有希望的動作靠過去，多去試試看。'],
+                ex: '一個路口，critic 給左轉 50、直走 51、右轉 50，等於說「我也不知道」。以前的 actor 會留在原地附近；WPVOP 會推它往分數最高的直走多試幾次，資料多了，critic 才分得出來。',
+                res: '在 MuJoCo 的連續控制任務上，用同樣多的資料學得更好，論文報告的成績是當時最好的水準。調高下界聽起來很危險，但因為有證明過上限和下限，不會失控。'
+            },
+            mamc: {
+                q: '只有一兩個 critic 時，分數容易估太高或太低；取最小的保守程度又是固定的，不能調。而且很多方法加了 critic，卻很少人同時用很多個 actor。',
+                how: ['10 個 actor、10 個 critic，不固定配對，每個 actor 輪流聽每個 critic 的意見。', '算目標：每個 actor 的 10 個分數排好，取第 q 分位（q = 0.2）；再從 10 個 actor 的結果取中位數。', '挑誰出去探索：算每個 actor 的<b>技術力</b>（分數多高）和<b>創造力</b>（critic 意見多分歧），用非支配排序挑 4 位候選，隨機派一位。', '訓練完只交出技術力最高的一個 actor。'],
+                ex: '10 個分數由小到大排好，q = 0.2 會落在第 2 名和第 3 名之間。q 調到 0 就是取最小，調到 0.5 就是中位數。',
+                res: '五個 MuJoCo 環境裡，前期和中期比 TD3、DARC、SAC 學得快，越到後期差距越小；訓練到最後還是輸給 REDQ。每一步的互動示範在畢業專題頁。'
+            },
+            nsga: {
+                q: '同時有兩個以上的目標（例如又便宜又好）時，沒有一個簡單的排名。以前的多目標演算法有三個缺點：算得慢、好不容易找到的好答案會弄丟、還要人自己設一個很難設的參數。',
+                how: ['<b>非支配排序</b>：沒有人「每一項都不輸你、而且至少一項贏你」，你就在第一層。拿掉第一層再找一次，就是第二層。', '<b>擁擠距離</b>：同一層裡，旁邊越空的人排越前面，答案才不會全部擠在一起。', '<b>保留好的</b>：上一代和新的一代放在一起選，好答案就不會弄丟。'],
+                ex: '三個人的（技術力, 創造力）：甲 (9, 3)、乙 (6, 8)、丙 (5, 5)。甲和乙各有一項贏，都在第一層；丙兩項都輸給乙，在第二層。',
+                res: '人數是 N 時，排序的計算量從 N³ 等級降到 N² 等級。大多數困難的測試題上，找到的答案比當時另外兩個知名方法更平均、更接近最佳。'
+            },
+            smr: {
+                q: '一般的做法是抽一批資料、學一次就換下一批，資料沒有被充分利用。以前想學得更省的方法，又常常要加很多複雜的零件。',
+                how: ['從回放區抽一批資料。', '同一批資料連續更新 actor 和 critic <b>10 次</b>。', '再換下一批。', '就這樣，不用改原本方法的其他地方，所以幾乎什麼方法都能加。'],
+                ex: '像寫練習題：與其整本快速翻過去，不如同一頁做到懂了，再翻下一頁。',
+                res: '加在 TD3、SAC、DARC、TQC、REDQ 上都試過，SAC 版本一共測了 30 個任務，大多數都學得更快。代價是時間：Walker2d 跑 30 萬步，SAC 大約 1.5 小時，加了 SMR 要 6 小時左右。'
+            },
+            muj: {
+                q: '訓練機器人要試幾十萬、幾百萬次，用真的機器人太慢，也會摔壞。一般的物理模擬用「彈簧」假裝碰撞，常常會抖動，或要算得很慢才會準。',
+                how: ['用「每個關節轉了幾度」來描述機器人，不是記每個零件在哪裡，所以關節不會算到散開。', '碰撞和接觸用新的算法直接解，不用彈簧假裝。', '可以同時算很多種不同的情況，把多核心的電腦用滿。'],
+                ex: 'MAMC 用到的五種：Hopper 單腳跳、HalfCheetah 半隻獵豹跑步、Walker2d 雙腳走路、Ant 四腳螞蟻、Humanoid 人形。目標都是往前走得越快越好，又不能跌倒。',
+                res: '一個有 18 個自由度的人形，12 核心的電腦每秒可以算大約 40 萬次。後來它變成連續控制的共同考場，TD3、SAC、REDQ、DARC、SMR 都在上面比成績。'
+            }
+        };
         // [從, 到, 實線 1／虛線 0, 走道（欄，可以是小數）, 微調]
         const E = [
             ['td', 'ql', 1], ['td', 'ac', 1, 1.5], ['ql', 'dqn', 1], ['ac', 'dpg', 1], ['dqn', 'ddpg', 1], ['dpg', 'ddpg', 1], ['dqn', 'ddqn', 1], ['dqn', 'avg', 1],
@@ -252,7 +430,12 @@
         ];
         const YEAR = ['1988', '1992', '1999', '2014–15', '2016', '2017', '2018', '2019–20', '2021', '2022–24', '2025', '工具'];
         const wide = matchMedia('(min-width: 900px)');
-        const link = p => p[9] ? ['https://arxiv.org/abs/' + p[9], 'arXiv →'] : ['https://scholar.google.com/scholar?q=' + encodeURIComponent('"' + p[6] + '"'), 'Google 學術搜尋 →'];
+        // 沒有 arXiv 的，連到論文的官方頁面
+        const SRC = {
+            td: 'https://doi.org/10.1007/BF00115009', ql: 'https://doi.org/10.1007/BF00992698', ac: 'https://papers.nips.cc/paper/1786-actor-critic-algorithms', dqn: 'https://doi.org/10.1038/nature14236',
+            dpg: 'https://proceedings.mlr.press/v32/silver14.html', qmd3: 'https://ojs.aaai.org/index.php/AAAI/article/view/20840', wp: 'https://doi.org/10.1109/TNNLS.2022.3215596', nsga: 'https://doi.org/10.1109/4235.996017', muj: 'https://doi.org/10.1109/IROS.2012.6386109'
+        };
+        const link = id => P[id][9] ? ['https://arxiv.org/abs/' + P[id][9], '論文原文（arXiv）'] : [SRC[id], '論文原文（出版頁面）'];
         const svg = $('map'), info = $('info');
         let sel = null, cat = null;
 
@@ -355,10 +538,10 @@
         }
         const HINT = '<div class="h">點一個方框看說明</div><p>它前面的論文會一起亮起來。點 MAMC 可以看到一路走來的整條路。上面的標籤可以只亮一個主題。</p>';
         function html(id) {
-            const p = P[id], l = link(p);
+            const p = P[id];
             return '<button type="button" class="btn x" aria-label="關閉">✕</button><div class="h">' + p[1] + '<small>' + p[2] + '・' + CAT[p[3]][0] + '</small></div>'
                 + '<p class="t">' + p[6] + '</p><p><b>做了什麼：</b>' + p[7] + '</p><p><b>' + (id === 'mamc' ? '怎麼看這張圖：' : '跟 MAMC：') + '</b>' + p[8] + '</p>'
-                + '<p><a href="' + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a>' + (id === 'mamc' ? '　<a href="mamc.html">互動解說 →</a>' : '') + '</p>';
+                + '<p class="lk"><button type="button" class="btn go more" data-go="' + id + '">看完整說明 ↓</button>' + (id === 'mamc' ? '<a href="mamc.html">互動解說 →</a>' : '') + '</p>';
         }
         function pick(id) {
             sel = id;
@@ -369,6 +552,8 @@
             info.scrollTop = 0;
             const x = info.querySelector('.x');
             if (x) x.addEventListener('click', () => pick(null));
+            const mo = info.querySelector('.more');
+            if (mo) mo.addEventListener('click', () => openArt(id));
             paint();
             // 手機：說明蓋到剛點的方框時，把方框捲上來
             if (id && !wide.matches) {
@@ -423,16 +608,36 @@
             d.append(h, o); $('rt').appendChild(d);
         });
 
-        // 清單
+        // 每一篇的完整說明
+        function openArt(id) {
+            const e = $('p-' + id);
+            if (!wide.matches) pick(null);
+            e.scrollIntoView({ block: 'start', behavior: 'instant' });
+            e.focus({ preventScroll: true });
+            e.classList.add('flash');
+            setTimeout(() => e.classList.remove('flash'), 1600);
+        }
+        const sec = (t, h, c = '') => '<div class="sc ' + c + '"><h5>' + t + '</h5>' + h + '</div>';
         for (const k in CAT) {
             const g = document.createElement('div');
             g.className = 'grp'; g.style.setProperty('--c', CAT[k][1]);
-            g.innerHTML = '<h3>' + CAT[k][0] + '</h3><div class="plist">' + Object.keys(P).filter(i => P[i][3] === k && i !== 'mamc').sort((a, b) => P[a][2] - P[b][2]).map(i => {
-                const p = P[i], l = link(p);
-                return '<div class="pp"><div class="h">' + p[1] + '<small>' + p[2] + '</small>' + (p[10] ? '<span class="ex">補充</span>' : '') + '</div><p class="t">' + p[6] + '</p><p>' + p[7] + '</p><a href="' + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a></div>';
-            }).join('') + '</div>';
+            g.innerHTML = '<h3>' + CAT[k][0] + '</h3>';
+            Object.keys(P).filter(i => P[i][3] === k).sort((a, b) => P[a][2] - P[b][2]).forEach(i => {
+                const p = P[i], d = D[i], l = link(i), a = document.createElement('article');
+                a.className = 'pp'; a.id = 'p-' + i; a.tabIndex = -1;
+                a.innerHTML = '<header><h4>' + p[1] + '<small>' + p[2] + '</small>' + (p[10] ? '<span class="ex">補充</span>' : '') + '</h4><p class="t">' + p[6] + '</p><p class="one">' + p[7] + '</p></header>'
+                    + '<div class="cols"><div>' + sec('之前卡在哪？', '<p>' + d.q + '</p>') + sec(d.howT || '它怎麼做', '<ol>' + d.how.map(x => '<li>' + x + '</li>').join('') + '</ol>') + '</div>'
+                    + '<div>' + sec(i === 'rainbow' ? '怎麼知道誰有用？' : '用例子看', '<p>' + d.ex + '</p>', 'eg') + sec('結果', '<p>' + d.res + '</p>')
+                    + (i === 'mamc' ? '' : sec('跟 MAMC 的關係', '<p>' + p[8] + (d.rel || '') + '</p>', 'us')) + '</div></div>'
+                    + '<footer><button type="button" class="go-n">↑ 在圖上看它的位置</button>' + (i === 'mamc' ? '<a href="mamc.html">互動解說 →</a>' : '') + '<a class="src" href="' + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a></footer>';
+                a.querySelector('.go-n').addEventListener('click', () => { $('mapCard').scrollIntoView({ block: 'start', behavior: 'instant' }); pick(i); });
+                g.appendChild(a);
+            });
             $('lists').appendChild(g);
         }
+        // 網址帶 #p-td3 這種的，直接打開那一篇
+        const h0 = location.hash.slice(3);
+        if (location.hash.startsWith('#p-') && P[h0]) requestAnimationFrame(() => openArt(h0));
 
         draw();
         pick(null);

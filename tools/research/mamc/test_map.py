@@ -50,7 +50,7 @@ def run(p, w, h, theme):
     check(not page.evaluate(CROSS), tag + ' 連線：%s' % page.evaluate(CROSS))
     check(not page.evaluate(WIDE), tag + ' 字超出方框：%s' % page.evaluate(WIDE))
     if w >= 900:
-        check(page.evaluate("document.getElementById('mapCard').offsetHeight") <= 700, tag + ' 地圖卡太高')
+        check(page.evaluate("document.getElementById('mapCard').offsetHeight") <= 650, tag + ' 地圖卡太高')
     pos = "document.getElementById('routes').getBoundingClientRect().top + scrollY"
     base = page.evaluate(pos)
     ids = page.eval_on_selector_all('#map .n', 'ns => ns.map(n => n.dataset.id)')
@@ -68,6 +68,21 @@ def run(p, w, h, theme):
     page.wait_for_timeout(500)
     check('TD3' in page.inner_text('#info .h'), tag + ' 閱讀路線沒有打開說明')
     page.screenshot(path='%s/map-sel-%d-%s.png' % (OUT, w, theme))
+    # 每一篇都有完整說明，「看完整說明」會跳到那一篇
+    bad = page.evaluate("""() => [...document.querySelectorAll('#map .n')].map(n => n.dataset.id).filter(i => {
+        const a = document.getElementById('p-' + i), h = a ? [...a.querySelectorAll('h5')].length : 0;
+        return !a || h < (i === 'mamc' ? 4 : 5) || a.textContent.length < 300 || a.textContent.includes('undefined') || !/^https:/.test(a.querySelector('.src').href);
+    })""")
+    check(not bad, tag + ' 說明不完整：%s' % bad)
+    page.click('#info .more')
+    page.wait_for_timeout(200)
+    y = page.evaluate("document.getElementById('p-td3').getBoundingClientRect().top")
+    check(-5 <= y <= 60, tag + ' 看完整說明沒有跳到 TD3（%d）' % y)
+    page.screenshot(path='%s/map-art-%d-%s.png' % (OUT, w, theme))
+    page.click('#p-redq .go-n')
+    page.wait_for_timeout(500)
+    check('REDQ' in page.inner_text('#info .h'), tag + ' 從說明回到圖上失敗')
+    check(page.evaluate('document.documentElement.scrollWidth') == w, tag + ' 操作後橫向捲動')
     page.keyboard.press('Escape')
     page.screenshot(path='%s/map-full-%d-%s.png' % (OUT, w, theme), full_page=True)
     check(not errs, tag + ' JS 錯誤：%s' % errs)
