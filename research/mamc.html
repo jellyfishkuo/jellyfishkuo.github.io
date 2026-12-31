@@ -274,6 +274,24 @@
         details.code-dl pre.code { margin-top: 0.6rem; max-height: 520px; }
         details.code-dl pre.code .l { white-space: pre; }
 
+        @media (min-width: 900px) {
+            .lay { display: grid; column-gap: 1.4rem; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+            .lay > .a-c { grid-area: c; } .lay > .a-e { grid-area: e; } .lay > .a-f { grid-area: f; } .lay > .a-n { grid-area: n; }
+            .lay > .a-o { grid-area: o; } .lay > .a-r { grid-area: r; } .lay > .a-y { grid-area: y; }
+            .lay-gw { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); grid-template-areas: "c f" "e f" "n f"; }
+            .lay-b { grid-template-areas: "c f" "o f" "n f"; }
+            .lay-t { grid-template-areas: "c c" "e f" "r f" "y f"; }
+            .lay-s { grid-template-areas: "c c" "e f" "r f"; }
+            .lay .gw { margin-top: 0; }
+            .lay h3 { margin-top: 0.4rem; }
+            .lay-s .a-r { justify-content: flex-start !important; }
+            .flow { gap: 0.25rem; }
+            .flow .ar { display: none; }
+            .flow .bx { padding: 0.3rem 0.65rem; font-size: 0.86rem; }
+            .flow .bx small { display: inline; margin-left: 0.4em; }
+            .flow .ar:last-child { display: block; }
+        }
+        svg.chart { max-height: 72vh; }
         .note { font-size: 0.85rem; color: var(--muted); }
         .warnbox { border-left: 4px solid var(--warn); padding: 0.3rem 0.7rem; font-size: 0.88rem; color: var(--muted); margin: 0.6rem 0; }
         .two { display: grid; gap: 1rem; }
@@ -286,7 +304,7 @@
         <a class="back" href="../index.html#research">回果汁龍首頁</a>
         <div class="kicker">// MY CAPSTONE · 大學畢業專題 · arXiv 2025</div>
         <h1>MAMC：10 個演員、10 個評審，一起學會控制機器人</h1>
-        <p class="lead">Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method。這是我和兩位同學一起做的大學畢業專題。這頁從「強化學習是什麼」講起，每個名詞都可以點（<button type="button" class="term" data-t="term">像這樣</button>），每個步驟都可以自己按按看。</p>
+        <p class="lead">Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method。這是我的大學畢業專題，跟同學、指導老師一起完成，後來整理成英文論文放上 arXiv。這頁從「強化學習是什麼」講起，每個名詞都可以點（<button type="button" class="term" data-t="term">像這樣</button>），每個步驟都可以自己按按看。</p>
         <div class="tagline"><span class="pill">深度強化學習</span><span class="pill">Actor-Critic</span><span class="pill">集成學習</span><span class="pill">多目標選擇</span><span class="pill">MuJoCo</span></div>
         <div class="acts">
             <a class="btn go" href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">📄 論文（arXiv:2510.01083）</a>
@@ -306,14 +324,15 @@
             <div><span class="em">📊</span><b>分數排好，取偏低的那個</b><p>10 個評審的分數由小到大排，取第 20% 位置的那個（分位數 q = 0.2）。q 調高就比較樂觀、調低就比較保守。</p></div>
             <div><span class="em">🏅</span><b>誰出去練習？看兩項能力</b><p>「技術力」＝評審覺得他做得多好；「創造力」＝評審們意見多不一致（代表還沒摸清楚、值得去試）。用帕雷托前沿挑出兩邊都不差的人。</p></div>
             <div><span class="em">🤖</span><b>最後只派一位上場</b><p>訓練完只交出技術力最高的那個演員，真正使用時不用跑 10 個網路，省電省算力。</p></div>
-            <div><span class="em">📈</span><b>結果</b><p>在 5 個機器人模擬環境裡，MAMC 比 TD3、SAC 等知名方法學得更快、更穩，分數相當或更好。</p></div>
+            <div><span class="em">📈</span><b>結果</b><p>在 5 個機器人模擬環境裡，MAMC 比 TD3、DARC、SAC 學得更快、分數更好；但訓練後期還是輸給 REDQ。</p></div>
         </div>
 
         <!-- ───────────── 強化學習 ───────────── -->
         <h2 id="rl"><span class="no">// 01</span>先玩玩看：強化學習是什麼？</h2>
         <p>下面是一個 4×4 的小格子世界。果汁龍 🐲（<button type="button" class="term" data-t="agent">agent</button>）從左下角出發，想走到右上角喝 🧃（+10 分），掉進 🕳️ 扣 10 分，每走一步扣 1 分（催牠快一點）。牠一開始什麼都不知道，只能邊走邊學。</p>
         <p>每格的四個小數字是牠記下來的 <button type="button" class="term" data-t="q">Q 值</button>：在這格往上／下／左／右走，「之後總共大概能拿幾分」。每走一步，就用 <button type="button" class="term" data-t="td">TD 誤差</button>修正一下剛剛那格的數字，這就是 <button type="button" class="term" data-t="qlearning">Q-learning</button>。</p>
-        <div class="card">
+        <div class="card lay lay-gw">
+            <div class="a-c">
             <div class="row">
                 <button type="button" class="btn go" id="gwStep">走一步</button>
                 <button type="button" class="btn" id="gwEp">走完一回合</button>
@@ -323,10 +342,11 @@
             <div class="row">
                 <label class="sl">探索率 <button type="button" class="term" data-t="epsilon">ε</button> <input type="range" id="gwEps" min="0" max="1" step="0.05" value="0.2"><output id="gwEpsO">0.20</output></label>
             </div>
-            <div class="gw" id="gw" aria-label="格子世界"></div>
-            <div class="gwstat" id="gwStat">第 1 回合・第 0 步</div>
-            <div class="explain" id="gwExp"></div>
-            <p class="note">學習率 α = 0.5、<button type="button" class="term" data-t="gamma">折扣因子 γ</button> = 0.9。訓練 50 回合之後，淡藍色箭頭（每格 Q 值最大的方向）會連成一條到 🧃 的路。把 ε 調成 0 再按「走完一回合」，牠就只照學到的路走。</p>
+            </div>
+            <div class="a-f"><div class="gw" id="gw" aria-label="格子世界"></div>
+            <div class="gwstat" id="gwStat">第 1 回合・第 0 步</div></div>
+            <div class="explain a-e" id="gwExp"></div>
+            <p class="note a-n">學習率 α = 0.5、<button type="button" class="term" data-t="gamma">折扣因子 γ</button> = 0.9。訓練 50 回合之後，淡藍色箭頭（每格 Q 值最大的方向）會連成一條到 🧃 的路。把 ε 調成 0 再按「走完一回合」，牠就只照學到的路走。</p>
         </div>
         <h3>格子很少可以用表格記，機器人怎麼辦？</h3>
         <p>格子世界只有 16 格 × 4 個動作，表格放得下。但控制機器人時，<button type="button" class="term" data-t="state">狀態</button>是幾十到幾百個實數（例如 Humanoid 有 348 個數字），<button type="button" class="term" data-t="action">動作</button>是每個關節出多少力（−1 到 1 之間任何數，叫<button type="button" class="term" data-t="continuous">連續動作</button>），根本列不完。</p>
@@ -341,25 +361,25 @@
         <h2 id="bias"><span class="no">// 02</span>評審為什麼會「估太高」？</h2>
         <p>假設有 8 個動作，其實每個都一樣好（真實 Q 值都是 50）。但評審是猜的，每個動作的分數都帶一點雜訊，有的猜 53、有的猜 47。actor 會挑「評審給分最高」的那個動作，挑出來的那個剛好是<b>被猜得最高的</b>，所以平均起來一定偏高。這叫<button type="button" class="term" data-t="over">高估</button>，會讓 actor 一直去追其實沒那麼好的動作。</p>
         <p>反過來，<button type="button" class="term" data-t="td3">TD3</button> 用兩個評審取比較小的，可以壓住高估，但又容易<button type="button" class="term" data-t="under">低估</button>，actor 變得太保守。MAMC 的做法是：請很多個評審，把分數排好，取第 q 個<button type="button" class="term" data-t="quantile">分位數</button>，用 q 這個旋鈕決定要多保守。</p>
-        <div class="card">
-            <div class="row">
+        <div class="card lay lay-b">
+            <div class="row a-c">
                 <label class="sl">評審數 N<sub>C</sub> <input type="range" id="bN" min="2" max="15" step="1" value="10"><output id="bNO">10</output></label>
                 <label class="sl">分位數 q <input type="range" id="bQ" min="0" max="1" step="0.05" value="0.2"><output id="bQO">0.20</output></label>
                 <span class="sp"></span>
                 <button type="button" class="btn" id="bAgain">再抽一次</button>
             </div>
-            <h3>這一次：被挑中的動作，N<sub>C</sub> 位評審各給幾分</h3>
+            <div class="a-o"><h3>這一次：被挑中的動作，N<sub>C</sub> 位評審各給幾分</h3>
             <svg class="chart" id="bOne" viewBox="0 0 340 92" role="img" aria-label="評審分數"></svg>
-            <div class="explain" id="bOneExp"></div>
-            <h3>抽 4000 次的平均誤差（0 ＝ 剛好）</h3>
+            <div class="explain" id="bOneExp"></div></div>
+            <div class="a-f"><h3>抽 4000 次的平均誤差（0 ＝ 剛好）</h3>
             <svg class="chart" id="bCurve" viewBox="0 0 340 214" role="img" aria-label="不同 q 的平均誤差"></svg>
             <div class="legend">
                 <span><i style="background: var(--accent2)"></i>MAMC：取第 q 分位</span>
                 <span><i class="dash" style="color: var(--bad)"></i>DDPG：一位評審</span>
                 <span><i class="dash" style="color: var(--warn)"></i>TD3：兩位取小</span>
                 <span><i style="background: var(--good)"></i>真實值</span>
-            </div>
-            <p class="note">模擬設定：8 個動作的真實 Q 值都是 50，每位評審對每個動作的猜測 = 50 + 雜訊（標準差 6）。actor 跟著「帶它的那位評審」挑最高分的動作（紅點就是那位評審）。這是說明原理的玩具模型。玩具裡 TD3 剛好接近 0：一位評審偏高、另一位沒偏，取小剛好抵銷；真正訓練時兩位評審都往「取小」的同一個目標學，會一起被往下拉，所以 TD3 容易低估。誤差也會一輪一輪累積，影響比玩具大。</p>
+            </div></div>
+            <p class="note a-n">模擬設定：8 個動作的真實 Q 值都是 50，每位評審對每個動作的猜測 = 50 + 雜訊（標準差 6）。actor 跟著「帶它的那位評審」挑最高分的動作（紅點就是那位評審）。這是說明原理的玩具模型。玩具裡 TD3 剛好接近 0：一位評審偏高、另一位沒偏，取小剛好抵銷；真正訓練時兩位評審都往「取小」的同一個目標學，會一起被往下拉，所以 TD3 容易低估。誤差也會一輪一輪累積，影響比玩具大。</p>
         </div>
         <p>可以看到：一位評審（<button type="button" class="term" data-t="ddpg">DDPG</button>）明顯高估；q 越小越保守，q = 0 就是取最小值，會低估；中間某個 q 剛好打平。</p>
         <p>那為什麼論文預設 <b>q = 0.2</b>，比玩具裡打平的位置還保守？因為玩具只看一步。真正訓練時，這一步的目標 y 會變成下一步的「下一格 Q 值」，高估會一輪一輪滾大、讓 actor 追錯方向，所以實務上寧可稍微保守一點。論文實驗也發現 q 在 0.2～0.3 附近表現最穩（第 07 段）。</p>
@@ -375,8 +395,8 @@
             <li>10 個 V<sub>i</sub> 取<button type="button" class="term" data-t="median">中位數</button> → V<sub>A</sub>。<b>演員之間用中位數</b>，不讓某個特別亂來的 actor 主導。</li>
             <li>y = r + γ·V<sub>A</sub>，所有 critic 都往這個 y 學（最小化 (Q(s,a) − y)²）。</li>
         </ol>
-        <div class="card">
-            <div class="row">
+        <div class="card lay lay-t">
+            <div class="row a-c">
                 <button type="button" class="btn" id="tPrev">◀ 上一步</button>
                 <span class="stepno" id="tNo">步驟 1 / 5</span>
                 <button type="button" class="btn go" id="tNext">下一步 ▶</button>
@@ -384,10 +404,10 @@
                 <label class="sl">q <input type="range" id="tQ" min="0" max="1" step="0.05" value="0.2"><output id="tQO">0.20</output></label>
                 <button type="button" class="btn" id="tNew">換一筆經驗</button>
             </div>
-            <div class="explain" id="tExp"></div>
-            <div class="tblbox"><table class="q" id="tTbl"></table></div>
-            <div class="rowdetail" id="tRow">點表格的任何一列，看那一列排序後怎麼取分位數。</div>
-            <div class="bigy" id="tY">y = r + γ · V<sub>A</sub> = ?</div>
+            <div class="explain a-e" id="tExp"></div>
+            <div class="tblbox a-f"><table class="q" id="tTbl"></table></div>
+            <div class="rowdetail a-r" id="tRow">點表格的任何一列，看那一列排序後怎麼取分位數。</div>
+            <div class="bigy a-y" id="tY">y = r + γ · V<sub>A</sub> = ?</div>
         </div>
         <p class="note">TD3 版（論文稱 dMAMC）在打分前會在 actor 的動作上加一點小雜訊（目標策略平滑）；SAC 版（sMAMC）的 actor 本來就是從機率分布抽動作，V<sub>i</sub> 還要減掉 <span class="f">α·log π</span>（<button type="button" class="term" data-t="entropy">熵</button>的獎勵）。表裡的分數已經包含這些。</p>
 
@@ -399,8 +419,8 @@
             <li><button type="button" class="term" data-t="creativity">創造力 J<sub>C</sub></button>（探索）：每位評審的分數跟整合分數差多少（取絕對值平均）。評審意見越分歧，代表這種動作還沒摸清楚，越值得去試。</li>
         </ul>
         <p>兩項都是用一批經驗裡的狀態平均出來的，<b>不用額外跟環境互動</b>，只看評審們的分數就算得出來。接著不把兩項加權相加（那樣還要決定權重），而是用<button type="button" class="term" data-t="nds">非支配排序</button>：</p>
-        <div class="card">
-            <div class="row">
+        <div class="card lay lay-s">
+            <div class="row a-c">
                 <button type="button" class="btn" id="sPrev">◀ 上一步</button>
                 <span class="stepno" id="sNo">步驟 1 / 5</span>
                 <button type="button" class="btn go" id="sNext">下一步 ▶</button>
@@ -408,10 +428,10 @@
                 <label class="sl">actor 數 N<sub>A</sub> <input type="range" id="sN" min="4" max="15" step="1" value="10"><output id="sNO">10</output></label>
                 <button type="button" class="btn" id="sNew">換一批 actor</button>
             </div>
-            <div class="explain" id="sExp"></div>
-            <svg class="chart" id="sPlot" viewBox="0 0 340 250" role="img" aria-label="技術力與創造力散布圖"></svg>
-            <div class="info" id="sInfo">點任何一個點，看那個 actor 的數字。</div>
-            <div class="row" style="justify-content: center"><button type="button" class="btn" id="sRoll" disabled>🎲 再擲一次骰子</button></div>
+            <div class="explain a-e" id="sExp"></div>
+            <div class="a-f"><svg class="chart" id="sPlot" viewBox="0 0 340 250" role="img" aria-label="技術力與創造力散布圖"></svg>
+            <div class="info" id="sInfo">點任何一個點，看那個 actor 的數字。</div></div>
+            <div class="row a-r" style="justify-content: center"><button type="button" class="btn" id="sRoll" disabled>🎲 再擲一次骰子</button></div>
         </div>
         <p>為什麼候選裡還要「隨機」選？前沿上有的 actor 技術力高（適合細修），有的創造力高（適合探索），隨機輪流派，探索和利用都會分到機會，又不用多一個要調的參數。論文的消融實驗（Ant-v5，8 次平均）也證實：用多目標挑人，比把兩項正規化後相加（單目標）好：</p>
         <svg class="chart" id="soMo" viewBox="0 0 340 190" role="img" aria-label="單目標與多目標比較" style="max-width: 560px"></svg>
@@ -465,7 +485,7 @@
                 <span class="sp"></span>
                 <button type="button" class="btn" id="vAgain">再抽 200 次</button>
             </div>
-            <svg class="chart" id="vPlot" viewBox="0 0 340 130" role="img" aria-label="一位評審與 N 位評審的散布"></svg>
+            <svg class="chart" id="vPlot" style="max-width: 600px; margin: 0 auto" viewBox="0 0 340 130" role="img" aria-label="一位評審與 N 位評審的散布"></svg>
             <div class="explain" id="vExp"></div>
         </div>
         <p>論文第五章把這個直覺寫成定理（以 TD3 版為例）：</p>
@@ -489,7 +509,7 @@
                 <tr><td>Humanoid</td><td>3D 人形，要保持平衡</td><td class="n">348</td><td class="n">17</td><td>困難</td></tr>
             </tbody>
         </table></div>
-        <p>比較對象是四個知名方法（都加上 SMR，比原版更強）。每個方法跑 30 萬步、每 1000 步測 20 局，結果取 10 個<button type="button" class="term" data-t="seed">隨機種子</button>的平均，顯著性用 <button type="button" class="term" data-t="wilcoxon">Wilcoxon 秩和檢定</button>（0.05）：</p>
+        <p>比較對象是四個知名方法（都加上 SMR，比原版更強）。每個方法跑 30 萬步、每次測 20 局取平均，結果取 10 次<button type="button" class="term" data-t="seed">隨機種子</button>的平均，顯著性用 <button type="button" class="term" data-t="wilcoxon">Wilcoxon 秩和檢定</button>（0.05）：</p>
         <div class="tbl"><table class="t">
             <thead><tr><th>方法</th><th>actor 數</th><th>critic 數</th><th>特色</th></tr></thead>
             <tbody>
@@ -500,17 +520,28 @@
                 <tr class="me"><td>MAMC</td><td class="n">10</td><td class="n">10</td><td>分位數集成＋多目標挑 actor（q = 0.2）</td></tr>
             </tbody>
         </table></div>
+        <p>arXiv 論文的表 3：在 5 個環境裡，MAMC 顯著比較好／差不多／顯著比較差的環境各有幾個（贏／平／輸）。</p>
+        <div class="tbl"><table class="t">
+            <thead><tr><th>MAMC 對上</th><th>前期 10 萬步</th><th>中期 20 萬步</th><th>後期 30 萬步</th></tr></thead>
+            <tbody>
+                <tr><td>TD3-SMR</td><td class="n">3／2／0</td><td class="n">2／3／0</td><td class="n">2／3／0</td></tr>
+                <tr><td>DARC-SMR</td><td class="n">2／2／1</td><td class="n">1／4／0</td><td class="n">1／3／1</td></tr>
+                <tr><td>SAC-SMR</td><td class="n">3／2／0</td><td class="n">2／2／1</td><td class="n">1／4／0</td></tr>
+                <tr><td>REDQ-SMR</td><td class="n">0／4／1</td><td class="n">0／4／1</td><td class="n">0／3／2</td></tr>
+            </tbody>
+        </table></div>
+        <p>白話：前期領先最多，越到後期差距越小；對 REDQ-SMR 前中期打平、後期在 HalfCheetah 和 Humanoid 輸。MAMC 的強項是<b>前期、中期學得快</b>。</p>
         <div class="two">
             <div class="card soft">
-                <h3>dMAMC（TD3 版）</h3>
+                <h3>MAMC（TD3 版，arXiv 論文）</h3>
                 <ul class="dots">
                     <li>在比較複雜的 Walker2d、Ant、Humanoid 收斂得更快，效率比 DARC-SMR、TD3-SMR、SAC-SMR 好。</li>
                     <li>明顯提升了 TD3-SMR，也贏過 SAC-SMR。</li>
-                    <li>跟 REDQ-SMR 比只有 Walker2d 打平。我們另外比了 TD3-SMR 和 SAC-SMR，發現隨機策略（SAC 系）在多數環境本來就比較強，這應該是主要原因。</li>
+                    <li>REDQ-SMR 除了 Walker2d 都收斂得比 MAMC 好。MAMC 用的是確定性策略，過去研究發現隨機策略（SAC 系）常常比較強，這應該是輸給 REDQ 的主要原因，也是之後可以延伸的方向。</li>
                 </ul>
             </div>
             <div class="card soft">
-                <h3>sMAMC（SAC 版）</h3>
+                <h3>sMAMC（SAC 版，專題報告書另外做的）</h3>
                 <ul class="dots">
                     <li>跟 TD3 系的方法比，5 個環境都是最好。</li>
                     <li>跟 SAC 系比收斂更快，大多數環境最後跟 REDQ-SMR 差不多，Walker2d 還超過 REDQ-SMR。</li>
@@ -525,7 +556,9 @@
         <h3>actor、critic 要幾個？</h3>
         <p>在 HalfCheetah、Ant、Humanoid 試了 N<sub>A</sub>、N<sub>C</sub> ∈ {2, 5, 10, 15} 的組合（各 5 次）：actor 10 個時 HalfCheetah 和 Humanoid 最好，再多（15）或再少（5、2）都變差；critic 10 個在三個環境都最穩。所以建議 <b>10 個 actor、10 個 critic</b>。</p>
         <h3>挑人的機制準不準？</h3>
+        <p class="sub">第一點在 arXiv 論文裡也有；後兩點是專題報告書多做的分析。</p>
         <ul class="dots">
+            <li>固定一個種子，比較「被挑中的 actor」跟當下最好、最差的 actor：HalfCheetah、Humanoid 挑到的幾乎就是最好的；其他環境大多時候也在最好和最差的平均以上。</li>
             <li>拿「技術力排名」和「每個 actor 實際玩 20 局的分數排名」算<button type="button" class="term" data-t="spearman">斯皮爾曼相關係數</button>：HalfCheetah、Humanoid 夠準，其他環境還排不太準。</li>
             <li>畫出訓練中的帕雷托前沿：表現最好的 actor 大多落在前沿上（前沿的設計合理），但最後被派出去的那位不一定就是最好的那位，候選的挑法還有改進空間。</li>
         </ul>
@@ -536,11 +569,12 @@
         <div class="card">
             <h3>📄 論文</h3>
             <p><b>Multi-Actor Multi-Critic Deep Deterministic Reinforcement Learning with a Novel Q-Ensemble Method</b><br>
-                <span class="sub">中文題目：基於新穎 Q 函數集成之多演員—多評論家網路深度強化學習方法｜大學資訊工程學系畢業專題（三人小組），arXiv:2510.01083，2025。</span></p>
-            <p class="sub">主要貢獻：① 可調參數的分位數集成估計器，整合多 actor 與多 critic 作為 critic 的目標 Q 值；② 用技術力與創造力評估 actor，平衡探索與利用；③ 實驗與消融實驗證明有效。</p>
+                <span class="sub">中文題目：基於新穎 Q 函數集成之多演員—多評論家網路深度強化學習方法｜大學資訊工程學系畢業專題，arXiv:2510.01083，2025（6 位作者，名單在 arXiv 頁面）。</span></p>
+            <p class="sub">主要貢獻：① 可調參數的分位數集成估計器，整合多 actor 與多 critic 作為 critic 的目標 Q 值；② 用技術力與創造力評估 actor，平衡探索與利用；③ 理論證明學習比較穩、估計誤差有上下界；④ 實驗與消融實驗證明有效。</p>
             <div class="acts">
                 <a class="btn go" href="https://arxiv.org/abs/2510.01083" target="_blank" rel="noopener">arXiv 頁面</a>
                 <a class="btn" href="https://arxiv.org/pdf/2510.01083" target="_blank" rel="noopener">PDF</a>
+                <a class="btn" href="https://github.com/AndyWu101/MAMC" target="_blank" rel="noopener">完整訓練程式（GitHub）</a>
                 <a class="btn" href="papers.html">論文書架</a>
             </div>
         </div>
@@ -562,7 +596,7 @@
 
         <!-- ───────────── 程式碼 ───────────── -->
         <h2 id="code"><span class="no">// 10</span>自己跑跑看</h2>
-        <p>神經網路的訓練要 GPU 跑好幾個小時，這裡放的是 MAMC 裡「不用訓練網路」的計算：分位數、目標 Q 值、技術力與創造力、非支配排序、擁擠距離、挑候選。純 Python、不用裝任何套件，跟這頁的互動示範是同一套算法（有用隨機資料互相比對過）。</p>
+        <p>神經網路的訓練要 GPU 跑好幾個小時（完整訓練程式在 <a href="https://github.com/AndyWu101/MAMC" target="_blank" rel="noopener">GitHub</a>），這裡放的是 MAMC 裡「不用訓練網路」的計算：分位數、目標 Q 值、技術力與創造力、非支配排序、擁擠距離、挑候選。純 Python、不用裝任何套件，跟這頁的互動示範是同一套算法（有用隨機資料互相比對過）。</p>
         <details class="code-dl" id="codeBox">
             <summary>展開 mamc_core.py</summary>
             <pre class="code" id="codePre"><span class="l c">載入中…</span></pre>
