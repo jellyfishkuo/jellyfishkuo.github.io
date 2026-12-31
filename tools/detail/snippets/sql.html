@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做 SQL 練習題（教學範例）</title>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  .ed { position: relative; border: 1px solid #999; border-radius: 8px; background: #fffdf5; }
+  .ed pre, .ed textarea { margin: 0; border: 0; padding: 10px; font: 16px/1.6 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ed pre { position: absolute; inset: 0; pointer-events: none; }
+  .ed textarea { position: relative; display: block; width: 100%; box-sizing: border-box; min-height: 6em; resize: none; overflow: hidden;
+                 background: transparent; color: transparent; caret-color: #000; outline: none; }
+  .k { color: #6d28d9; font-weight: bold; } .s { color: #9a3412; } .n { color: #be185d; }
+  table { border-collapse: collapse; margin-top: 8px; } td, th { border: 1px solid #ccc; padding: 2px 8px; }
+  tr.x td { background: #fde2e2; }
+  #msg { font-weight: bold; min-height: 3em; }
+</style>
+</head>
+<body>
+<h1>SQL 小練習</h1>
+<p>任務：找出價格低於 30 元的商品，列出名字和價格。</p>
+<div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" autocapitalize="off" autocorrect="off">SELECT name, price FROM products WHERE price &lt; 30;</textarea></div>
+<p><button id="run" disabled>載入中…</button></p>
+<p id="msg"></p>
+<div id="out"></div>
+
+<script>
+// #region load
+// sql.js 是把 SQLite（C 寫的）編譯成 WebAssembly：資料庫整個在瀏覽器裡跑，沒有伺服器。
+// locateFile 告訴它 .wasm 檔放在哪裡（跟 .js 同一個資料夾）。
+const INIT = `
+CREATE TABLE products (id INTEGER, name TEXT, price INTEGER);
+INSERT INTO products VALUES (1,'咖啡',45),(2,'麵包',35),(3,'牛奶',30),(4,'飯糰',28),(5,'茶葉蛋',13),(6,'蘋果汁',25);`;
+const ANSWER = 'SELECT name, price FROM products WHERE price < 30;';
+let SQL;
+initSqlJs({ locateFile: f => 'https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/' + f }).then(S => {
+  SQL = S;
+  document.getElementById('run').disabled = false;
+  document.getElementById('run').textContent = '▶ 執行';
+});
+// 每次執行都開一個全新的資料庫：玩家 DROP TABLE 也不會弄壞下一次
+function freshDB() { const db = new SQL.Database(); db.run(INIT); return db; }
+// #endregion
+
+// #region run
+// 一句一句跑。用 iterateStatements 而不是 db.exec：
+// exec 遇到「查出 0 列」的 SELECT 會什麼都不回傳，連欄位名字都拿不到；一句一句跑就拿得到。
+function runAll(db, sql) {
+  const sets = [];
+  try {
+    for (const st of db.iterateStatements(sql)) {
+      const cols = st.getColumnNames();          // INSERT、UPDATE 這種沒有欄位
+      const rows = [];
+      while (st.step()) rows.push(st.get());
+      if (cols.length) sets.push({ cols, rows });
+      st.free();
+    }
+  } catch (e) {
+    return { error: e.message };
+  }
+  return { last: sets[sets.length - 1] || null };   // 拿最後一個查詢的結果來比
+}
+// #endregion
+
+// #region compare
+// 不比對「寫的字」，比對「查出來的結果」：寫法不一樣（price < 30 或 30 > price）都算對。
+// 數字先四捨五入到小數 6 位：AVG 算出 31.1 和 31.099999999 要當成一樣。
+const norm = v => v === null ? '∅' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : String(v);
+const key = r => r.map(norm).join('\u0001');
+function sameRows(a, b, ordered) {
+  if (a.length !== b.length) return false;
+  const x = a.map(key), y = b.map(key);
+  if (!ordered) { x.sort(); y.sort(); }      // 題目沒要求排序：兩邊都排好再比
+  return x.every((k, i) => k === y[i]);
+}
+function compare(mine, want, ordered) {
+  if (!mine) return '沒有查出表格，這題要用 SELECT。';
+  if (mine.cols.length !== want.cols.length) return `你有 ${mine.cols.length} 欄，題目要 ${want.cols.length} 欄。`;
+  if (sameRows(mine.rows, want.rows, ordered)) return '';
+  // 欄位順序不一樣也算對：把欄位換個順序再比一次（這裡只示範兩欄互換）
+  if (mine.cols.length === 2 && sameRows(mine.rows.map(r => [r[1], r[0]]), want.rows, ordered)) return '';
+  return `你有 ${mine.rows.length} 列，答案有 ${want.rows.length} 列，內容不一樣。`;
+}
+// #endregion
+
+// #region errors
+// SQLite 的錯誤訊息是英文，抓幾種最常見的翻成中文，順便猜是不是打錯字。
+function errZh(msg) {
+  let m;
+  if (/[，（）＝；]/.test(document.getElementById('sql').value)) return '有全形符號，SQL 只看得懂半形的 , ( ) = ;';
+  if ((m = msg.match(/near "([^"]*)": syntax error/))) {
+    // 整句找拼錯的關鍵字：SELECT name FORM products 的 FORM 會被當成綽號，錯誤反而出現在 products
+    const TYPO = { FORM: 'FROM', SELCT: 'SELECT', WHRE: 'WHERE', ODER: 'ORDER' };
+    const w = (document.getElementById('sql').value.match(/[A-Za-z]+/g) || []).find(x => TYPO[x.toUpperCase()]);
+    return w ? `「${w}」是不是要打 ${TYPO[w.toUpperCase()]}？` : `在「${m[1]}」附近看不懂，檢查逗號和括號。`;
+  }
+  if ((m = msg.match(/no such column: (\S+)/)))
+    return /[^\x00-\x7f]/.test(m[1]) ? `「${m[1]}」如果是文字，要用單引號包起來：'${m[1]}'` : `找不到欄位「${m[1]}」，檢查拼字。`;
+  if ((m = msg.match(/no such table: (\S+)/))) return `找不到資料表「${m[1]}」。`;
+  if (/incomplete input/.test(msg)) return '這一句還沒寫完（括號或引號沒關起來？）';
+  return msg;
+}
+// #endregion
+
+// #region highlight
+// 編輯器上色：textarea 的字設成透明、只留游標，後面墊一個一模一樣大小的 <pre> 放上色後的字。
+// 兩個用同一個字型、同一個 padding、同一種換行方式，字就會剛好疊在一起。
+const ta = document.getElementById('sql'), hl = document.getElementById('hl');
+const KW = /^(SELECT|FROM|WHERE|AND|OR|ORDER|BY|GROUP|HAVING|LIMIT|JOIN|ON|AS|DESC|COUNT|SUM|AVG)$/i;
+function paint() {
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  hl.innerHTML = ta.value.replace(/('(?:[^']|'')*'?)|(\b\d+\b)|([A-Za-z_]\w*)|([\s\S])/g, (t, s, n, w) =>
+    s ? `<span class="s">${esc(s)}</span>` : n ? `<span class="n">${t}</span>` :
+    w && KW.test(w) ? `<span class="k">${w}</span>` : esc(t)) + ' ';
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';   // 跟著內容長高，不出現捲軸，兩層才不會錯開
+}
+ta.addEventListener('input', paint);
+paint();
+// #endregion
+
+document.getElementById('run').addEventListener('click', () => {
+  const r = runAll(freshDB(), ta.value);
+  const want = runAll(freshDB(), ANSWER).last;
+  const msg = document.getElementById('msg'), out = document.getElementById('out');
+  out.textContent = '';
+  if (r.error) { msg.textContent = '❌ ' + errZh(r.error); return; }
+  const bad = compare(r.last, want, false);
+  msg.textContent = bad ? '還不對：' + bad : '✅ 答對了！';
+  if (r.last) {
+    const t = document.createElement('table');
+    t.innerHTML = '<tr>' + r.last.cols.map(c => '<th></th>').join('') + '</tr>';
+    r.last.cols.forEach((c, i) => { t.rows[0].cells[i].textContent = c; });
+    r.last.rows.forEach(row => { const tr = t.insertRow(); row.forEach(v => { tr.insertCell().textContent = v === null ? 'NULL' : v; }); });
+    out.append(t);
+  }
+});
+</script>
+</body>
+</html>

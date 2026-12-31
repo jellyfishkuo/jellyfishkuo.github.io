@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#12121c" stroke="#3a3a52" stroke-width="2"/>
+  <!-- SQL 練習場：三層的資料庫圓柱，右下一支放大鏡（查詢） -->
+  <path d="M10 15v30c0 4.400 7.600 8 17 8s17-3.600 17-8V15" fill="#0e7490"/>
+  <ellipse cx="27" cy="45" rx="17" ry="8" fill="#0e7490"/>
+  <path d="M10 25c0 4.400 7.600 8 17 8s17-3.600 17-8M10 35c0 4.400 7.600 8 17 8s17-3.600 17-8" fill="none" stroke="#22d3ee" stroke-width="2.4"/>
+  <ellipse cx="27" cy="15" rx="17" ry="8" fill="#67e8f9"/>
+  <circle cx="45" cy="43" r="8.500" fill="#12121c" stroke="#facc15" stroke-width="4"/>
+  <path d="M51 49l6 6" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+</svg>

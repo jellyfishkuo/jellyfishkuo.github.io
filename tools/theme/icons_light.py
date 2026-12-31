@@ -53,6 +53,8 @@ PROJECTS = {
                     ('fill="#06b6d4"', f'fill="#22d3ee" stroke="{INK}" stroke-width="2"'),
                     ('fill="#facc15"', 'fill="#ffb02e"')],
     'clock': [('fill="#8b93b8"', f'fill="#c9d6bb" stroke="{INK}" stroke-width="2"'), ('rx="13" fill="#2f3d94"', f'rx="13" fill="#2f3d94" stroke="{INK}" stroke-width="2"')],
+    'sql': [('fill="#0e7490"', 'fill="#5ccfe6"'), ('stroke="#22d3ee"', f'stroke="{INK}"'), ('fill="#67e8f9"/>', f'fill="#b5f0fa" stroke="{INK}" stroke-width="2"/>'),
+            ('r="8.500" fill="#12121c" stroke="#facc15"', f'r="8.500" fill="#ffffff" stroke="{INK}"'), ('stroke="#facc15" stroke-width="5"', f'stroke="{INK}" stroke-width="5"')],
     'minesweeper': [('fill="#3f7d3a"', f'fill="#8fcb55" stroke="{INK}" stroke-width="1.8"'), ('fill="#fbf6e3"', f'fill="#fff8e6" stroke="{INK}" stroke-width="1.8"'), ('stroke="#f1f1fa"', f'stroke="{INK}"'), ('fill="#ef4444"/>', f'fill="#ff4d3d" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>')],
     'cube': [('fill="#0b0b10"', f'fill="{INK}"'), ('fill="#5b5b66"', 'fill="#c9d6bb"')],
     'hanoi': [('fill="#4a4a6a"', 'fill="#8a9580"'),

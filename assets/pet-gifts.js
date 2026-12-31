@@ -35,6 +35,7 @@
         'cube-f2l': { name: '魔術方塊教室', href: 'games/cube.html', how: '練習或計時每 5 次、空間感或認情況每答對 10 題、拼圖玩完一局（普通以上）各 1 瓶', unit: '次' },
         clock: { name: '魔錶', href: 'games/clock.html', how: '解謎每 5 題 1 瓶，每日一題 1 瓶，完整打亂解完 2 瓶', unit: '次' },
         mines: { name: '踩地雷', href: 'games/minesweeper.html', how: '簡單 1 瓶、普通 2 瓶、困難 3 瓶（同一盤只算一次）', unit: '盤' },
+        sql: { name: 'SQL 練習場', href: 'games/sql.html', how: '每過一關 1 瓶（同一關只算一次）', unit: '關' },
         chess: { name: 'Jellyfish Chess', href: 'games/chess/', how: '贏電腦 3 瓶、和棋 2、下完 1；戰術題一次答對 1 瓶', unit: '次' }
     };
 

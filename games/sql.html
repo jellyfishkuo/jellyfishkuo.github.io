@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/sql.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/sql-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/sql-180.png">
+    <title>SQL 練習場：一關一關學會查資料庫</title>
+    <meta name="description" content="完全沒學過也能開始：在瀏覽器裡跑一個真的 SQLite 資料庫（果汁龍的超商），36 關從 SELECT、WHERE、GROUP BY 一路學到 JOIN、子查詢，最後用 SQL 算支持度、找一起買的商品。寫錯會用中文告訴你錯在哪。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="SQL 練習場：一關一關學會查資料庫">
+    <meta property="og:description" content="完全沒學過也能開始：在瀏覽器裡跑一個真的 SQLite 資料庫（果汁龍的超商），36 關從 SELECT、WHERE、GROUP BY 一路學到 JOIN、子查詢，最後用 SQL 算支持度、找一起買的商品。寫錯會用中文告訴你錯在哪。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/sql.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-sql.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="jfk-paint" content="off"><!-- 兩種主題的顏色都寫在下面，不用自動換色 -->
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁 -->
+    <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
+    <!-- SQLite 編譯成 WebAssembly（sql.js），資料庫整個在你的瀏覽器裡，沒有伺服器 -->
+    <script src="https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.js" defer></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: #05050a;
+            --panel: #0f0f1a;
+            --panel-2: #151527;
+            --border: #262640;
+            --text: #e6e6f0;
+            --muted: #8a8aa3;
+            --accent: #7c3aed;
+            --accent2: #06b6d4;
+            --good: #22c55e;
+            --bad: #f87171;
+            --code-bg: #0a0a14;
+            --hl-k: #c4b5fd;
+            --hl-f: #67e8f9;
+            --hl-s: #fbbf24;
+            --hl-n: #f9a8d4;
+            --hl-c: #6b7280;
+            --hl-t: #86efac;
+            --mono: 'Space Mono', ui-monospace, Menlo, Consolas, 'Noto Sans TC', 'PingFang TC', monospace;
+        }
+        [data-theme="light"] {
+            --bg: #e9f7d9;
+            --panel: #ffffff;
+            --panel-2: #f4fbec;
+            --border: #1d2b12;
+            --text: #1d2b12;
+            --muted: #55634a;
+            --accent: #ffb02e;
+            --accent2: #0e7490;
+            --good: #15803d;
+            --bad: #c81e1e;
+            --code-bg: #fffdf5;
+            --hl-k: #6d28d9;
+            --hl-f: #0e7490;
+            --hl-s: #9a3412;
+            --hl-n: #be185d;
+            --hl-c: #6b7280;
+            --hl-t: #15803d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        [data-theme="light"] body { font-family: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+        .wrap { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+        .back { display: inline-block; color: var(--muted); font: 0.8rem var(--mono); text-decoration: none; margin-bottom: 1rem; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 6vw, 2.3rem); line-height: 1.15; }
+        h1 small { display: block; font-size: 0.45em; color: var(--muted); font-weight: 400; margin-top: 0.35rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+        [data-theme="light"] h1 { font-family: "Noto Sans TC", sans-serif; font-weight: 900; }
+        h2 { font-size: 1.05rem; }
+        [hidden] { display: none !important; }
+        a { color: var(--accent2); }
+        code { font: 0.92em var(--mono); background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 0.3em; white-space: nowrap; }
+        [data-theme="light"] code { border-color: #c9d6bb; }
+
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; min-width: 0; }
+        [data-theme="light"] .card { border: 3px solid #1d2b12; box-shadow: 5px 5px 0 #1d2b12; border-radius: 16px; }
+        .muted { color: var(--muted); font-size: 0.88rem; }
+        button.btn {
+            background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+            padding: 0.4rem 0.7rem; font-size: 0.92rem; cursor: pointer; min-height: 40px; white-space: nowrap; font-family: inherit;
+        }
+        button.btn:hover:not(:disabled) { border-color: var(--accent2); }
+        button.btn:disabled { opacity: 0.4; cursor: default; }
+        button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+        [data-theme="light"] button.btn { border: 2px solid #1d2b12; font-weight: 700; }
+        [data-theme="light"] button.btn.primary { color: #1d2b12; box-shadow: 2px 2px 0 #1d2b12; }
+
+        /* ── 分頁 ── */
+        .tabs { display: flex; gap: 0.4rem; margin: 1rem 0 0.9rem; flex-wrap: wrap; }
+        .tabs button { flex: 0 0 auto; }
+        .tabs button[aria-selected="true"] { border-color: var(--accent2); background: rgba(6, 182, 212, 0.14); }
+        [data-theme="light"] .tabs button[aria-selected="true"] { background: #ffb02e; }
+        .prog { margin-left: auto; align-self: center; font: 700 0.85rem var(--mono); color: var(--muted); white-space: nowrap; }
+
+        /* ── 版面：手機一欄；電腦左邊題目＋資料表，右邊寫程式＋結果 ── */
+        .layout { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
+        .col { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+        /* 手機：題目 → 寫程式 → 結果，資料表放最後（欄位名字在打字輔助那排就有） */
+        @media (max-width: 959px) {
+            .col { display: contents; }
+            .layout > .col > .tables { order: 9; }
+        }
+        @media (min-width: 960px) {
+            .keys { flex-wrap: wrap; overflow: visible; }
+            .layout { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+        }
+
+        /* ── 題目卡 ── */
+        .lhead { display: flex; align-items: center; gap: 0.4rem; }
+        .lhead .chap { font: 700 0.78rem var(--mono); color: var(--accent2); letter-spacing: 0.04em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lhead .btn { min-height: 34px; padding: 0.2rem 0.6rem; }
+        .ltitle { font-size: 1.25rem; margin: 0.35rem 0 0.4rem; line-height: 1.35; }
+        .ltitle .ok { color: var(--good); font-size: 0.9em; }
+        .learn { font-size: 0.95rem; }
+        .learn p { margin: 0.45rem 0; }
+        .learn ul { margin: 0.3rem 0 0.4rem 1.2rem; }
+        .learn code, .task code { white-space: normal; overflow-wrap: anywhere; }
+        .ex { position: relative; margin: 0.5rem 0; }
+        .ex pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.75rem; padding-right: 5.6rem; font: 0.9rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+        [data-theme="light"] .ex pre { border: 2px solid #1d2b12; }
+        .ex .btn { position: absolute; right: 0.4rem; top: 0.4rem; min-height: 32px; padding: 0.15rem 0.55rem; font-size: 0.82rem; }
+        .task { margin-top: 0.7rem; border-left: 4px solid var(--accent); background: rgba(124, 58, 237, 0.12); border-radius: 0 10px 10px 0; padding: 0.55rem 0.75rem; font-weight: 700; }
+        [data-theme="light"] .task { background: #fff1d6; border-left-color: #ffb02e; }
+        .task::before { content: '🎯 任務　'; color: var(--accent2); }
+        details.want { margin-top: 0.55rem; font-size: 0.9rem; }
+        details.want summary { cursor: pointer; color: var(--muted); }
+        details.want .tbl { margin-top: 0.4rem; max-height: 240px; }
+
+        /* ── 資料表小卡 ── */
+        .tables h2 { display: flex; align-items: baseline; gap: 0.5rem; }
+        .tables h2 .muted { font-weight: 400; }
+        .trow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px dashed var(--border); }
+        .trow:first-of-type { border-top: 0; }
+        .trow .nm { font: 700 0.95rem var(--mono); color: var(--hl-t); }
+        .trow .nm small { font: 400 0.8rem inherit; color: var(--muted); margin-left: 0.3rem; font-family: inherit; }
+        .trow .cols { grid-column: 1 / -1; font: 0.8rem/1.6 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+        .trow .cols span { color: var(--text); }
+        .trow .btn { min-height: 32px; padding: 0.15rem 0.6rem; font-size: 0.82rem; }
+        .more { margin-top: 0.4rem; }
+        .more .btn { min-height: 32px; font-size: 0.82rem; padding: 0.15rem 0.6rem; }
+
+        /* ── 編輯器：透明 textarea 疊在上色的 pre 上面 ── */
+        .edcard { padding: 0; overflow: hidden; }
+        .ed { position: relative; background: var(--code-bg); }
+        .ed pre, .ed textarea {
+            margin: 0; border: 0; padding: 0.75rem 0.85rem; font: 16px/1.6 var(--mono); letter-spacing: 0;
+            white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; tab-size: 2; -moz-tab-size: 2;
+        }
+        .ed pre { position: absolute; inset: 0; pointer-events: none; color: var(--text); overflow: hidden; }
+        .ed textarea {
+            position: relative; display: block; width: 100%; min-height: calc(5 * 1.6em + 1.5rem); resize: none; overflow: hidden;
+            background: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent; caret-color: var(--text); outline: none; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+        }
+        .ed textarea::placeholder { color: var(--muted); opacity: 1; }
+        .ed textarea::selection { background: rgba(124, 58, 237, 0.45); }
+        .ed:focus-within { box-shadow: inset 0 0 0 2px var(--accent2); }
+        .hk { color: var(--hl-k); font-weight: 700; }
+        .hf { color: var(--hl-f); }
+        .hs { color: var(--hl-s); }
+        .hn { color: var(--hl-n); }
+        .hc { color: var(--hl-c); font-style: italic; }
+        .ht { color: var(--hl-t); }
+        /* 手機打字輔助：點一下插入關鍵字或欄位名（不會讓鍵盤收起來） */
+        .keys { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.5rem 0.6rem; border-top: 1px solid var(--border); background: var(--panel); scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+        .keys + .keys { border-top: 0; padding-top: 0; }
+        .keys button { flex: 0 0 auto; font: 700 0.82rem var(--mono); min-height: 34px; padding: 0.1rem 0.6rem; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); color: var(--hl-k); cursor: pointer; }
+        .keys button.nm { color: var(--hl-t); }
+        .keys button.sym { color: var(--text); min-width: 2.3rem; }
+        [data-theme="light"] .keys button { border: 2px solid #1d2b12; }
+        .acts { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 0.4rem; padding: 0.6rem; border-top: 1px solid var(--border); }
+        .acts.free { grid-template-columns: 1.4fr 1fr 1fr; }
+        .acts .btn { padding-left: 0.1rem; padding-right: 0.1rem; }
+        [data-theme="light"] .keys, [data-theme="light"] .acts { border-top: 2px solid #1d2b12; }
+
+        /* ── 回饋與結果 ── */
+        .fb { min-height: 4.4rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; }
+        .fb .msg { font-size: 0.95rem; line-height: 1.55; }
+        .fb .msg b { font-size: 1.02rem; }
+        .fb.good { border-color: var(--good); }
+        .fb.good .msg b { color: var(--good); }
+        .fb.bad .msg b { color: var(--bad); }
+        .fb .msg code { white-space: normal; overflow-wrap: anywhere; }
+        .fb .next { display: none; }
+        .fb.good .next { display: block; }
+        [data-theme="light"] .fb.good { box-shadow: 5px 5px 0 #15803d; border-color: #15803d; }
+        .hint { margin-top: 0.5rem; font-size: 0.92rem; border-top: 1px dashed var(--border); padding-top: 0.5rem; grid-column: 1 / -1; }
+        .hint pre { font: 0.88rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code-bg); border-radius: 8px; padding: 0.4rem 0.6rem; margin-top: 0.3rem; }
+        .res h2 { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+        .res h2 .muted { font-weight: 400; }
+        .res .sub { margin-top: 0.9rem; }
+        .res .empty { color: var(--muted); font-size: 0.92rem; padding: 0.4rem 0; }
+        .tbl { overflow: auto; max-height: 60vh; margin-top: 0.45rem; border: 1px solid var(--border); border-radius: 10px; }
+        [data-theme="light"] .tbl { border: 2px solid #1d2b12; }
+        .tbl table { border-collapse: collapse; font-size: 0.9rem; min-width: 100%; }
+        .tbl th, .tbl td { padding: 0.32rem 0.65rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+        [data-theme="light"] .tbl th, [data-theme="light"] .tbl td { border-bottom-color: #d5e3c6; }
+        .tbl th { position: sticky; top: 0; background: var(--panel-2); font: 700 0.82rem var(--mono); color: var(--hl-t); z-index: 1; }
+        .tbl td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+        .tbl td.null { color: var(--muted); font: italic 0.8rem var(--mono); }
+        .tbl tr.x td { background: rgba(248, 113, 113, 0.16); }
+        [data-theme="light"] .tbl tr.x td { background: #fde2e2; }
+        .tbl tr:last-child td { border-bottom: 0; }
+        .tbl th.idx, .tbl td.idx { width: 1%; }
+        .tbl .idx { color: var(--muted); font: 0.75rem var(--mono); text-align: right; padding-right: 0.2rem; }
+
+        /* ── 自由練習 ── */
+        .samples { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+        .samples .btn { min-height: 34px; font-size: 0.85rem; padding: 0.15rem 0.6rem; }
+
+        /* ── 跳出視窗（目錄、看整張表） ── */
+        .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.55); display: grid; place-items: end center; }
+        .sheet .box { width: min(640px, 100%); max-height: 86vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: 16px 16px 0 0; }
+        @media (min-width: 700px) { .sheet { place-items: center; } .sheet .box { border-radius: 16px; } }
+        [data-theme="light"] .sheet .box { border: 3px solid #1d2b12; }
+        .sheet .bh { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); }
+        .sheet .bh h2 { flex: 1; min-width: 0; }
+        .sheet .bb { overflow: auto; padding: 0.8rem 0.9rem 1.2rem; }
+        .sheet .bb .tbl { max-height: none; }
+        .toc h3 { font-size: 0.92rem; margin: 0.9rem 0 0.35rem; color: var(--accent2); }
+        .toc h3:first-child { margin-top: 0; }
+        .toc ol { list-style: none; display: grid; gap: 0.3rem; }
+        .toc li button { width: 100%; text-align: left; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; }
+        .toc li button .no { font: 700 0.8rem var(--mono); color: var(--muted); }
+        .toc li button .ck { color: var(--good); font-weight: 700; }
+        .toc li button.cur { border-color: var(--accent2); }
+        .cdesc { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.8rem; font-size: 0.88rem; margin-bottom: 0.7rem; }
+        .cdesc b { font-family: var(--mono); color: var(--hl-t); }
+    </style>
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <main class="wrap">
+        <a class="back" href="../index.html#projects">回果汁龍首頁</a>
+        <h1>SQL 練習場 <small>在瀏覽器裡跑一個真的資料庫，一關一關學會查資料</small></h1>
+
+        <div class="tabs" role="tablist">
+            <button class="btn" role="tab" id="tab-learn" aria-selected="true">📚 闖關</button>
+            <button class="btn" role="tab" id="tab-free" aria-selected="false">✏️ 自由練習</button>
+            <button class="btn" id="tocBtn">📋 目錄</button>
+            <span class="prog" id="prog">0 / 36</span>
+        </div>
+
+        <!-- 闖關 -->
+        <div class="layout" id="learnView">
+            <div class="col">
+                <section class="card" aria-label="這一關">
+                    <div class="lhead">
+                        <span class="chap" id="lChap">第 1 章</span>
+                        <button class="btn" id="prevL" aria-label="上一關">◀</button>
+                        <button class="btn" id="nextL" aria-label="下一關">▶</button>
+                    </div>
+                    <h2 class="ltitle" id="lTitle">…</h2>
+                    <div class="learn" id="lLearn"></div>
+                    <div class="task" id="lTask"></div>
+                    <details class="want" id="lWant"><summary>想要的結果長怎樣？</summary><div id="lWantBox"></div></details>
+                </section>
+                <section class="card tables" aria-label="資料表">
+                    <h2>📋 用得到的表 <span class="muted">點「看資料」看整張表</span></h2>
+                    <div id="lTables"></div>
+                    <div class="more"><button class="btn" id="lAllTables">看其他表</button></div>
+                </section>
+            </div>
+            <div class="col">
+                <section class="card edcard" aria-label="寫 SQL">
+                    <div class="ed" id="lEd"></div>
+                    <div class="keys" id="lKeys"></div>
+                    <div class="keys" id="lNames"></div>
+                    <div class="acts">
+                        <button class="btn primary" id="lRun">▶ 執行</button>
+                        <button class="btn" id="lHint">💡 提示</button>
+                        <button class="btn" id="lAns">看答案</button>
+                        <button class="btn" id="lClear">清空</button>
+                    </div>
+                </section>
+                <section class="card fb" id="lFb" aria-live="polite">
+                    <div class="msg" id="lMsg">寫好按「▶ 執行」（電腦可以按 <code>Ctrl</code>＋<code>Enter</code>）。</div>
+                    <button class="btn primary next" id="lNext">下一關 ▶</button>
+                    <div class="hint" id="lHintBox" hidden></div>
+                </section>
+                <section class="card res" aria-label="執行結果">
+                    <h2 id="lResH">執行結果</h2>
+                    <div id="lRes"><p class="empty">還沒執行</p></div>
+                </section>
+            </div>
+        </div>
+
+        <!-- 自由練習 -->
+        <div class="layout" id="freeView" hidden>
+            <div class="col">
+                <section class="card">
+                    <h2>想查什麼就寫什麼</h2>
+                    <p class="muted" style="margin-top:0.3rem">這裡的資料庫會一直留著：先 <code>INSERT</code> 一筆，再 <code>SELECT</code> 就看得到。改壞了按「重設資料」就回到原本的樣子。（重新整理頁面也會回到原本的樣子。）</p>
+                    <div class="samples" id="samples"></div>
+                </section>
+                <section class="card tables" aria-label="資料表">
+                    <h2>📋 所有的表</h2>
+                    <div id="fTables"></div>
+                </section>
+            </div>
+            <div class="col">
+                <section class="card edcard" aria-label="寫 SQL">
+                    <div class="ed" id="fEd"></div>
+                    <div class="keys" id="fKeys"></div>
+                    <div class="keys" id="fNames"></div>
+                    <div class="acts free">
+                        <button class="btn primary" id="fRun">▶ 執行</button>
+                        <button class="btn" id="fClear">清空</button>
+                        <button class="btn" id="fReset">重設資料</button>
+                    </div>
+                </section>
+                <section class="card fb" aria-live="polite"><div class="msg" id="fMsg">一次可以寫好幾行，用分號 <code>;</code> 隔開，會顯示最後一個查詢的結果。</div></section>
+                <section class="card res" aria-label="執行結果">
+                    <h2 id="fResH">執行結果</h2>
+                    <div id="fRes"><p class="empty">還沒執行</p></div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <div class="sheet" id="sheet" hidden>
+        <div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetH">
+            <div class="bh"><h2 id="sheetH"></h2><button class="btn" id="sheetX" aria-label="關閉">✕</button></div>
+            <div class="bb" id="sheetB"></div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+        /* ═══════════ 資料：果汁龍的超商 ═══════════ */
+        // #region data
+        const INIT_SQL = `
+CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, emoji TEXT, category TEXT, price INTEGER);
+INSERT INTO products VALUES
+ (1,'咖啡','☕','飲料',45),(2,'麵包','🍞','烘焙',35),(3,'牛奶','🥛','飲料',30),(4,'飯糰','🍙','鮮食',28),(5,'茶葉蛋','🥚','鮮食',13),
+ (6,'洋芋片','🥔','零食',39),(7,'蘋果汁','🧃','飲料',25),(8,'巧克力','🍫','零食',32),(9,'三明治','🥪','鮮食',42),(10,'布丁','🍮','零食',22);
+CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT, age INTEGER);
+INSERT INTO customers VALUES
+ (1,'果汁龍','新竹',23),(2,'小明','台北',20),(3,'阿美','台中',35),(4,'志明','台北',28),
+ (5,'春嬌',NULL,27),(6,'小華','高雄',16),(7,'小美','台北',19),(8,'阿伯','台南',66);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, day TEXT);
+INSERT INTO orders VALUES
+ (1,1,'2026-12-01'),(2,2,'2026-12-01'),(3,3,'2026-12-02'),(4,1,'2026-12-03'),(5,4,'2026-12-03'),(6,5,'2026-12-04'),
+ (7,6,'2026-12-05'),(8,2,'2026-12-05'),(9,7,'2026-12-06'),(10,1,'2026-12-07'),(11,4,'2026-12-07'),(12,3,'2026-12-08');
+CREATE TABLE order_items (order_id INTEGER, product_id INTEGER, qty INTEGER);
+INSERT INTO order_items VALUES
+ (1,7,3),(1,2,1),(2,1,1),(2,2,1),(3,4,2),(3,5,2),(3,3,1),(4,7,2),(4,8,1),(5,1,1),(5,9,1),
+ (6,6,1),(6,8,2),(6,3,1),(7,4,1),(7,7,1),(8,9,1),(8,3,1),(9,6,2),(10,7,4),(10,5,1),(11,1,2),(11,2,2),
+ (12,9,1),(12,4,1),(12,5,3);
+CREATE TABLE baskets (tid INTEGER, item TEXT);
+INSERT INTO baskets VALUES
+ (1,'咖啡'),(1,'麵包'),(1,'牛奶'),
+ (2,'咖啡'),(2,'麵包'),(2,'茶葉蛋'),
+ (3,'咖啡'),(3,'麵包'),(3,'牛奶'),(3,'飯糰'),
+ (4,'麵包'),(4,'牛奶'),(4,'洋芋片'),
+ (5,'咖啡'),(5,'牛奶'),(5,'茶葉蛋'),
+ (6,'咖啡'),(6,'麵包'),(6,'牛奶'),(6,'茶葉蛋'),
+ (7,'飯糰'),(7,'茶葉蛋'),(7,'洋芋片'),
+ (8,'咖啡'),(8,'麵包'),(8,'飯糰');`;
+
+        // 每張表、每個欄位的中文說明
+        const TABLES = {
+            products: { zh: '商品', cols: { id: '商品編號', name: '名字', emoji: '圖示', category: '類別（飲料、烘焙、鮮食、零食）', price: '價格（元）' } },
+            customers: { zh: '顧客', cols: { id: '顧客編號', name: '名字', city: '住哪個城市（有人沒填，是 NULL）', age: '年齡' } },
+            orders: { zh: '訂單', cols: { id: '訂單編號', customer_id: '誰買的（對到 customers.id）', day: '日期' } },
+            order_items: { zh: '訂單明細', cols: { order_id: '哪一筆訂單（對到 orders.id）', product_id: '買了什麼（對到 products.id）', qty: '買幾個' } },
+            baskets: { zh: '購物籃', cols: { tid: '交易編號', item: '買了什麼（一列一樣商品）' } }
+        };
+        // #endregion
+
+        /* ═══════════ 關卡 ═══════════
+         * learn：說明（HTML）；ex：範例（可以按「跑跑看」）；task：任務；ans：標準答案
+         * ordered：要比對順序；check：會改資料的關卡，執行完用這句查表來比
+         * hints：第一次提示講觀念，第二次給填空 */
+        // #region lessons
+        const CHAPTERS = ['SELECT：把資料拿出來', 'WHERE：只要符合條件的', '排序、只看前幾筆', '統計：數一數、加起來', 'JOIN：把表接起來', '進階：子查詢、CASE', '修改資料', '用 SQL 做資料探勘'];
+        const LESSONS = [
+            // ── 第 1 章 ──
+            { ch: 0, title: '整張表拿出來', tables: ['products'],
+              learn: '<p>資料庫裡的資料放在<b>資料表</b>裡，長得像 Excel：每一<b>列</b>是一筆資料（一樣商品），每一<b>欄</b>是一種資訊（名字、價格…）。</p><p>想看整張表，只要一句：<code>SELECT * FROM 表名;</code>。<code>SELECT</code> 是「我要拿」，<code>*</code> 是「全部的欄」，<code>FROM</code> 後面寫從哪張表拿。</p><p>大小寫都可以，習慣上關鍵字寫大寫，比較好認。最後的分號 <code>;</code> 代表一句結束，只有一句時可以省略。</p>',
+              ex: 'SELECT * FROM customers;', task: '把商品表 products 整張拿出來看看。',
+              ans: 'SELECT * FROM products;', hints: ['照著範例，把表名換成 products。', 'SELECT * FROM ______;'] },
+            { ch: 0, title: '只要某幾欄', tables: ['products'],
+              learn: '<p>不想要全部的欄，就把 <code>*</code> 換成欄位名字，中間用<b>逗號</b>隔開。寫的順序就是結果出來的順序。</p><p>注意逗號要用<b>半形</b> <code>,</code>，中文輸入法打出來的全形「，」電腦看不懂。</p>',
+              ex: 'SELECT name, city FROM customers;', task: '只列出商品的名字 name 和價格 price。',
+              ans: 'SELECT name, price FROM products;', hints: ['把 * 換成兩個欄位名字，用逗號隔開。', 'SELECT name, ______ FROM products;'] },
+            { ch: 0, title: '欄位可以拿來算', tables: ['products'],
+              learn: '<p>SELECT 後面也可以放算式，像 <code>price * 2</code>、<code>age + 1</code>，每一列都會各算一次。</p><p>算出來的欄沒有名字，可以用 <code>AS</code> 幫它取一個：<code>price * 2 AS double</code>。</p>',
+              ex: 'SELECT name, age + 1 AS next_year FROM customers;', task: '列出商品名字，和打 8 折後的價格（取名叫 sale）。',
+              ans: 'SELECT name, price * 0.8 AS sale FROM products;', hints: ['打 8 折就是乘上 0.8。', 'SELECT name, price * ___ AS sale FROM products;'] },
+            { ch: 0, title: '重複的只要一個', tables: ['products'],
+              learn: '<p>有時候只想知道「有哪些種類」，重複的不用一直列。在欄位前面加 <code>DISTINCT</code>，一樣的值只會出現一次。</p>',
+              ex: 'SELECT DISTINCT city FROM customers;', task: '店裡有哪些商品類別 category？每種只列一次。',
+              ans: 'SELECT DISTINCT category FROM products;', hints: ['SELECT 後面先寫 DISTINCT，再寫欄位。', 'SELECT DISTINCT ________ FROM products;'] },
+
+            // ── 第 2 章 ──
+            { ch: 1, title: '數字的條件', tables: ['products'],
+              learn: '<p>只想要符合條件的列，就在後面加 <code>WHERE 條件</code>。比較大小用：</p><ul><li><code>=</code> 等於、<code>&lt;&gt;</code> 或 <code>!=</code> 不等於</li><li><code>&lt;</code> 小於、<code>&gt;</code> 大於、<code>&lt;=</code> 小於等於、<code>&gt;=</code> 大於等於</li></ul><p>電腦會一列一列看，條件成立的才留下來。</p>',
+              ex: 'SELECT name, age FROM customers WHERE age >= 20;', task: '找出價格低於 30 元的商品（全部的欄）。',
+              ans: 'SELECT * FROM products WHERE price < 30;', hints: ['條件是 price 小於 30，用 <。', 'SELECT * FROM products WHERE price ___ 30;'] },
+            { ch: 1, title: '文字的條件', tables: ['products'],
+              learn: '<p>比對文字的時候，文字要用<b>單引號</b>包起來：<code>\'台北\'</code>。沒有引號的話，電腦會以為「台北」是一個欄位名字，然後說找不到。</p>',
+              ex: "SELECT name, city FROM customers WHERE city = '台北';", task: '找出所有「飲料」類的商品，列出名字和價格。',
+              ans: "SELECT name, price FROM products WHERE category = '飲料';", hints: ['類別在 category 欄；飲料是文字，要加單引號。', "SELECT name, price FROM products WHERE category = '____';"] },
+            { ch: 1, title: '兩個條件：AND、OR', tables: ['products'],
+              learn: '<p><code>AND</code>：兩個條件<b>都要</b>成立。<code>OR</code>：<b>其中一個</b>成立就好。</p><p>兩個混在一起用時，記得加括號，例如 <code>(city = \'台北\' OR city = \'新竹\') AND age &lt; 25</code>，不然 AND 會先算。</p>',
+              ex: "SELECT * FROM customers WHERE city = '台北' AND age < 20;", task: '找出「零食」類、而且價格 35 元以下（含 35）的商品，列出名字和價格。',
+              ans: "SELECT name, price FROM products WHERE category = '零食' AND price <= 35;", hints: ['兩個條件都要成立，用 AND 接起來；「以下（含）」是 <=。', "SELECT name, price FROM products WHERE category = '零食' AND price __ 35;"] },
+            { ch: 1, title: '在清單裡：IN', tables: ['customers'],
+              learn: '<p>「城市是台中或高雄或台南」用 OR 要寫很長，可以改用 <code>IN</code>：<code>city IN (\'台中\', \'高雄\', \'台南\')</code>，括號裡任何一個符合就算。</p><p>反過來「不在清單裡」是 <code>NOT IN</code>。</p>',
+              ex: "SELECT name, category FROM products WHERE category IN ('烘焙', '零食');", task: '找出住在「新竹」或「台中」的顧客，列出名字和城市。',
+              ans: "SELECT name, city FROM customers WHERE city IN ('新竹', '台中');", hints: ['用 city IN (…, …)，兩個城市都要加單引號。', "SELECT name, city FROM customers WHERE city IN ('新竹', '____');"] },
+            { ch: 1, title: '在範圍裡：BETWEEN', tables: ['products'],
+              learn: '<p><code>price BETWEEN 20 AND 30</code> 就是「20 到 30 之間」，<b>頭尾都算</b>，等於 <code>price &gt;= 20 AND price &lt;= 30</code>。</p>',
+              ex: 'SELECT name, age FROM customers WHERE age BETWEEN 18 AND 25;', task: '找出價格在 25 到 35 元之間（含 25 和 35）的商品，列出名字和價格。',
+              ans: 'SELECT name, price FROM products WHERE price BETWEEN 25 AND 35;', hints: ['用 BETWEEN 小的 AND 大的。', 'SELECT name, price FROM products WHERE price BETWEEN __ AND __;'] },
+            { ch: 1, title: '模糊比對：LIKE', tables: ['customers'],
+              learn: '<p>只記得名字的一部分，就用 <code>LIKE</code>。<code>%</code> 代表「任意幾個字（0 個也可以）」：</p><ul><li><code>LIKE \'小%\'</code>：小開頭</li><li><code>LIKE \'%汁\'</code>：汁結尾</li><li><code>LIKE \'%果%\'</code>：中間有「果」</li></ul><p><code>_</code> 則剛好代表一個字。</p>',
+              ex: "SELECT name FROM products WHERE name LIKE '%汁%';", task: '找出名字是「小」開頭的顧客（全部的欄）。',
+              ans: "SELECT * FROM customers WHERE name LIKE '小%';", hints: ["「小」開頭：小後面接什麼都可以，寫成 '小%'。", "SELECT * FROM customers WHERE name LIKE '____';"] },
+            { ch: 1, title: '沒填的資料：NULL', tables: ['customers'],
+              learn: '<p>有些顧客註冊時沒填城市，那一格就是 <code>NULL</code>，意思是「沒有值」，跟空字串、0 都不一樣。</p><p>找 NULL <b>不能用</b> <code>= NULL</code>（永遠找不到），要用 <code>IS NULL</code>；有填的用 <code>IS NOT NULL</code>。</p>',
+              ex: 'SELECT name, city FROM customers WHERE city IS NOT NULL;', task: '找出沒有填城市的顧客，列出名字。',
+              ans: 'SELECT name FROM customers WHERE city IS NULL;', hints: ['條件用 city IS NULL，不是 = NULL。', 'SELECT name FROM customers WHERE city __ ____;'] },
+
+            // ── 第 3 章 ──
+            { ch: 2, title: '排順序：ORDER BY', tables: ['products'], ordered: true,
+              learn: '<p>資料庫不保證結果的順序，想要照順序就加 <code>ORDER BY 欄位</code>，預設從小到大（<code>ASC</code>）。</p><p>ORDER BY 要寫在 WHERE 後面。</p>',
+              ex: 'SELECT name, age FROM customers ORDER BY age;', task: '列出商品名字和價格，從便宜排到貴。',
+              ans: 'SELECT name, price FROM products ORDER BY price;', hints: ['照 price 排，從小到大是預設。', 'SELECT name, price FROM products ORDER BY _____;'] },
+            { ch: 2, title: '從大排到小：DESC', tables: ['customers'], ordered: true,
+              learn: '<p>在欄位後面加 <code>DESC</code> 就變成從大到小。</p><p>也可以排好幾個欄位，用逗號隔開：<code>ORDER BY category, price DESC</code> 是先照類別排，同一類裡再照價格從貴到便宜。</p>',
+              ex: 'SELECT category, name, price FROM products ORDER BY category, price DESC;', task: '列出顧客的名字和年齡，年紀最大的排最前面。',
+              ans: 'SELECT name, age FROM customers ORDER BY age DESC;', hints: ['ORDER BY age，後面加 DESC。', 'SELECT name, age FROM customers ORDER BY age ____;'] },
+            { ch: 2, title: '只看前幾筆：LIMIT', tables: ['products'], ordered: true,
+              learn: '<p><code>LIMIT 3</code> 只留前 3 列，通常跟 ORDER BY 一起用，例如「最年輕的 2 位」就是先照年齡從小排，再取前 2 個。LIMIT 放在整句的最後面。</p>',
+              ex: 'SELECT name, age FROM customers ORDER BY age LIMIT 2;', task: '找出最貴的 3 樣商品，列出名字和價格（最貴的排第一）。',
+              ans: 'SELECT name, price FROM products ORDER BY price DESC LIMIT 3;', hints: ['先從貴排到便宜（DESC），再 LIMIT 3。', 'SELECT name, price FROM products ORDER BY price ____ LIMIT _;'] },
+
+            // ── 第 4 章 ──
+            { ch: 3, title: '數有幾列：COUNT', tables: ['customers'],
+              learn: '<p><code>COUNT(*)</code> 會數有幾列，結果只有一個數字。可以跟 WHERE 一起用，先篩再數。</p>',
+              ex: 'SELECT COUNT(*) FROM products WHERE price < 30;', task: '店裡總共有幾位顧客？',
+              ans: 'SELECT COUNT(*) FROM customers;', hints: ['對 customers 表數列數。', 'SELECT COUNT(*) FROM _________;'] },
+            { ch: 3, title: '最大、最小、平均', tables: ['products'],
+              learn: '<p>除了 COUNT，還有：</p><ul><li><code>SUM(欄)</code> 加總、<code>AVG(欄)</code> 平均</li><li><code>MAX(欄)</code> 最大、<code>MIN(欄)</code> 最小</li></ul><p>這些叫<b>統計函式</b>，會把很多列變成一個數字。一次可以算好幾個，用逗號隔開。</p>',
+              ex: 'SELECT MIN(age), MAX(age), AVG(age) FROM customers;', task: '一次算出商品的最高價、最低價和平均價格（照這個順序）。',
+              ans: 'SELECT MAX(price), MIN(price), AVG(price) FROM products;', hints: ['用 MAX(price)、MIN(price)、AVG(price)，逗號隔開。', 'SELECT MAX(price), ___(price), ___(price) FROM products;'] },
+            { ch: 3, title: '分組統計：GROUP BY', tables: ['products'],
+              learn: '<p>想知道「<b>每個</b>類別各有幾樣」，要先把同一類的放在一起，再各自數。這就是 <code>GROUP BY</code>：</p><p><code>SELECT category, COUNT(*) FROM products GROUP BY category;</code></p><p>規則：SELECT 裡除了統計函式，其他欄位都要出現在 GROUP BY 裡。</p>',
+              ex: 'SELECT city, COUNT(*) FROM customers GROUP BY city;', task: '每個類別各有幾樣商品？列出類別和數量。',
+              ans: 'SELECT category, COUNT(*) FROM products GROUP BY category;', hints: ['照 category 分組，每組 COUNT(*)。', 'SELECT category, COUNT(*) FROM products GROUP BY ________;'] },
+            { ch: 3, title: '分組加總：SUM', tables: ['order_items'],
+              learn: '<p>GROUP BY 可以配任何統計函式。order_items 每一列是「某筆訂單買了某商品幾個」，同一樣商品會出現在很多列，把它們的 qty 加起來，就是總共賣了幾個。</p>',
+              ex: 'SELECT order_id, SUM(qty) FROM order_items GROUP BY order_id;', task: '每個商品編號 product_id 總共賣出幾個？列出 product_id 和數量加總。',
+              ans: 'SELECT product_id, SUM(qty) FROM order_items GROUP BY product_id;', hints: ['照 product_id 分組，把 qty 用 SUM 加起來。', 'SELECT product_id, SUM(___) FROM order_items GROUP BY __________;'] },
+            { ch: 3, title: '分組後再篩：HAVING', tables: ['orders'],
+              learn: '<p><code>WHERE</code> 是在分組<b>之前</b>，一列一列篩；想篩「分好的組」（例如數量 ≥ 2 的組），要用 <code>HAVING</code>，寫在 GROUP BY 後面。</p><p>統計函式不能放在 WHERE 裡，只能放 HAVING。</p>',
+              ex: 'SELECT city, COUNT(*) FROM customers GROUP BY city HAVING COUNT(*) >= 2;', task: '哪些顧客（customer_id）下過 2 筆以上的訂單？列出 customer_id 和訂單數。',
+              ans: 'SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id HAVING COUNT(*) >= 2;', hints: ['先 GROUP BY customer_id，再用 HAVING COUNT(*) >= 2。', 'SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id HAVING ________ >= 2;'] },
+
+            // ── 第 5 章 ──
+            { ch: 4, title: '接兩張表：JOIN', tables: ['orders', 'customers'],
+              learn: '<p>orders 只記了顧客的<b>編號</b> customer_id，名字在 customers 表。要把兩張表接起來，用 <code>JOIN … ON 對應條件</code>：</p><p><code>FROM orders JOIN customers ON orders.customer_id = customers.id</code></p><p>意思是：orders 的每一列，去 customers 找編號對得上的那位，接在旁邊。兩張表都有的欄位名字（像 id），要寫成 <code>表名.欄位</code> 分清楚。</p>',
+              ex: 'SELECT order_items.order_id, products.name\nFROM order_items JOIN products ON order_items.product_id = products.id;', task: '列出每一筆訂單的編號、日期，和顧客名字。',
+              ans: 'SELECT orders.id, orders.day, customers.name FROM orders JOIN customers ON orders.customer_id = customers.id;', hints: ['orders 的 customer_id 對到 customers 的 id。', 'SELECT orders.id, orders.day, customers.name\nFROM orders JOIN customers ON orders.customer_id = __________;'] },
+            { ch: 4, title: '取綽號少打字', tables: ['order_items', 'products'],
+              learn: '<p>表名每次都打全名很累，可以在 FROM 後面幫表取綽號（別名）：<code>FROM order_items i JOIN products p</code>，之後就寫 <code>i.qty</code>、<code>p.name</code>。</p>',
+              ex: 'SELECT o.id, c.name\nFROM orders o JOIN customers c ON o.customer_id = c.id;', task: '列出每一筆明細的訂單編號、商品名字和數量。',
+              ans: 'SELECT i.order_id, p.name, i.qty FROM order_items i JOIN products p ON i.product_id = p.id;', hints: ['order_items 的 product_id 對到 products 的 id。', 'SELECT i.order_id, p.name, i.qty\nFROM order_items i JOIN products p ON i.product_id = ____;'] },
+            { ch: 4, title: 'JOIN 完再分組', tables: ['order_items', 'products'],
+              learn: '<p>接起來之後就是一張大表，一樣可以 GROUP BY。例如每樣商品賣了多少錢：價格在 products、數量在 order_items，接起來才能相乘再加總。</p>',
+              ex: 'SELECT c.name, COUNT(*)\nFROM orders o JOIN customers c ON o.customer_id = c.id\nGROUP BY c.name;', task: '每樣商品總共賣了多少錢？列出商品名字和金額（價格 × 數量，全部加起來）。',
+              ans: 'SELECT p.name, SUM(p.price * i.qty) FROM order_items i JOIN products p ON i.product_id = p.id GROUP BY p.name;', hints: ['JOIN 好之後，GROUP BY p.name，金額是 SUM(p.price * i.qty)。', 'SELECT p.name, SUM(______ * ______)\nFROM order_items i JOIN products p ON i.product_id = p.id\nGROUP BY p.name;'] },
+            { ch: 4, title: '一次接好幾張', tables: ['customers', 'orders', 'order_items', 'products'],
+              learn: '<p>JOIN 可以一直接下去：顧客 → 訂單 → 明細 → 商品，一路順著編號對過去。</p><p><code>FROM customers c<br>JOIN orders o ON o.customer_id = c.id<br>JOIN order_items i ON i.order_id = o.id<br>JOIN products p ON p.id = i.product_id</code></p>',
+              ex: "SELECT o.id, o.day\nFROM orders o JOIN customers c ON o.customer_id = c.id\nWHERE c.name = '阿美';", task: '果汁龍買過哪些商品？列出商品名字，重複的只要一個。',
+              ans: "SELECT DISTINCT p.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE c.name = '果汁龍';", hints: ['四張表接起來，WHERE 篩 c.name = \'果汁龍\'，SELECT DISTINCT p.name。', "SELECT DISTINCT p.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = ____\nJOIN products p ON p.id = ____________\nWHERE c.name = '果汁龍';"] },
+            { ch: 4, title: '對不到的也留著：LEFT JOIN', tables: ['products', 'order_items'],
+              learn: '<p>一般的 JOIN 只留<b>兩邊都對得上</b>的列。沒被買過的商品，在 order_items 找不到，就整個消失了。</p><p><code>LEFT JOIN</code> 會把左邊的表全部留下，對不到的那幾欄填 NULL。所以「從來沒有…」的問題，常常是 LEFT JOIN 再找 <code>IS NULL</code>。</p>',
+              ex: 'SELECT c.name, o.id\nFROM customers c LEFT JOIN orders o ON o.customer_id = c.id;', task: '找出從來沒賣出去過的商品，列出名字。',
+              ans: 'SELECT p.name FROM products p LEFT JOIN order_items i ON i.product_id = p.id WHERE i.order_id IS NULL;', hints: ['products 放左邊 LEFT JOIN order_items，對不到的 i.order_id 會是 NULL。', 'SELECT p.name\nFROM products p LEFT JOIN order_items i ON i.product_id = p.id\nWHERE i.order_id __ ____;'] },
+            { ch: 4, title: '誰是最大的客人', tables: ['customers', 'orders', 'order_items', 'products'], ordered: true,
+              learn: '<p>把前面學的全部用上：接表、分組、加總、排序。不會的話先一步一步來：先接好表、看一下結果，再加 GROUP BY，最後加 ORDER BY。</p>',
+              ex: 'SELECT c.name, COUNT(*) AS n\nFROM orders o JOIN customers c ON o.customer_id = c.id\nGROUP BY c.name ORDER BY n DESC;', task: '每位顧客總共花了多少錢？列出名字和金額，花最多的排最前面（沒買過的不用列）。',
+              ans: 'SELECT c.name, SUM(p.price * i.qty) AS total FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id GROUP BY c.name ORDER BY total DESC;', hints: ['四張表接起來 → GROUP BY c.name → SUM(p.price * i.qty) → ORDER BY 金額 DESC。', 'SELECT c.name, SUM(p.price * i.qty) AS total\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = o.id\nJOIN products p ON p.id = i.product_id\nGROUP BY ______ ORDER BY _____ DESC;'] },
+
+            // ── 第 6 章 ──
+            { ch: 5, title: '查詢裡再查詢', tables: ['products'],
+              learn: '<p>「比平均貴的商品」要先知道平均是多少。可以把另一個查詢用括號包起來，直接放在條件裡，這叫<b>子查詢</b>：</p><p><code>WHERE price &gt; (SELECT AVG(price) FROM products)</code></p><p>電腦會先算括號裡的，再拿結果來比。</p>',
+              ex: 'SELECT name, age FROM customers\nWHERE age < (SELECT AVG(age) FROM customers);', task: '找出比平均價格貴的商品，列出名字和價格。',
+              ans: 'SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products);', hints: ['條件是 price > (算平均價格的查詢)。', 'SELECT name, price FROM products\nWHERE price > (SELECT ________ FROM products);'] },
+            { ch: 5, title: '在另一個查詢的結果裡：IN', tables: ['customers', 'orders', 'order_items'],
+              learn: '<p>子查詢也可以回傳一整排值，配 <code>IN</code> 使用：「顧客編號在（買過某商品的顧客編號）裡」。</p><p>同一題用 JOIN 也寫得出來，兩種都算對，選你看得懂的就好。</p>',
+              ex: 'SELECT name FROM products\nWHERE id IN (SELECT product_id FROM order_items WHERE qty >= 3);', task: '哪些顧客買過咖啡（商品編號 1）？列出名字（不重複）。',
+              ans: 'SELECT name FROM customers WHERE id IN (SELECT o.customer_id FROM orders o JOIN order_items i ON i.order_id = o.id WHERE i.product_id = 1);', hints: ['先找出「買過商品 1 的訂單是誰下的」：orders JOIN order_items，WHERE i.product_id = 1，SELECT o.customer_id。再用 id IN (…)。', 'SELECT name FROM customers\nWHERE id IN (\n  SELECT o.customer_id\n  FROM orders o JOIN order_items i ON i.order_id = o.id\n  WHERE i.product_id = _\n);'] },
+            { ch: 5, title: '依條件換說法：CASE', tables: ['products'],
+              learn: '<p><code>CASE WHEN 條件 THEN 值 ELSE 另一個值 END</code> 就像程式的 if：</p><p><code>CASE WHEN age &lt; 18 THEN \'未成年\' ELSE \'成年\' END</code></p><p>WHEN 可以寫好幾個，從上面開始，第一個成立的就用它。</p>',
+              ex: "SELECT name, CASE WHEN age < 18 THEN '未成年' ELSE '成年' END AS who\nFROM customers;", task: "列出商品名字和價位：30 元以上是 '貴'，其他是 '便宜'（取名叫 level）。",
+              ans: "SELECT name, CASE WHEN price >= 30 THEN '貴' ELSE '便宜' END AS level FROM products;", hints: ["CASE WHEN price >= 30 THEN '貴' ELSE '便宜' END。", "SELECT name, CASE WHEN price >= 30 THEN '__' ELSE '____' END AS level\nFROM products;"] },
+
+            // ── 第 7 章 ──
+            { ch: 6, title: '新增一筆：INSERT', tables: ['products'], check: 'SELECT * FROM products ORDER BY id;',
+              learn: '<p>新增資料用 <code>INSERT INTO 表名 (欄位們) VALUES (值們);</code>，欄位和值要一個對一個。沒寫到的欄位會是 NULL。</p><p>這一關會改到資料，所以檢查的時候會看整張表變成什麼樣子。每次按執行都會從原本的資料重新開始，不用怕改壞。</p>',
+              ex: "INSERT INTO customers (id, name, city, age) VALUES (9, '阿明', '花蓮', 30);\nSELECT * FROM customers;", task: "店裡進了新商品：編號 11、名字 '豆漿'、類別 '飲料'、價格 20（圖示 emoji 不用填）。",
+              ans: "INSERT INTO products (id, name, category, price) VALUES (11, '豆漿', '飲料', 20);", hints: ['欄位寫 (id, name, category, price)，值照同樣順序。', "INSERT INTO products (id, name, category, price)\nVALUES (11, '____', '____', __);"] },
+            { ch: 6, title: '改資料：UPDATE', tables: ['products'], check: 'SELECT * FROM products ORDER BY id;',
+              learn: '<p><code>UPDATE 表名 SET 欄位 = 新值 WHERE 條件;</code></p><p>⚠️ <b>WHERE 千萬別忘了！</b>沒寫 WHERE 的話，整張表每一列都會被改掉。</p>',
+              ex: "UPDATE customers SET city = '新竹' WHERE name = '春嬌';\nSELECT * FROM customers;", task: '蘋果汁漲價了，改成 28 元。',
+              ans: "UPDATE products SET price = 28 WHERE name = '蘋果汁';", hints: ["SET price = 28，WHERE 找出蘋果汁（name = '蘋果汁' 或 id = 7）。", 'UPDATE products SET price = __ WHERE ____________;'] },
+            { ch: 6, title: '刪資料：DELETE', tables: ['products'], check: 'SELECT * FROM products ORDER BY id;',
+              learn: '<p><code>DELETE FROM 表名 WHERE 條件;</code> 會刪掉符合條件的列。</p><p>跟 UPDATE 一樣，<b>沒寫 WHERE 就是整張表清光</b>。真的資料庫裡刪掉就回不來了，下手前可以先用 SELECT 加同樣的 WHERE 看看會刪到哪些。</p>',
+              ex: "DELETE FROM customers WHERE age < 18;\nSELECT * FROM customers;", task: '布丁一直沒人買，把它下架（從 products 刪掉）。',
+              ans: "DELETE FROM products WHERE name = '布丁';", hints: ["DELETE FROM products WHERE name = '布丁'（或 id = 10）。", 'DELETE FROM products WHERE ____________;'] },
+            { ch: 6, title: '開一張新表：CREATE TABLE', tables: ['customers', 'products'], extra: ['favorites', 'INTEGER'], check: 'SELECT * FROM favorites;',
+              learn: '<p>自己開一張表：<code>CREATE TABLE 表名 (欄位 型別, …);</code>。常用型別：<code>INTEGER</code> 整數、<code>REAL</code> 小數、<code>TEXT</code> 文字。</p><p>開好之後就能 INSERT。好幾句寫在一起時，每句後面都要加分號。</p>',
+              ex: "CREATE TABLE notes (id INTEGER, text TEXT);\nINSERT INTO notes VALUES (1, '記得補貨');\nSELECT * FROM notes;", task: '開一張表 favorites，有 customer_id、product_id 兩個整數欄位，然後放進一筆：果汁龍（1）最愛蘋果汁（7）。',
+              ans: 'CREATE TABLE favorites (customer_id INTEGER, product_id INTEGER);\nINSERT INTO favorites VALUES (1, 7);', hints: ['兩句：先 CREATE TABLE，再 INSERT INTO favorites VALUES (1, 7)，中間用分號隔開。', 'CREATE TABLE favorites (customer_id INTEGER, product_id _______);\nINSERT INTO favorites VALUES (_, _);'] },
+
+            // ── 第 8 章 ──
+            { ch: 7, title: '每樣商品被買了幾次', tables: ['baskets'],
+              learn: '<p>最後用 SQL 做一點資料探勘！baskets 就是 <a href="../research/apriori.html">Apriori Demo</a> 那 8 筆交易，一列記「第幾筆交易買了什麼」。</p><p>一樣商品出現在幾筆交易，叫它的<b>支持度</b>（support）。資料探勘第一步就是把每樣商品的支持度數出來。</p>',
+              ex: 'SELECT tid, COUNT(*) AS n FROM baskets GROUP BY tid;', task: '每樣商品 item 出現在幾筆交易？列出商品和次數。',
+              ans: 'SELECT item, COUNT(*) FROM baskets GROUP BY item;', hints: ['照 item 分組，數每組有幾列。', 'SELECT item, COUNT(*) FROM baskets GROUP BY ____;'] },
+            { ch: 7, title: '常常被買的商品', tables: ['baskets'],
+              learn: '<p>支持度夠高（例如至少 3 次）的商品叫<b>頻繁項目</b>。用分組後篩選的 HAVING 就能找出來，這就是 Apriori 的第 1 輪。</p>',
+              ex: 'SELECT tid, COUNT(*) FROM baskets GROUP BY tid HAVING COUNT(*) >= 4;', task: '找出支持度至少 3 的商品，列出商品和次數。',
+              ans: 'SELECT item, COUNT(*) FROM baskets GROUP BY item HAVING COUNT(*) >= 3;', hints: ['上一關的答案後面加 HAVING COUNT(*) >= 3。', 'SELECT item, COUNT(*) FROM baskets GROUP BY item HAVING ________ >= 3;'] },
+            { ch: 7, title: '哪兩樣常常一起買', tables: ['baskets'],
+              learn: '<p>表也可以跟<b>自己</b> JOIN！把 baskets 取兩個綽號 a、b，接起來的條件是「同一筆交易」：<code>a.tid = b.tid</code>，就能列出同一筆交易裡所有的兩兩組合。</p><p>再加上 <code>a.item &lt; b.item</code>，同一對只算一次（不然「咖啡、麵包」和「麵包、咖啡」都會出現，自己配自己也會出現）。</p><p>最後照 (a.item, b.item) 分組數次數，就是 Apriori 第 2 輪的答案。</p>',
+              ex: 'SELECT a.tid, a.item, b.item\nFROM baskets a JOIN baskets b ON a.tid = b.tid AND a.item < b.item\nWHERE a.tid = 1;', task: '找出一起被買至少 3 次的兩樣商品，列出兩樣商品和次數。',
+              ans: 'SELECT a.item, b.item, COUNT(*) FROM baskets a JOIN baskets b ON a.tid = b.tid AND a.item < b.item GROUP BY a.item, b.item HAVING COUNT(*) >= 3;', hints: ['範例拿掉 WHERE，改成 GROUP BY a.item, b.item，再 HAVING COUNT(*) >= 3。', 'SELECT a.item, b.item, COUNT(*)\nFROM baskets a JOIN baskets b ON a.tid = b.tid AND a.item < b.item\nGROUP BY a.item, ______\nHAVING ________ >= 3;'] },
+            { ch: 7, title: '買了麵包的人，有幾成也買咖啡', tables: ['baskets'],
+              learn: '<p><a href="../research/association-rules.html">關聯規則</a>「麵包 → 咖啡」的<b>信賴度</b>＝ 兩樣都買的交易數 ÷ 有買麵包的交易數。</p><p>分子用自己 JOIN 自己數，分母用子查詢數，兩個相除。注意：SQLite 整數除整數會捨去小數，先乘上 <code>1.0</code> 變成小數再除。</p>',
+              ex: "SELECT COUNT(*) * 1.0 / (SELECT COUNT(*) FROM baskets)\nFROM baskets WHERE item = '咖啡';", task: '算出「麵包 → 咖啡」的信賴度（一個數字）。',
+              ans: "SELECT COUNT(*) * 1.0 / (SELECT COUNT(*) FROM baskets WHERE item = '麵包') FROM baskets a JOIN baskets b ON a.tid = b.tid WHERE a.item = '麵包' AND b.item = '咖啡';", hints: ["分子：baskets a JOIN baskets b ON a.tid = b.tid WHERE a.item = '麵包' AND b.item = '咖啡'，數幾列。分母：(SELECT COUNT(*) FROM baskets WHERE item = '麵包')。", "SELECT COUNT(*) * 1.0 / (SELECT COUNT(*) FROM baskets WHERE item = '____')\nFROM baskets a JOIN baskets b ON a.tid = b.tid\nWHERE a.item = '麵包' AND b.item = '____';"] }
+        ];
+        LESSONS.forEach((L, i) => { L.id = i + 1; });
+        // #endregion
+
+        /* ═══════════ 小工具 ═══════════ */
+        const $ = id => document.getElementById(id);
+        const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const STORE_KEY = 'jfk-sql-v1';
+        function loadStore() {
+            try {
+                const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+                if (s && typeof s === 'object') return { done: s.done && typeof s.done === 'object' ? s.done : {}, code: s.code && typeof s.code === 'object' ? s.code : {}, cur: Number.isInteger(s.cur) ? s.cur : 0, peek: s.peek && typeof s.peek === 'object' ? s.peek : {} };
+            } catch (e) { /* 被擋或壞掉就從頭 */ }
+            return { done: {}, code: {}, cur: 0, peek: {} };
+        }
+        const store = loadStore();
+        function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 存不了也照樣能玩 */ } }
+
+        /* ═══════════ 上色 ═══════════ */
+        // #region highlight
+        const KW = new Set(('SELECT FROM WHERE AND OR NOT IN IS NULL LIKE BETWEEN ORDER BY GROUP HAVING LIMIT OFFSET AS ON JOIN LEFT RIGHT INNER OUTER CROSS FULL ' +
+            'DISTINCT ASC DESC INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE DROP ALTER ADD COLUMN CASE WHEN THEN ELSE END UNION ALL EXISTS ' +
+            'INTEGER TEXT REAL PRIMARY KEY WITH RECURSIVE IF VIEW INDEX DEFAULT UNIQUE').split(' '));
+        const FN = new Set('COUNT SUM AVG MAX MIN ROUND LENGTH UPPER LOWER COALESCE IFNULL SUBSTR ABS CAST TOTAL GROUP_CONCAT REPLACE TRIM DATE STRFTIME NULLIF INSTR RANDOM'.split(' '));
+        let NAMES = new Set();
+        const TOKEN = /(--[^\n]*)|('(?:[^']|'')*'?)|("[^"]*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|([\s\S])/g;
+        function highlight(sql) {
+            let out = '';
+            sql.replace(TOKEN, (m, c, s, d, n, w) => {
+                const e = esc(m);
+                if (c) out += '<span class="hc">' + e + '</span>';
+                else if (s) out += '<span class="hs">' + e + '</span>';
+                else if (d) out += '<span class="ht">' + e + '</span>';
+                else if (n) out += '<span class="hn">' + e + '</span>';
+                else if (w) {
+                    const u = w.toUpperCase();
+                    out += KW.has(u) ? '<span class="hk">' + e + '</span>' : FN.has(u) ? '<span class="hf">' + e + '</span>' : NAMES.has(w.toLowerCase()) ? '<span class="ht">' + e + '</span>' : e;
+                } else out += e;
+                return m;
+            });
+            return out;
+        }
+        // #endregion
+
+        /* ═══════════ 編輯器 ═══════════ */
+        function makeEditor(box, keysBox, namesBox, onRun, placeholder) {
+            const pre = el('pre'); pre.setAttribute('aria-hidden', 'true');
+            const ta = el('textarea');
+            ta.spellcheck = false;
+            ta.setAttribute('autocapitalize', 'off');
+            ta.setAttribute('autocomplete', 'off');
+            ta.setAttribute('autocorrect', 'off');
+            ta.setAttribute('aria-label', 'SQL 指令');
+            ta.placeholder = placeholder;
+            box.append(pre, ta);
+            const paint = () => {
+                pre.innerHTML = highlight(ta.value) + (ta.value.endsWith('\n') || !ta.value ? ' ' : '');
+                ta.style.height = 'auto';
+                ta.style.height = ta.scrollHeight + 'px';
+            };
+            ta.addEventListener('input', paint);
+            ta.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); }
+            });
+            window.addEventListener('resize', paint);
+            document.addEventListener('themechange', paint);
+
+            // 點一下插入：自動補空白，() 和 '' 游標放中間
+            function insert(tok) {
+                const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+                const before = v.slice(0, a), after = v.slice(b);
+                let ins = tok;
+                const back = tok === '()' || tok === "''" ? 1 : 0;
+                if (tok === '.' || tok === '%') { /* 原樣放進去 */ }
+                else if (tok === ',') ins = ', ';
+                else if (tok === ';') ins = ';\n';
+                else {
+                    if (before && !/[\s(.]$/.test(before)) ins = ' ' + ins;
+                    if (!back && !/\($/.test(tok) && !/^\s/.test(after)) ins += ' ';
+                }
+                ta.value = before + ins + after;
+                const pos = before.length + ins.length - back;
+                ta.setSelectionRange(pos, pos);
+                paint();
+            }
+            const KEYS = ['SELECT', '*', 'FROM', 'WHERE', ',', '=', "''", '()', 'AND', 'OR', '<', '>', '<=', '>=', 'ORDER BY', 'DESC', 'LIMIT', 'GROUP BY', 'HAVING',
+                'COUNT(*)', 'SUM(', 'AVG(', 'MAX(', 'MIN(', 'DISTINCT', 'AS', 'JOIN', 'LEFT JOIN', 'ON', 'IN', 'LIKE', '%', 'IS NULL', 'BETWEEN', 'CASE WHEN', 'THEN', 'ELSE', 'END',
+                'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'CREATE TABLE', 'INTEGER', 'TEXT', '.', ';'];
+            function chip(parent, tok, cls) {
+                const b = el('button', cls || (/^[A-Za-z]/.test(tok) ? '' : 'sym'), tok);
+                b.type = 'button';
+                b.tabIndex = -1;
+                // pointerdown 擋掉預設，手機鍵盤才不會收起來
+                b.addEventListener('pointerdown', e => e.preventDefault());
+                b.addEventListener('mousedown', e => e.preventDefault());
+                b.addEventListener('click', () => {
+                    if (document.activeElement !== ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+                    insert(tok);
+                });
+                parent.append(b);
+            }
+            KEYS.forEach(k => chip(keysBox, k));
+            function setNames(list) {
+                namesBox.textContent = '';
+                list.forEach(n => chip(namesBox, n, 'nm'));
+                namesBox.hidden = !list.length;
+            }
+            return {
+                get: () => ta.value,
+                set: v => { ta.value = v || ''; paint(); },
+                focus: () => ta.focus(),
+                paint, setNames, ta
+            };
+        }
+
+        /* ═══════════ 執行 SQL ═══════════ */
+        // #region run
+        let SQL = null;
+        function freshDB() { const db = new SQL.Database(); db.run(INIT_SQL); return db; }
+        // 一句一句跑，記下每一句的欄位與資料（沒有資料的 SELECT 也要拿到欄位名稱）
+        function runAll(db, sql) {
+            const sets = []; let changed = 0, count = 0;
+            try {
+                for (const st of db.iterateStatements(sql)) {
+                    count++;
+                    const cols = st.getColumnNames();
+                    const rows = [];
+                    while (st.step()) { rows.push(st.get()); if (rows.length > 5000) break; }
+                    if (cols.length) sets.push({ cols, rows });
+                    else changed += db.getRowsModified();
+                    st.free();
+                }
+            } catch (e) {
+                return { error: String(e.message || e), sets, changed, count };
+            }
+            return { sets, changed, count, last: sets[sets.length - 1] || null };
+        }
+        // #endregion
+
+        /* ═══════════ 比對答案 ═══════════ */
+        // #region compare
+        const norm = v => v === null || v === undefined ? '∅' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : v instanceof Uint8Array ? '[blob]' : String(v);
+        const rowKey = r => r.map(norm).join('\u0001');
+        function sameRows(a, b, ordered) {
+            if (a.length !== b.length) return false;
+            const x = a.map(rowKey), y = b.map(rowKey);
+            if (!ordered) { x.sort(); y.sort(); }
+            return x.every((k, i) => k === y[i]);
+        }
+        function* perms(n) {
+            const p = [...Array(n).keys()], c = Array(n).fill(0);
+            yield p.slice();
+            let i = 0;
+            while (i < n) {
+                if (c[i] < i) { const j = i % 2 ? c[i] : 0;[p[j], p[i]] = [p[i], p[j]]; yield p.slice(); c[i]++; i = 0; }
+                else { c[i] = 0; i++; }
+            }
+        }
+        // 回傳 { ok, title, text, bad: 你的結果裡不該有的列（index） }
+        function compare(mine, want, ordered) {
+            if (!mine) return { ok: false, title: '沒有查出任何表格', text: '你的指令沒有回傳結果，這一關要用 SELECT 把資料拿出來。' };
+            const mc = mine.cols.length, wc = want.cols.length;
+            if (mc !== wc) {
+                return { ok: false, title: mc > wc ? `多了 ${mc - wc} 欄` : `少了 ${wc - mc} 欄`, text: `你的結果有 ${mc} 欄，題目要的是 ${wc} 欄。看一下任務要哪幾個欄位。` };
+            }
+            if (sameRows(mine.rows, want.rows, ordered)) return { ok: true };
+            // 欄位順序不一樣但內容對：也算對
+            if (mc <= 6) {
+                for (const p of perms(mc)) {
+                    const re = mine.rows.map(r => p.map(i => r[i]));
+                    if (sameRows(re, want.rows, ordered)) return { ok: true, note: '（欄位的順序跟題目不一樣，不過內容都對，算你過！）' };
+                }
+            }
+            if (ordered && sameRows(mine.rows, want.rows, false)) return { ok: false, title: '資料都對了，只差順序', text: '每一列都對，但是排列的順序不一樣。檢查 ORDER BY 的欄位，還有要不要加 DESC。' };
+            // 找出多的列（跟答案比，多出來的標紅）
+            const need = new Map();
+            want.rows.forEach(r => { const k = rowKey(r); need.set(k, (need.get(k) || 0) + 1); });
+            const bad = [];
+            mine.rows.forEach((r, i) => { const k = rowKey(r); if (need.get(k)) need.set(k, need.get(k) - 1); else bad.push(i); });
+            const missing = [...need.values()].reduce((s, v) => s + v, 0);
+            const ml = mine.rows.length, wl = want.rows.length;
+            let text;
+            if (ml > wl && missing === 0) text = `你的結果有 ${ml} 列，應該只有 ${wl} 列，多了 ${ml - wl} 列（標成紅色的）。條件是不是太寬了？`;
+            else if (ml < wl && bad.length === 0) text = `你的結果有 ${ml} 列，應該要有 ${wl} 列，少了 ${wl - ml} 列。條件是不是太嚴了？`;
+            else if (bad.length) text = `有 ${bad.length} 列跟答案不一樣（標成紅色的）。` + (ml !== wl ? `另外，列數也不對：你有 ${ml} 列，應該是 ${wl} 列。` : '看看是不是算式、條件或欄位選錯了。');
+            else text = '內容跟答案不一樣。';
+            return { ok: false, title: '還不太對', text, bad };
+        }
+        // #endregion
+
+        /* ═══════════ 錯誤訊息翻成中文 ═══════════ */
+        // #region errors
+        const TYPO = { FORM: 'FROM', FRMO: 'FROM', FROMM: 'FROM', SELCT: 'SELECT', SLECT: 'SELECT', SELET: 'SELECT', SELECTT: 'SELECT', SEELCT: 'SELECT', WEHRE: 'WHERE', WHRE: 'WHERE', WERE: 'WHERE', WHER: 'WHERE', ODER: 'ORDER', ORDR: 'ORDER', OREDR: 'ORDER', GROUPE: 'GROUP', GRUOP: 'GROUP', GORUP: 'GROUP', LIMT: 'LIMIT', LMIT: 'LIMIT', HAVNIG: 'HAVING', HAVIN: 'HAVING', JION: 'JOIN', JOINT: 'JOIN', COUTN: 'COUNT', CONUT: 'COUNT', DISTINC: 'DISTINCT', DISTICT: 'DISTINCT', VALUE: 'VALUES', INSERTT: 'INSERT', UPDATA: 'UPDATE', DELET: 'DELETE', BETWEN: 'BETWEEN' };
+        function lev(a, b) {
+            const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= b.length; j++) d[0][j] = j;
+            for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+            {
+                d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);   // 兩個字打反
+            }
+            return d[a.length][b.length];
+        }
+        function closest(word, list) {
+            let best = null, bd = 3;
+            for (const x of list) { const d = lev(word.toLowerCase(), x.toLowerCase()); if (d < bd) { bd = d; best = x; } }
+            return bd <= Math.max(1, Math.min(2, Math.floor(word.length / 3))) ? best : null;
+        }
+        function schemaOf(db) {
+            const t = {};
+            try {
+                const r = db.exec("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY rowid");
+                (r[0] ? r[0].values : []).forEach(([n]) => { const c = db.exec(`PRAGMA table_info("${n.replace(/"/g, '""')}")`); t[n] = c[0] ? c[0].values.map(v => v[1]) : []; });
+            } catch (e) { /* 拿不到就算了 */ }
+            return t;
+        }
+        // 全形符號（中文輸入法常常打出來）：只看引號外面
+        function fullWidth(sql) {
+            const bare = sql.replace(/'(?:[^']|'')*'?/g, "''").replace(/--[^\n]*/g, '');
+            const m = bare.match(/[，（）＝＊；‘’“”＜＞、。]/);
+            return m ? m[0] : null;
+        }
+        const code = s => '<code>' + esc(s) + '</code>';
+        function errZh(msg, db, sql) {
+            const fw = sql && fullWidth(sql);
+            if (fw) return `你打了全形的 ${code(fw)}。SQL 只看得懂半形的符號（逗號 , 括號 ( ) 等號 = 分號 ; 單引號 '），切成英文輸入再打一次。`;
+            const sc = schemaOf(db), tables = Object.keys(sc), cols = [...new Set(Object.values(sc).flat())];
+            let m;
+            if ((m = msg.match(/near "([^"]*)": syntax error/))) {
+                // SELECT name FORM products：FORM 會被當成 name 的綽號，錯誤變成在 products 附近，所以先整句找拼錯的關鍵字
+                const typo = (sql || '').replace(/'(?:[^']|'')*'?/g, ' ').match(/[A-Za-z_]+/g)?.find(x => TYPO[x.toUpperCase()]);
+                if (typo) return `${code(typo)} 是不是要打 ${code(TYPO[typo.toUpperCase()])}？關鍵字拼錯了，電腦就看不懂這一句。`;
+                const w = m[1], u = w.toUpperCase();
+                const fix = TYPO[u] || (/^[A-Za-z]{3,}$/.test(w) && !KW.has(u) ? closest(u, [...KW]) : null);
+                if (fix && fix !== u) return `${code(w)} 是不是要打 ${code(fix)}？關鍵字拼錯了，電腦就看不懂這一句。`;
+                if (/^[A-Za-z_]/.test(w) && KW.has(u)) return `在 ${code(w)} 附近看不懂。常見原因：前面少了逗號或欄位、關鍵字的順序不對（順序是 SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT），或是寫了兩次同一個關鍵字。`;
+                return `在 ${code(w)} 附近看不懂。檢查一下：逗號有沒有多或少、括號和單引號有沒有成對。`;
+            }
+            if ((m = msg.match(/unrecognized token: "(.*)"$/))) return m[1].startsWith("'") ? `${code(m[1])} 的單引號沒有成對，文字的前後都要有 ${code("'")}。` : `看不懂 ${code(m[1])} 這個符號，檢查是不是打錯字。`;
+            if (/incomplete input/.test(msg)) return '這一句好像還沒寫完。檢查括號 ( ) 和單引號 \' \' 有沒有成對，或是最後少了東西（例如 WHERE 後面沒寫條件）。';
+            if ((m = msg.match(/no such table: (\S+)/))) {
+                const g = closest(m[1].replace(/^main\./, ''), tables);
+                return `找不到叫 ${code(m[1])} 的表。` + (g ? `是不是 ${code(g)}？` : '') + `現在有的表：${tables.map(code).join('、')}。`;
+            }
+            if ((m = msg.match(/no such column: (\S+)/))) {
+                const name = m[1], bare = name.split('.').pop();
+                if (/[^\x00-\x7f]/.test(name)) return `${code(name)} 被當成欄位名字了。如果它是文字，要用單引號包起來：${code("'" + bare + "'")}。`;
+                if (name.includes('.')) {
+                    const [t] = name.split('.');
+                    return `找不到 ${code(name)}。可能是 ${code(t)} 這個表名或綽號沒有出現在 FROM／JOIN 裡，或是那張表沒有 ${code(bare)} 這個欄位。`;
+                }
+                const g = closest(bare, cols);
+                return `找不到叫 ${code(name)} 的欄位。` + (g ? `是不是 ${code(g)}？` : '') + '可以看「用得到的表」有哪些欄位。';
+            }
+            if ((m = msg.match(/ambiguous column name: (\S+)/))) return `${code(m[1])} 不只一張表有，電腦不知道你要哪一個。前面加上表名或綽號，例如 ${code('o.' + m[1])}。`;
+            if (/misuse of aggregate/.test(msg)) return 'COUNT、SUM 這些統計函式不能放在 WHERE 裡。要篩分組後的結果，請改用 HAVING（寫在 GROUP BY 後面）。';
+            if ((m = msg.match(/no such function: (\S+)/))) return `沒有叫 ${code(m[1])} 的函式。` + (closest(m[1].toUpperCase(), [...FN]) ? `是不是 ${code(closest(m[1].toUpperCase(), [...FN]))}？` : '');
+            if ((m = msg.match(/(\d+) values for (\d+) columns/))) return `值有 ${m[1]} 個，欄位卻有 ${m[2]} 個，數量要一樣。`;
+            if ((m = msg.match(/table (\S+) has (\d+) columns but (\d+) values were supplied/))) return `${code(m[1])} 有 ${m[2]} 個欄位，你給了 ${m[3]} 個值。沒寫欄位名稱時要每一欄都給值；只想填幾欄的話，在表名後面寫 (欄位們)。`;
+            if (/UNIQUE constraint failed|PRIMARY KEY/.test(msg)) return '這個編號已經有人用了（編號不能重複），換一個沒用過的編號。';
+            if ((m = msg.match(/table (\S+) already exists/))) return `已經有叫 ${code(m[1])} 的表了，換個名字，或先 ${code('DROP TABLE ' + m[1])}。`;
+            if (/wrong number of arguments/.test(msg)) return '函式括號裡放的東西數量不對，例如 COUNT(*)、SUM(欄位) 都只放一個。';
+            if (/GROUP BY term out of range|ORDER BY term out of range/.test(msg)) return 'ORDER BY／GROUP BY 後面寫的數字是「第幾欄」，超出 SELECT 的欄數了。';
+            if (/no tables specified/.test(msg)) return '用到 * 的時候要寫 FROM 哪張表。';
+            return '電腦回報：' + code(msg);
+        }
+        // #endregion
+
+        /* ═══════════ 畫表格 ═══════════ */
+        function renderTable(box, set, opt = {}) {
+            const wrap = el('div', 'tbl');
+            const t = el('table'), th = el('tr');
+            th.append(el('th', 'idx', ''));
+            set.cols.forEach(c => th.append(el('th', '', c)));
+            const thead = el('thead'); thead.append(th); t.append(thead);
+            const tb = el('tbody');
+            const lim = opt.limit || 300;
+            set.rows.slice(0, lim).forEach((r, i) => {
+                const tr = el('tr', opt.bad && opt.bad.includes(i) ? 'x' : '');
+                tr.append(el('td', 'idx', String(i + 1)));
+                r.forEach(v => {
+                    const td = el('td', v === null ? 'null' : typeof v === 'number' ? 'num' : '', v === null ? 'NULL' : typeof v === 'number' ? norm(v) : String(v));
+                    tr.append(td);
+                });
+                tb.append(tr);
+            });
+            t.append(tb); wrap.append(t); box.append(wrap);
+            if (set.rows.length > lim) box.append(el('p', 'muted', `只顯示前 ${lim} 列（共 ${set.rows.length} 列）`));
+            if (!set.rows.length) box.append(el('p', 'empty', '（0 列：沒有符合的資料）'));
+        }
+
+        /* ═══════════ 資料表小卡、看整張表 ═══════════ */
+        const sheet = $('sheet');
+        function openSheet(title, fill) {
+            $('sheetH').textContent = title;
+            const b = $('sheetB'); b.textContent = ''; fill(b);
+            sheet.hidden = false;
+            b.scrollTop = 0;
+            $('sheetX').focus();
+        }
+        function closeSheet() { sheet.hidden = true; }
+        $('sheetX').addEventListener('click', closeSheet);
+        sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+
+        function showTable(db, name) {
+            openSheet(name + (TABLES[name] ? '（' + TABLES[name].zh + '）' : ''), b => {
+                const info = TABLES[name];
+                const cols = schemaOf(db)[name] || [];
+                const d = el('div', 'cdesc');
+                cols.forEach(c => { d.append(el('b', '', c), el('span', '', info && info.cols[c] ? info.cols[c] : '')); });
+                b.append(d);
+                const r = runAll(db, `SELECT * FROM "${name.replace(/"/g, '""')}"`);
+                if (r.last) renderTable(b, r.last, { limit: 500 });
+            });
+        }
+        function tableRows(box, db, names) {
+            box.textContent = '';
+            const sc = schemaOf(db);
+            names.forEach(n => {
+                if (!sc[n]) return;
+                const row = el('div', 'trow');
+                const nm = el('div', 'nm', n);
+                let cnt = 0; try { cnt = db.exec(`SELECT COUNT(*) FROM "${n.replace(/"/g, '""')}"`)[0].values[0][0]; } catch (e) { /* */ }
+                nm.append(el('small', '', (TABLES[n] ? TABLES[n].zh + '・' : '') + cnt + ' 列'));
+                const btn = el('button', 'btn', '看資料'); btn.type = 'button';
+                btn.addEventListener('click', () => showTable(db, n));
+                const cols = el('div', 'cols');
+                sc[n].forEach((c, i) => { if (i) cols.append(document.createTextNode('・')); cols.append(el('span', '', c)); if (TABLES[n] && TABLES[n].cols[c]) cols.append(document.createTextNode(' ' + TABLES[n].cols[c].replace(/（.*）/, ''))); });
+                row.append(nm, btn, cols);
+                box.append(row);
+            });
+        }
+
+        /* ═══════════ 闖關 ═══════════ */
+        let lEd, fEd, base = null, cur = Math.min(Math.max(store.cur, 0), LESSONS.length - 1), hintLv = 0;
+        const wantCache = {};
+        function wantOf(L) {
+            if (wantCache[L.id]) return wantCache[L.id];
+            const db = freshDB();
+            const r = runAll(db, L.ans);
+            const w = L.check ? runAll(db, L.check).last : r.last;
+            db.close();
+            return (wantCache[L.id] = w);
+        }
+        const doneCount = () => LESSONS.filter(L => store.done[L.id]).length;
+        function updateProg() { $('prog').textContent = `${doneCount()} / ${LESSONS.length} 關`; }
+
+        function setFb(kind, html) {
+            const fb = $('lFb');
+            fb.classList.toggle('good', kind === 'good');
+            fb.classList.toggle('bad', kind === 'bad');
+            $('lMsg').innerHTML = html;
+        }
+        function showLesson(i, focus) {
+            cur = i; store.cur = i; save();
+            const L = LESSONS[i];
+            $('lChap').textContent = `第 ${L.ch + 1} 章・${CHAPTERS[L.ch]}　${L.id} / ${LESSONS.length}`;
+            $('lTitle').innerHTML = esc(L.id + '. ' + L.title) + (store.done[L.id] ? ' <span class="ok">✓</span>' : '');
+            const learn = $('lLearn');
+            learn.innerHTML = L.learn;
+            if (L.ex) {
+                const ex = el('div', 'ex'), pre = el('pre');
+                pre.innerHTML = highlight(L.ex);
+                const b = el('button', 'btn', '▶ 跑跑看'); b.type = 'button';
+                b.addEventListener('click', () => runExample(L));
+                ex.append(pre, b);
+                learn.append(el('p', 'muted', '範例：'), ex);
+            }
+            $('lTask').textContent = L.task;
+            const wb = $('lWantBox'); wb.textContent = '';
+            $('lWant').open = false;
+            if (base) { const w = wantOf(L); if (w) renderTable(wb, w, { limit: 50 }); }
+            const rel = L.tables.length ? L.tables : ['products'];
+            if (base) tableRows($('lTables'), base, rel);
+            $('lAllTables').hidden = false;
+            lEd.set(store.code[L.id] || '');
+            const names = [];
+            rel.forEach(t => { names.push(t); Object.keys(TABLES[t] ? TABLES[t].cols : {}).forEach(c => names.includes(c) || names.push(c)); });
+            (L.extra || []).forEach(n => names.includes(n) || names.push(n));
+            lEd.setNames(names);
+            $('lNext').hidden = false;
+            $('prevL').disabled = i === 0;
+            $('nextL').disabled = i === LESSONS.length - 1;
+            hintLv = 0;
+            $('lHintBox').hidden = true;
+            setFb('', store.done[L.id] ? '這一關已經過了 ✓ 可以再寫一次，或按右上角 ▶ 到下一關。' : '寫好按「▶ 執行」（電腦可以按 <code>Ctrl</code>＋<code>Enter</code>）。');
+            $('lResH').textContent = '執行結果';
+            $('lRes').innerHTML = '<p class="empty">還沒執行</p>';
+            updateProg();
+            if (focus) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function runExample(L) {
+            const db = freshDB();
+            const r = runAll(db, L.ex);
+            const box = $('lRes'); box.textContent = '';
+            $('lResH').innerHTML = '範例的結果 <span class="muted">（這是範例，不是任務的答案）</span>';
+            if (r.error) box.append(el('p', 'empty', r.error));
+            else if (r.last) renderTable(box, r.last);
+            db.close();
+            if (window.matchMedia('(max-width: 959px)').matches) box.closest('.res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function runLesson() {
+            if (!base) return;
+            const L = LESSONS[cur], sql = lEd.get();
+            store.code[L.id] = sql; save();
+            const box = $('lRes');
+            if (!sql.trim()) { setFb('bad', '<b>還沒寫東西</b><br>先在上面的框框寫一句 SQL，再按執行。'); return; }
+            const fw = fullWidth(sql);
+            const db = freshDB();
+            const r = runAll(db, sql);
+            box.textContent = '';
+            $('lResH').textContent = '你的結果';
+            if (r.error) {
+                setFb('bad', '<b>執行失敗</b><br>' + errZh(r.error, db, sql));
+                box.append(el('p', 'empty', '有錯誤，沒有結果。'));
+                db.close();
+                return;
+            }
+            const mine = L.check ? runAll(db, L.check) : r;
+            if (L.check && mine.error) {
+                setFb('bad', '<b>還不太對</b><br>' + errZh(mine.error, db));
+                db.close();
+                return;
+            }
+            const want = wantOf(L);
+            const res = compare(mine.last, want, !!L.ordered || !!L.check);
+            if (L.check) {
+                const h = el('p', 'muted', `執行完之後，${L.check.replace(/;$/, '')} 長這樣：`);
+                box.append(h);
+            }
+            if (mine.last) {
+                $('lResH').innerHTML = '你的結果' + ` <span class="muted">${mine.last.rows.length} 列 × ${mine.last.cols.length} 欄</span>`;
+                renderTable(box, mine.last, { bad: res.bad });
+            } else if (r.changed) box.append(el('p', 'empty', `改了 ${r.changed} 列資料。`));
+            else box.append(el('p', 'empty', '（沒有查出表格）'));
+            if (res.ok) {
+                const first = !store.done[L.id];
+                store.done[L.id] = 1; save();
+                const left = LESSONS.length - doneCount();
+                setFb('good', `<b>答對了！🎉</b> ${res.note || ''}<br>` + (left ? (first ? `還剩 ${left} 關。` : '') : '36 關全部過關，你已經會寫 SQL 了！去「自由練習」查查看別的吧。'));
+                $('lTitle').innerHTML = esc(L.id + '. ' + L.title) + ' <span class="ok">✓</span>';
+                updateProg();
+                if (first) {
+                    if (window.jfkReward) jfkReward('sql', 1, { key: 'sql-' + L.id });
+                    const chDone = LESSONS.filter(x => x.ch === L.ch).every(x => store.done[x.id]);
+                    if (chDone && window.jfkPetCheer) jfkPetCheer(left ? `第 ${L.ch + 1} 章全部過關！` : 'SQL 36 關全破！好厲害！');
+                }
+                $('lNext').hidden = cur === LESSONS.length - 1;
+            } else {
+                setFb('bad', `<b>${esc(res.title)}</b><br>${esc(res.text)}` + (fw ? `<br>另外，你打了全形的 ${code(fw)}，SQL 只看得懂半形符號。` : ''));
+                const sub = el('div', 'sub');
+                sub.append(el('h2', '', '想要的結果'));
+                renderTable(sub, want, { limit: 50 });
+                box.append(sub);
+            }
+            db.close();
+            if (window.matchMedia('(max-width: 959px)').matches) {
+                const fb = $('lFb'), top = fb.getBoundingClientRect().top;
+                if (top < 0 || top > innerHeight * 0.6) fb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        function showHint() {
+            const L = LESSONS[cur], box = $('lHintBox');
+            hintLv = Math.min(hintLv + 1, 2);
+            box.hidden = false; box.textContent = '';
+            box.append(el('div', '', '💡 ' + L.hints[0]));
+            if (hintLv >= 2) { const p = el('pre'); p.innerHTML = highlight(L.hints[1]); box.append(el('div', 'muted', '填空看看：'), p); }
+            else box.append(el('div', 'muted', '再按一次「提示」會給你填空。'));
+        }
+        // 答案排成好讀的樣子：括號外面的 FROM、WHERE…前面換行
+        function pretty(sql) {
+            if (sql.includes('\n')) return sql;
+            let out = '', depth = 0;
+            const parts = sql.split(/('(?:[^']|'')*')/);
+            parts.forEach((p, k) => {
+                if (k % 2) { out += p; return; }
+                out += p.replace(/\(|\)|(?<!\bLEFT) (?=(LEFT JOIN|JOIN|FROM|WHERE|GROUP BY|HAVING|ORDER BY) )/g, m => {
+                    if (m === '(') { depth++; return m; }
+                    if (m === ')') { depth--; return m; }
+                    return depth ? m : '\n';
+                });
+            });
+            return out;
+        }
+        function showAnswer() {
+            const L = LESSONS[cur];
+            lEd.set(pretty(L.ans));
+            store.code[L.id] = lEd.get(); store.peek[L.id] = 1; save();
+            setFb('', '答案放進框框了，看懂之後按「▶ 執行」看結果。下次試著不看答案自己寫一次！');
+        }
+
+        /* ═══════════ 目錄 ═══════════ */
+        function showToc() {
+            openSheet(`目錄（過了 ${doneCount()} / ${LESSONS.length} 關）`, b => {
+                const box = el('div', 'toc');
+                CHAPTERS.forEach((c, ci) => {
+                    const ls = LESSONS.filter(L => L.ch === ci);
+                    box.append(el('h3', '', `第 ${ci + 1} 章　${c}（${ls.filter(L => store.done[L.id]).length}/${ls.length}）`));
+                    const ol = el('ol');
+                    ls.forEach(L => {
+                        const li = el('li'), bt = el('button', 'btn' + (L.id - 1 === cur ? ' cur' : ''));
+                        bt.type = 'button';
+                        bt.append(el('span', 'no', String(L.id)), el('span', '', L.title), el('span', 'ck', store.done[L.id] ? '✓' : ''));
+                        bt.addEventListener('click', () => { closeSheet(); setTab('learn'); showLesson(L.id - 1, true); });
+                        li.append(bt); ol.append(li);
+                    });
+                    box.append(ol);
+                });
+                b.append(box);
+                const c = box.querySelector('.cur'); if (c) setTimeout(() => c.scrollIntoView({ block: 'center' }), 0);
+            });
+        }
+
+        /* ═══════════ 自由練習 ═══════════ */
+        let free = null;
+        const SAMPLES = [
+            ['每個城市幾位顧客', 'SELECT city, COUNT(*) AS n\nFROM customers\nGROUP BY city\nORDER BY n DESC;'],
+            ['賣最好的商品', 'SELECT p.emoji, p.name, SUM(i.qty) AS sold\nFROM order_items i JOIN products p ON p.id = i.product_id\nGROUP BY p.id\nORDER BY sold DESC\nLIMIT 3;'],
+            ['每天賣了多少錢', 'SELECT o.day, SUM(p.price * i.qty) AS money\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nJOIN products p ON p.id = i.product_id\nGROUP BY o.day\nORDER BY o.day;'],
+            ['三樣一起買', "SELECT a.item, b.item, c.item, COUNT(*) AS n\nFROM baskets a\nJOIN baskets b ON b.tid = a.tid AND a.item < b.item\nJOIN baskets c ON c.tid = a.tid AND b.item < c.item\nGROUP BY a.item, b.item, c.item\nHAVING n >= 2;"],
+            ['開一張新表', "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT);\nINSERT INTO notes (text) VALUES ('記得補蘋果汁');\nSELECT * FROM notes;"]
+        ];
+        function refreshFreeTables() {
+            const sc = schemaOf(free);
+            const order = Object.keys(TABLES).filter(t => sc[t]).concat(Object.keys(sc).filter(t => !TABLES[t]));
+            tableRows($('fTables'), free, order);
+            fEd.setNames(order.concat([...new Set(order.flatMap(t => sc[t]))]));
+            NAMES = new Set([...Object.keys(TABLES), ...Object.values(TABLES).flatMap(t => Object.keys(t.cols)), ...order, ...order.flatMap(t => sc[t])].map(s => s.toLowerCase()));
+        }
+        function runFree() {
+            if (!free) return;
+            const sql = fEd.get(), box = $('fRes'), msg = $('fMsg');
+            try { sessionStorage.setItem('jfk-sql-free', sql); } catch (e) { /* */ }
+            if (!sql.trim()) { msg.innerHTML = '<b>還沒寫東西</b>'; return; }
+            const r = runAll(free, sql);
+            box.textContent = '';
+            $('fResH').textContent = '執行結果';
+            if (r.error) {
+                msg.parentElement.className = 'card fb bad';
+                msg.innerHTML = '<b>執行失敗</b><br>' + errZh(r.error, free, sql) + (r.count > 1 ? `<br><span class="muted">前面 ${r.count - 1} 句已經執行了。</span>` : '');
+            } else {
+                msg.parentElement.className = 'card fb good';
+                msg.innerHTML = `<b>執行成功</b>　跑了 ${r.count} 句` + (r.changed ? `，改了 ${r.changed} 列資料` : '') + '。';
+            }
+            if (r.last) {
+                $('fResH').innerHTML = `執行結果 <span class="muted">${r.last.rows.length} 列 × ${r.last.cols.length} 欄</span>`;
+                renderTable(box, r.last);
+            } else box.append(el('p', 'empty', r.error ? '有錯誤，沒有結果。' : '這幾句沒有查詢結果（要看資料就加一句 SELECT）。'));
+            refreshFreeTables();
+            fEd.paint();
+        }
+
+        /* ═══════════ 分頁 ═══════════ */
+        function setTab(t) {
+            $('tab-learn').setAttribute('aria-selected', String(t === 'learn'));
+            $('tab-free').setAttribute('aria-selected', String(t === 'free'));
+            $('learnView').hidden = t !== 'learn';
+            $('freeView').hidden = t !== 'free';
+            if (history.replaceState) history.replaceState(null, '', t === 'free' ? '#free' : location.pathname + location.search);
+            (t === 'free' ? fEd : lEd).paint();
+        }
+        $('tab-learn').addEventListener('click', () => setTab('learn'));
+        $('tab-free').addEventListener('click', () => setTab('free'));
+        $('tocBtn').addEventListener('click', showToc);
+
+        /* ═══════════ 開始 ═══════════ */
+        lEd = makeEditor($('lEd'), $('lKeys'), $('lNames'), runLesson, '在這裡寫 SQL，例如 SELECT * FROM products;');
+        fEd = makeEditor($('fEd'), $('fKeys'), $('fNames'), runFree, '想查什麼就寫什麼…');
+        NAMES = new Set([...Object.keys(TABLES), ...Object.values(TABLES).flatMap(t => Object.keys(t.cols))]);
+        $('lRun').addEventListener('click', runLesson);
+        $('lHint').addEventListener('click', showHint);
+        $('lAns').addEventListener('click', showAnswer);
+        $('lClear').addEventListener('click', () => { lEd.set(''); store.code[LESSONS[cur].id] = ''; save(); lEd.focus(); });
+        $('lNext').addEventListener('click', () => { if (cur < LESSONS.length - 1) showLesson(cur + 1, true); });
+        $('prevL').addEventListener('click', () => { if (cur > 0) showLesson(cur - 1, true); });
+        $('nextL').addEventListener('click', () => { if (cur < LESSONS.length - 1) showLesson(cur + 1, true); });
+        $('lAllTables').addEventListener('click', () => {
+            const rel = LESSONS[cur].tables;
+            tableRows($('lTables'), base, Object.keys(TABLES).sort((a, b) => (rel.includes(b) ? 1 : 0) - (rel.includes(a) ? 1 : 0)));
+            $('lAllTables').hidden = true;
+        });
+        $('fRun').addEventListener('click', runFree);
+        $('fClear').addEventListener('click', () => { fEd.set(''); fEd.focus(); });
+        $('fReset').addEventListener('click', () => {
+            if (!SQL) return;
+            if (free) free.close();
+            free = freshDB();
+            refreshFreeTables();
+            $('fMsg').parentElement.className = 'card fb';
+            $('fMsg').innerHTML = '資料回到原本的樣子了。';
+        });
+        SAMPLES.forEach(([t, s]) => {
+            const b = el('button', 'btn', t); b.type = 'button';
+            b.addEventListener('click', () => { fEd.set(s); runFree(); });
+            $('samples').append(b);
+        });
+        try { fEd.set(sessionStorage.getItem('jfk-sql-free') || 'SELECT * FROM products;'); } catch (e) { fEd.set('SELECT * FROM products;'); }
+        if (location.hash === '#free') setTab('free');
+        // 資料庫還沒載入前先把題目畫出來
+        showLesson(cur);
+        ['lRun', 'fRun'].forEach(id => { $(id).disabled = true; $(id).textContent = '載入中…'; });
+
+        function boot() {
+            if (typeof initSqlJs !== 'function') { fail(); return; }
+            initSqlJs({ locateFile: f => 'https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/' + f }).then(S => {
+                SQL = S;
+                base = freshDB();
+                free = freshDB();
+                ['lRun', 'fRun'].forEach(id => { $(id).disabled = false; $(id).textContent = '▶ 執行'; });
+                showLesson(cur);
+                refreshFreeTables();
+                window.jfkSqlReady = true;
+            }).catch(fail);
+        }
+        function fail() {
+            ['lRun', 'fRun'].forEach(id => { $(id).textContent = '載入失敗'; });
+            setFb('bad', '<b>資料庫載入失敗</b><br>SQL 引擎要從網路下載（約 1 MB），請確認有網路後重新整理。');
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    </script>
+</body>
+
+</html>

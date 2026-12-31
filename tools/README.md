@@ -113,3 +113,8 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `check.js`：`node tools/mines/check.js`（約 10 秒，四件事同時跑）。檢查頁面和 `core.js` 一致、同一個題號做出同一盤、550 盤一路推到底每一步都跟答案比對（還會隨機先翻別的格子）、5×5 小盤面用暴力法列出所有放法，確認「一定」真的是一定。
 - `test.py`：先開 `python3 -m http.server 8770`。四種螢幕同時跑（約 15 秒）：插旗（長按、右鍵、插旗模式）、插錯旗、踩雷說明與接著玩、重新整理接回、一路按提示到過關而且版面不動、一次翻開、零失誤紀錄與獎勵、題號網址、鍵盤、壞掉的紀錄。
 - `icon.py`：從 `assets/icons/minesweeper.svg` 產生 32／180 px 的 PNG。
+
+## sql/：SQL 練習場
+
+- `test.py`：先 `mkdir -p /tmp/sqljs && cd /tmp/sqljs && npm pack sql.js@1.13.0 && tar xzf sql.js-1.13.0.tgz`（開發環境連不到 CDN，測試時把 jsdelivr 的請求換成這份），再開 `python3 -m http.server 8770`。36 關照標準答案、照「看答案」排版後都判定答對；十幾種常見錯誤的中文訊息；手機打字輔助列、提示、目錄、自由練習、看整張表；375／320／1366 px 深淺色沒有橫向捲動、沒有 JS 錯誤。截圖在 `/tmp/sqlt/`。
+- `icon.py`：從 `assets/icons/sql.svg` 產生 32／180 px 的 PNG。

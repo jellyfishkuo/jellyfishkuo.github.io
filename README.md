@@ -30,6 +30,7 @@
 | 魔術方塊教室 | 十字・F2L・OLL・PLL / 照手上的方塊教到拼完 / 計時 / 用很多顆方塊拼圖案（2×2～7×7，可放照片）/ 3D 方塊（Canvas） | [cube.html](games/cube.html) | [cube-detail.html](games/cube-detail.html) |
 | 魔錶 Rubik's Clock | 互動教學 / 1～4 步解謎（查表確認最少步）/ 每日一題 / 完整打亂計時 / 照手上那顆教 / SVG | [clock.html](games/clock.html) | [clock-detail.html](games/clock-detail.html) |
 | 踩地雷 | 保證不用猜（出題時先解一次）/ 會說原因的提示 / 反證法 | [minesweeper.html](games/minesweeper.html) | [minesweeper-detail.html](games/minesweeper-detail.html) |
+| SQL 練習場 | 在瀏覽器裡跑 SQLite（sql.js / WebAssembly）/ 36 關從 SELECT 學到 JOIN、用 SQL 算支持度 / 錯誤訊息翻成中文 | [sql.html](games/sql.html) | [sql-detail.html](games/sql-detail.html) |
 | 一筆畫 Zip | 隨機出題＋唯一解檢查 / SVG | [zip.html](games/zip.html) | [zip-detail.html](games/zip-detail.html) |
 | 數字方格 1→25 | 反應力 / 計時排行榜（全球排行榜：Supabase） | [schulte.html](games/schulte.html) | [leaderboard-detail.html](games/leaderboard-detail.html) |
 | 超商店長 | 關聯規則（支持度、信賴度、提升度）/ 模擬 | [store-manager.html](games/store-manager.html) | [store-manager-detail.html](games/store-manager-detail.html) |
@@ -100,6 +101,7 @@
     ├── cube.html
     ├── clock.html
     ├── minesweeper.html
+    ├── sql.html
     ├── zip.html
     ├── schulte.html
     ├── bingo.html
