@@ -116,5 +116,6 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 
 ## sql/：SQL 練習場
 
-- `test.py`：先 `mkdir -p /tmp/sqljs && cd /tmp/sqljs && npm pack sql.js@1.13.0 && tar xzf sql.js-1.13.0.tgz`（開發環境連不到 CDN，測試時把 jsdelivr 的請求換成這份），再開 `python3 -m http.server 8770`。36 關照標準答案、照「看答案」排版後都判定答對；十幾種常見錯誤的中文訊息；手機打字輔助列、提示、目錄、自由練習、看整張表；375／320／1366 px 深淺色沒有橫向捲動、沒有 JS 錯誤。截圖在 `/tmp/sqlt/`。
+- `test.py`：先 `mkdir -p /tmp/sqljs && cd /tmp/sqljs && npm pack sql.js@1.13.0 && tar xzf sql.js-1.13.0.tgz`（開發環境連不到 CDN，測試時把 jsdelivr 的請求換成這份），再開 `python3 -m http.server 8770`。五個部分同時跑（約 20 秒，也可以只跑一部分：`test.py lessons`）：`lessons` 70 關的標準答案、填空、「看答案」；`errors` 常見錯誤的中文訊息；`cheat` 語法速查每一條都跑得出結果；`concepts` 16 個小遊戲點到全部完成，B+ 樹和日誌用隨機資料檢查；`misc` 舊存檔、手機打字、自由練習、網址、四種螢幕。每次執行、每點一下都檢查版面沒有動。截圖在 `/tmp/sqlt/`。
+- `play.js`：資料庫觀念的自動玩家（test.py 放進頁面）。新增觀念時要在 `play` 加一個玩法。
 - `icon.py`：從 `assets/icons/sql.svg` 產生 32／180 px 的 PNG。

@@ -17,6 +17,10 @@
   table { border-collapse: collapse; margin-top: 8px; } td, th { border: 1px solid #ccc; padding: 2px 8px; }
   tr.x td { background: #fde2e2; }
   #msg { font-weight: bold; min-height: 3em; }
+  .node { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; margin: 0 3px; vertical-align: top; }
+  .node b { border: 2px solid #1d2b12; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .node b.leaf { background: #e9f7d9; }
+  #tree { overflow: auto; white-space: nowrap; text-align: center; }
 </style>
 </head>
 <body>
@@ -26,6 +30,11 @@
 <p><button id="run" disabled>載入中…</button></p>
 <p id="msg"></p>
 <div id="out"></div>
+
+<h2>索引樹怎麼長大</h2>
+<p><button id="add">加 1 個數字</button></p>
+<p id="say"></p>
+<div id="tree"></div>
 
 <script>
 // #region load
@@ -138,6 +147,60 @@ document.getElementById('run').addEventListener('click', () => {
     out.append(t);
   }
 });
+
+// #region bptree
+// B+ 樹的新增。葉子 { k: [數字…] }；中間的節點 { k: [路標…], c: [小孩…] }，小孩永遠比路標多一個。
+// 每個節點最多放 3 個數字，放第 4 個就切成兩半，往上送一個路標。
+const MAX = 3;
+function insert(root, key, log) {
+  const ins = n => {                                   // 切開時回傳 { up: 往上送的, right: 切出來的右半邊 }
+    if (!n.c) {                                        // 葉子：照大小放進去
+      n.k.push(key); n.k.sort((a, b) => a - b);
+      if (n.k.length <= MAX) return null;
+      const right = { k: n.k.splice(2) };
+      log.push(`葉子切開，把 ${right.k[0]} 抄一份到上面`);
+      return { up: right.k[0], right };                // 抄一份上去，葉子裡還留著（資料都在葉子）
+    }
+    const i = n.k.filter(x => key >= x).length;        // 比路標小走左邊，一樣或比較大走右邊
+    const s = ins(n.c[i]);
+    if (!s) return null;
+    n.k.splice(i, 0, s.up); n.c.splice(i + 1, 0, s.right);
+    if (n.k.length <= MAX) return null;
+    const right = { k: n.k.splice(3), c: n.c.splice(3) }, up = n.k.pop();
+    log.push(`中間的節點也滿了，把 ${up} 搬到上面`);
+    return { up, right };                              // 中間的節點是「搬」上去，自己不留
+  };
+  const s = ins(root);
+  if (!s) return root;
+  log.push('最上面切開了，長出新的一層');                // 樹只會從最上面長高，所以每片葉子永遠一樣深
+  return { k: [s.up], c: [root, s.right] };
+}
+// #endregion
+
+// #region reserve
+// 說明文字有長有短，下面的東西會被推來推去。先把每一種都放一次，用最高的那次當固定高度。
+function reserve(box, texts) {
+  let h = 0;
+  for (const t of texts) { box.textContent = t; h = Math.max(h, box.offsetHeight); }
+  box.style.minHeight = h + 'px';
+  box.textContent = '';
+}
+// #endregion
+
+let root = { k: [20, 40] };
+const say = document.getElementById('say'), used = new Set(root.k);
+const view = n => { const d = document.createElement('div'); d.className = 'node'; const b = document.createElement('b'); b.textContent = n.k.join(' | '); if (!n.c) b.className = 'leaf'; d.append(b);
+  if (n.c) { const row = document.createElement('div'); n.c.forEach(c => row.append(view(c))); d.append(row); } return d; };
+const draw = () => document.getElementById('tree').replaceChildren(view(root));
+reserve(say, ['放進 99。還沒滿。', '放進 99：葉子切開，把 99 抄一份到上面、中間的節點也滿了，把 99 搬到上面、最上面切開了，長出新的一層']);
+document.getElementById('add').addEventListener('click', () => {
+  if (used.size > 40) return;
+  let k; do k = 1 + Math.floor(Math.random() * 98); while (used.has(k));
+  used.add(k);
+  const log = []; root = insert(root, k, log); draw();
+  say.textContent = `放進 ${k}` + (log.length ? '：' + log.join('、') : '。還沒滿。');
+});
+draw();
 </script>
 </body>
 </html>
