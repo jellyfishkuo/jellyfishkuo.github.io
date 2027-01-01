@@ -119,3 +119,11 @@ SET 和賓果的測試都用 `npm pack` 解開的 peerjs、mqtt 瀏覽器版（�
 - `test.py`：先 `mkdir -p /tmp/sqljs && cd /tmp/sqljs && npm pack sql.js@1.13.0 && tar xzf sql.js-1.13.0.tgz`（開發環境連不到 CDN，測試時把 jsdelivr 的請求換成這份），再開 `python3 -m http.server 8770`。五個部分同時跑（約 20 秒，也可以只跑一部分：`test.py lessons`）：`lessons` 70 關的標準答案、填空、「看答案」；`errors` 常見錯誤的中文訊息；`cheat` 語法速查每一條都跑得出結果；`concepts` 16 個小遊戲點到全部完成，B+ 樹和日誌用隨機資料檢查；`misc` 舊存檔、手機打字、自由練習、網址、四種螢幕。每次執行、每點一下都檢查版面沒有動。截圖在 `/tmp/sqlt/`。
 - `play.js`：資料庫觀念的自動玩家（test.py 放進頁面）。新增觀念時要在 `play` 加一個玩法。
 - `icon.py`：從 `assets/icons/sql.svg` 產生 32／180 px 的 PNG。
+
+## mech/：機械推理
+
+Node 寫的（要能 `require('playwright')`，check.js 不用）：
+
+- `check.js [題數]`：`node tools/mech/check.js`（約 2 秒）。12 種 × 3 難度各出 1,500 題（鐵架 300 題），用跟頁面不同的算法重算答案：齒輪把所有順逆組合試過、滑輪用繩長不變、連桿走一圈分類形狀、斜撐解剛性矩陣、水管一滴一滴倒；也檢查齒有沒有對準、有沒有超出畫面、拼齒輪有沒有「接得到但方向相反」的路。直接讀 `games/mech.html` 的 `#region core`，沒有另外一份。後面多給一個參數會印出答案分布。
+- `test.js`：先開 `python3 -m http.server 8770`，再 `node tools/mech/test.js`（四種螢幕同時跑，約 40 秒）。每個遊戲每個難度答對、答錯、提示、看答案，檢查版面不動、文字放得下；真的用手指／滑鼠點完一輪、綜合測驗、獎勵、網址、上一頁、鍵盤、壞掉的紀錄、減少動態效果。截圖在 `/tmp/mech/`。
+- `icon.js`：從 `assets/icons/mech.svg` 產生 32／180 px 的 PNG。

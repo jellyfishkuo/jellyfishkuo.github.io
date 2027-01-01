@@ -30,6 +30,7 @@ GAMES = [
     ('clock', 'clock', '魔錶'),
     ('minesweeper', 'minesweeper', '踩地雷'),
     ('sql', 'sql', 'SQL 練習場'),
+    ('mech', 'mech', '機械推理'),
     ('store-manager', 'store-manager', '超商店長'),
     ('lab-life', 'lab-life', '碩一生模擬器'),
     ('pet', 'pet', '養一隻果汁龍'),

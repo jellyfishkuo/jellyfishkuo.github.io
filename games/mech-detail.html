@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/mech.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/mech-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/mech-180.png">
+    <title>技術剖析 | 機械推理：先猜再動給你看</title>
+    <meta name="description" content="機械推理的技術剖析：12 種題目怎麼自動出題、齒輪的齒怎麼對準、怎麼判斷卡死、鐵架會不會歪為什麼是連連看的問題、選項怎麼排才猜不到，以及怎麼用另一套算法確認每一題的答案。">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="技術剖析 | 機械推理：先猜再動給你看">
+    <meta property="og:description" content="機械推理的技術剖析：12 種題目怎麼自動出題、齒輪的齒怎麼對準、怎麼判斷卡死、鐵架會不會歪為什麼是連連看的問題、選項怎麼排才猜不到，以及怎麼用另一套算法確認每一題的答案。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/mech-detail.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-mech-detail.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="detail.css">
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <a href="../index.html" class="back-link">回果汁龍首頁</a>
+        <h1>機械推理</h1>
+        <div class="subtitle">每一題都是電腦當場出的，答完照同一套數字動給你看</div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">小遊戲：<b>12</b> 種</span><span class="meta-chip">難度：<b>3</b> 級</span><span class="meta-chip">畫面：<b>SVG</b></span><span class="meta-chip">驗證：<b>5 萬多題</b>另外算一次</span></div>
+    </header>
+
+    <div class="tab-wrapper">
+        <div class="tabs-container" role="tablist"><button class="tab-btn active" aria-controls="core">⚙️ 出題與算答案</button><button class="tab-btn" aria-controls="draw">🎬 畫面</button><button class="tab-btn" aria-controls="check">✅ 怎麼確定答案沒錯</button><button class="tab-btn" aria-controls="limits">⚖️ 取捨與限制</button></div>
+    </div>
+
+    <main>
+        <div class="content">
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#gen">I. 題目怎麼來的</a></li><li><a href="#turn">II. 齒輪：往哪轉、會不會卡死</a></li><li><a href="#ratio">III. 力氣和距離：都是同一個道理</a></li><li><a href="#stack">IV. 積木會不會倒</a></li><li><a href="#brace">V. 補斜撐：其實是連連看</a></li><li><a href="#build">VI. 拼齒輪：故意留一條會接錯的路</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<ul>
+<li><strong>題目哪來的？</strong>電腦當場亂擺一組機械，檢查過可以出才給你，所以每次都不一樣。</li>
+<li><strong>齒輪怎麼算？</strong>咬住一次就反過來一次。圍成一圈而且是單數個，就會卡死。</li>
+<li><strong>省力的機械為什麼省力？</strong>都是拿距離去換的。滑輪省 4 倍的力，繩子就要多拉 4 倍。</li>
+<li><strong>鐵架要幾根斜撐？</strong>橫排數 + 直排數 − 1，但要把每一排都連起來才有用。</li>
+<li><strong>答案怎麼確定沒錯？</strong>用另一套算法，把五萬多題重算一次。</li>
+<li><strong>想自己做一個？</strong>下面附的程式碼拼起來，就是一個會轉的齒輪題，加上一個推得動的鐵架。</li>
+</ul></div></section><section class="section-block" id="gen"><h2>I. 題目怎麼來的</h2>
+<p>十二種遊戲都是同一個做法：<strong>亂放 → 檢查 → 不合格就重來</strong>。</p>
+<ol>
+<li>用亂數擺出一組機械，例如隨便接 5 個齒輪。</li>
+<li>檢查能不能出：有沒有超出畫面、零件有沒有疊在一起、答案是不是整數、有沒有「剛好在邊界」看不出來的情況。</li>
+<li>有一項不行就整組丟掉重做。做一題不到 1 毫秒，所以丟掉幾十組也感覺不到。</li>
+</ol>
+<p>「剛好在邊界」很重要。積木的重心要是剛好壓在邊緣，眼睛根本看不出會不會倒，那不是推理是賭運氣，所以這種一律不收。</p></section><section class="section-block" id="turn"><h2>II. 齒輪：往哪轉、會不會卡死</h2>
+<p>咬在一起的兩個齒輪一定轉反方向。所以從紅色開始，一個接一個往外走，每走一步就把方向反過來，這叫<strong>廣度優先搜尋</strong>（BFS）。</p>
+<p>如果齒輪圍成一圈，會走回已經算過的齒輪，這時比對一下：</p>
+<ul>
+<li>兩次算出來一樣，可以轉。四個圍一圈就是這樣。</li>
+<li>兩次算出來相反，就<strong>卡死</strong>了。三個圍一圈就是這樣。</li>
+</ul>
+<p>換成圖論的說法，就是問這張圖能不能用兩種顏色塗滿、相鄰的都不同色（<strong>二分圖</strong>）。一圈是單數就塗不成。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">每個齒輪往哪轉、會不會卡死</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 從紅色齒輪開始，一個接一個往外走。每經過一次咬合，方向就相反，速度照齒數比例換算。</span>
+<span class="cm">// 走到已經算過的齒輪時比對一下：對不起來，就是繞成一圈而且卡死了。</span>
+<span class="cm">// edges 例：[[0, 1], [1, 2]] 表示 0 號咬 1 號、1 號咬 2 號。轉速正的是順時針。</span>
+function turn(teeth, edges, start) {
+  const speed = teeth.map(() =&gt; null), todo = [start];
+  speed[start] = 1;
+  while (todo.length) {
+    const i = todo.shift();
+    for (const [a, b] of edges) {
+      if (a !== i &amp;&amp; b !== i) continue;
+      const j = a === i ? b : a;
+      const want = -speed[i] * teeth[i] / teeth[j];      <span class="cm">// 反方向；齒越多轉越慢</span>
+      if (speed[j] === null) { speed[j] = want; todo.push(j); }
+      else if (Math.abs(speed[j] - want) &gt; 1e-9) return null;   <span class="cm">// 卡住</span>
+    }
+  }
+  return speed;
+}
+<span class="cm">// turn([8, 16], [[0, 1]], 0)                          → [1, -0.5]</span>
+<span class="cm">// turn([8, 8, 8], [[0, 1], [1, 2], [2, 0]], 0)        → null（三個圍一圈，卡死）</span>
+<span class="cm">// turn([8, 8, 8, 8], [[0, 1], [1, 2], [2, 3], [3, 0]], 0) → [1, -1, 1, -1]</span></code></pre></div></div></section><section class="section-block" id="ratio"><h2>III. 力氣和距離：都是同一個道理</h2>
+<p>蹺蹺板、滑輪、水壓、齒輪看起來很不一樣，其實都是「<strong>省了力，就要多走距離</strong>」：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>機械</th><th>什麼東西兩邊一樣</th><th>例子</th></tr></thead><tbody><tr><td>蹺蹺板</td><td>重量 × 離支點的距離</td><td>2 公斤放 6 格 = 4 公斤放 3 格</td></tr><tr><td>滑輪</td><td>力 × 拉的繩子長度</td><td>4 段繩子：力變 1/4，繩子要拉 4 倍</td></tr><tr><td>水壓</td><td>推過去的水量 = 面積 × 距離</td><td>面積 3 倍：力變 3 倍，升高變 1/3</td></tr><tr><td>齒輪</td><td>推過的齒數 = 齒數 × 圈數</td><td>24 齒轉 1 圈 = 8 齒轉 3 圈</td></tr></tbody></table></div>
+<p>滑輪最容易錯的是去數滑輪。正確的是數<strong>有幾段繩子吊著箱子</strong>。遊戲裡有一種是最後一段直接往上拉，滑輪數跟一般的不同，就是要讓「數滑輪」的人答錯。</p></section><section class="section-block" id="stack"><h2>IV. 積木會不會倒</h2>
+<p>只看最上面那塊，或只看相鄰兩塊，都不夠。要<strong>一層一層看</strong>：這一層以上的積木合起來的重心，有沒有落在下面那塊的範圍裡。</p>
+<p>每塊都一樣重，重心就是位置的平均。每一層都過，才站得住。</p>
+<p>每塊隨便往左右錯開（最多大約半塊），各試 10 萬疊：3 塊有 86% 站得住，5 塊剩 60%。越高越容易在某一層出問題。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">積木會不會倒</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// xs 是每塊積木中心的位置，由下往上；每塊一樣重、一樣寬。</span>
+<span class="cm">// 一層一層看：上面那幾塊的重心（平均位置），有沒有落在下面那塊的範圍裡？</span>
+function falls(xs, width) {
+  for (let i = 0; i &lt; xs.length - 1; i++) {
+    const above = xs.slice(i + 1), center = above.reduce((a, b) =&gt; a + b, 0) / above.length;
+    if (Math.abs(center - xs[i]) &gt; width / 2) return i;      <span class="cm">// 第 i 塊（從 0 數）撐不住</span>
+  }
+  return -1;                                                 <span class="cm">// 站得住</span>
+}
+<span class="cm">// falls([0, 20, 40], 52) → 0：兩塊兩塊看都沒問題（只差 20），但上面兩塊的重心在 30，超過 26 了</span></code></pre></div></div></section><section class="section-block" id="brace"><h2>V. 補斜撐：其實是連連看</h2>
+<p>四邊形的接點會動，一推就歪，加一根斜撐變成三角形就不會。那 3 × 3 的鐵架要幾根？不用 9 根，<strong>5 根</strong>就夠，但要放對地方。</p>
+<p>想法是這樣：同一橫排的直桿永遠平行，同一直排的橫桿也永遠平行。所以整個架子怎麼歪，只看「每一橫排歪幾度」和「每一直排歪幾度」。在某一格放斜撐，就是規定<strong>那一橫排和那一直排要歪一樣多</strong>。</p>
+<p>把 3 個橫排、3 個直排畫成 6 個點，一根斜撐就是一條線。6 個點<strong>全部連在一起</strong>，整個架子就只能一起動，也就是不會歪。連起 6 個點最少要 5 條線，所以是「橫排數 + 直排數 − 1」。</p>
+<p>判斷有沒有連在一起，用的是<strong>並查集</strong>（union-find）。3 × 3 隨便放 5 根，126 種放法只有 81 種是硬的，另外 45 種都有斜撐浪費在已經連好的地方。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">鐵架會不會歪，歪的樣子怎麼畫</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 鐵架有幾橫排、幾直排，就有幾個「組員」。在第 r 排第 c 直的格子補斜撐，那一格變不了形，</span>
+<span class="cm">// 所以「第 r 橫排」和「第 c 直排」從此一起動 → 把它們併成同一組。</span>
+<span class="cm">// 最後只剩一組，整個鐵架就是硬的。（這就是並查集 union-find）</span>
+function groups(rows, cols, braces) {
+  const boss = Array.from({ length: rows + cols }, (_, i) =&gt; i);
+  const find = x =&gt; boss[x] === x ? x : (boss[x] = find(boss[x]));
+  for (const [r, c] of braces) boss[find(r)] = find(rows + c);
+  return boss.map((_, i) =&gt; find(i));
+}
+const rigid = (rows, cols, braces) =&gt; new Set(groups(rows, cols, braces)).size === 1;
+<span class="cm">// 每併一次少一組，所以至少要「橫排數 + 直排數 − 1」根。3×3 是 5 根，</span>
+<span class="cm">// 但隨便放 5 根只有 81/126（64%）會硬，其他的都浪費在已經同一組的地方。</span>
+
+<span class="cm">// 畫會晃的樣子：同一組轉一樣的角度。每個接點 = 往右走幾段直排的邊 + 往下走幾段橫排的邊</span>
+function joints(rows, cols, angle, size) {
+  const P = [];
+  for (let r = 0; r &lt;= rows; r++) for (let c = 0; c &lt;= cols; c++) {
+    let x = 0, y = 0;
+    for (let j = 0; j &lt; c; j++) { x += size * Math.cos(angle[rows + j]); y += size * Math.sin(angle[rows + j]); }
+    for (let i = 0; i &lt; r; i++) { x -= size * Math.sin(angle[i]); y += size * Math.cos(angle[i]); }
+    P.push([x, y]);
+  }
+  return P;
+}</code></pre></div></div></section><section class="section-block" id="build"><h2>VI. 拼齒輪：故意留一條會接錯的路</h2>
+<p>普通以上的題目，中間一定有兩種接法：放 <strong>1 個小齒輪</strong>直直過去，或繞路放 <strong>2 個大齒輪</strong>。兩條都接得到，但一條換 2 次方向、一條換 3 次，藍色轉出來剛好相反，只有一條是對的。</p>
+<p>釘子的間隔也挑過。小齒輪半徑 1 格、大齒輪 2 格，所以兩根釘子的距離剛好是 2、3、4 格才咬得住。像 2.2 格這種「看起來好像碰到了」的距離，出題時就不准出現。</p></section></div><div class="tab-content" id="draw" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#mesh">I. 齒要對準，不能疊在一起</a></li><li><a href="#anim">II. 動畫就是答案本身</a></li><li><a href="#fixed">III. 換題的時候畫面不會跳</a></li></ol></div><section class="section-block" id="mesh"><h2>I. 齒要對準，不能疊在一起</h2>
+<p>隨便畫兩個齒輪靠在一起，齒常常會撞在一起，看起來很假。要對準，接觸的地方得一邊是<strong>齒</strong>、一邊是<strong>溝</strong>。</p>
+<p>先算接觸點落在第一個齒輪的第幾個齒（會有小數），第二個齒輪就先轉到剛好差半個齒。之後兩個照齒數比例反方向轉，就會一直咬著。</p>
+<p>三個圍一圈比較麻煩，第三個要同時對準兩邊。做法是把第一個齒輪先轉的角度試 240 種，挑誤差最小的。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">齒對準、畫出齒輪</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 一個齒佔幾度 = 一圈 ÷ 齒數。畫的時候角度 0 的地方剛好是一個齒的正中間。</span>
+<span class="cm">// a 已經擺好（a.turn 是它轉了多少），算 b 要先轉多少，才會「a 的齒卡進 b 的溝」。</span>
+const TAU = Math.PI * 2, R = t =&gt; t * 2.5;       <span class="cm">// 半徑跟齒數成正比，齒的大小才會一樣</span>
+function meshTurn(a, b) {
+  const dir = Math.atan2(b.y - a.y, b.x - a.x);          <span class="cm">// 從 a 看 b 在哪個方向</span>
+  const u = (dir - a.turn) * a.t / TAU;                  <span class="cm">// 接觸點是 a 的第幾個齒（有小數）</span>
+  return dir + Math.PI - (0.5 - u) * TAU / b.t;          <span class="cm">// b 那邊要剛好差半個齒</span>
+}
+<span class="cm">// 齒輪的外框：每個齒四個點，齒根 → 齒頂 → 齒頂 → 齒根</span>
+function gearPath(t) {
+  let d = &#x27;&#x27;;
+  for (let i = 0; i &lt; t; i++)
+    for (const [o, h] of [[-0.31, -4.5], [-0.14, 4], [0.14, 4], [0.31, -4.5]]) {
+      const an = (i + o) * TAU / t, r = R(t) + h;
+      d += (d ? &#x27;L&#x27; : &#x27;M&#x27;) + (r * Math.cos(an)).toFixed(1) + &#x27; &#x27; + (r * Math.sin(an)).toFixed(1);
+    }
+  return d + &#x27;Z&#x27;;
+}</code></pre></div></div></section><section class="section-block" id="anim"><h2>II. 動畫就是答案本身</h2>
+<p>沒有用物理引擎。每個遊戲只有一個畫圖函式：給它「答完幾秒了」，它就照公式算出每個零件在哪，畫出整張 SVG。</p>
+<p>好處是<strong>動畫不會跟答案不一樣</strong>，因為轉速、水位、傾斜方向都是用出題時那組數字算的。選單上那些小圖也是同一個函式，只是時間停在 0。</p></section><section class="section-block" id="fixed"><h2>III. 換題的時候畫面不會跳</h2>
+<p>題目、圖、選項、按鈕、解說，每一塊的高度都固定，而且「下一題」放在解說上面。這樣解說長短不同也不會推動按鈕，可以一直按同一個地方。</p>
+<p>拼齒輪的釘子在手機上很小，所以不是看你有沒有點中，而是找<strong>離手指最近的那根</strong>。</p></section></div><div class="tab-content" id="check" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#verify">I. 用另一套算法再算一次</a></li><li><a href="#opts">II. 選項不能讓人用猜的</a></li></ol></div><section class="section-block" id="verify"><h2>I. 用另一套算法再算一次</h2>
+<p>題目是亂數出的，不可能一題一題看。所以另外寫了一支程式，每種遊戲、每個難度各出 1,500 題，用<strong>跟頁面不一樣的方法</strong>重算答案：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>遊戲</th><th>頁面怎麼算</th><th>檢查怎麼算</th></tr></thead><tbody><tr><td>齒輪轉哪邊</td><td>一個一個往外走</td><td>把所有「順／逆」的組合全部試過</td></tr><tr><td>滑輪</td><td>數繩子段數</td><td>假設繩子總長不變，算箱子升 1 格手要走多少</td></tr><tr><td>紅點畫什麼</td><td>寫好的答案</td><td>走一圈取 360 個點，找最接近的圓來分類</td></tr><tr><td>補斜撐</td><td>連連看</td><td>解結構力學的剛性矩陣</td></tr><tr><td>哪杯先滿</td><td>沿著最低的洞走</td><td>一滴一滴倒水，看誰先滿</td></tr></tbody></table></div>
+<p>鐵架那種每一題要解好幾次矩陣，所以只跑 300 題。全部都對得上才推上線。</p></section><section class="section-block" id="opts"><h2>II. 選項不能讓人用猜的</h2>
+<p>數字題的錯誤選項，優先放<strong>常見的算錯方式</strong>，例如把比例弄反、把滑輪數當成繩子段數。</p>
+<div class="callout bad"><span class="callout-title">一開始的版本：答案老是最小的那個</span><p>滑輪題的錯誤選項（整箱的重量、一半的重量……）幾乎都比答案大，結果 普通難度 100 題有 59 題答案是最小的、41 題是第二小的，不用算也猜得到。</p><p>後來改成先抽「答案要排第幾個」，再去挑比它小的和比它大的。現在四個位置各占大約四分之一。</p></div>
+<p>「紅點畫什麼」也一樣，先抽答案是哪種形狀，再抽機構，不然圓會出現太多次。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
+<ul>
+<li><strong>摩擦力、繩子和桿子的重量都不算。</strong>真的滑輪組會比算出來的費力一點。</li>
+<li><strong>積木倒下來的動畫是示意。</strong>會不會倒、從哪一層倒是算的，但倒下去之後怎麼滾沒有模擬。</li>
+<li><strong>水管假設流得夠快。</strong>真實的細水管可能來不及流，水位會繼續往上漲。</li>
+<li><strong>紅點畫什麼的機構是固定的幾種。</strong>每次角度、方向不同，但玩多了會認得。</li>
+</ul></section></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="play-card">
+                <img src="../assets/icons/mech.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
+                <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">選一個小遊戲，一輪 5 題。先猜，答完機器會真的動起來；卡住按「提示」。</p>
+                <a href="mech.html" class="btn">去玩機械推理</a>
+            </div>
+
+            <div class="side-box">
+                <h4>Quick Facts</h4>
+                <ul class="spec-list"><li><span>一輪</span><span>5 題：2 簡單、2 普通、1 困難</span></li><li><span>綜合測驗</span><span>12 種各 1 題</span></li><li><span>動手的</span><span>拼齒輪、蹺蹺板、補斜撐</span></li><li><span>題目</span><span>不存題庫，當場產生</span></li><li><span>物理引擎</span><span>沒有用，全部直接算</span></li><li><span>外部依賴</span><span>無</span></li></ul>
+            </div>
+
+            <div class="side-box">
+                <h4>其他技術剖析</h4>
+                <ul class="spec-list other-list"><li><a href="pentomino-detail.html" class="other-link"><img src="../assets/icons/pentomino.svg" alt="" width="20" height="20">Pentomino 拼圖</a></li><li><a href="1A2B-detail.html" class="other-link"><img src="../assets/icons/1a2b.svg" alt="" width="20" height="20">1A2B 猜數字</a></li><li><a href="game-set-detail.html" class="other-link"><img src="../assets/icons/set.svg" alt="" width="20" height="20">SET 牌局</a></li><li><a href="infinite-tictactoe-detail.html" class="other-link"><img src="../assets/icons/infinite-tictactoe.svg" alt="" width="20" height="20">無限井字棋</a></li><li><a href="vertical-gomoku-detail.html" class="other-link"><img src="../assets/icons/vertical-gomoku.svg" alt="" width="20" height="20">立式五子棋</a></li><li><a href="coc-card-detail.html" class="other-link"><img src="../assets/icons/coc-card.svg" alt="" width="20" height="20">卡牌交易站</a></li><li><a href="electricity-detail.html" class="other-link"><img src="../assets/icons/electricity.svg" alt="" width="20" height="20">電費紀錄</a></li><li><a href="leaderboard-detail.html" class="other-link"><img src="../assets/icons/leaderboard.svg" alt="" width="20" height="20">全球排行榜</a></li><li><a href="chess-detail.html" class="other-link"><img src="../assets/icons/chess.svg" alt="" width="20" height="20">西洋棋</a></li><li><a href="zip-detail.html" class="other-link"><img src="../assets/icons/zip.svg" alt="" width="20" height="20">一筆畫 Zip</a></li><li><a href="bingo-detail.html" class="other-link"><img src="../assets/icons/bingo.svg" alt="" width="20" height="20">賓果連線</a></li><li><a href="hanoi-detail.html" class="other-link"><img src="../assets/icons/hanoi.svg" alt="" width="20" height="20">河內塔</a></li><li><a href="cube-detail.html" class="other-link"><img src="../assets/icons/cube.svg" alt="" width="20" height="20">魔術方塊教室</a></li><li><a href="clock-detail.html" class="other-link"><img src="../assets/icons/clock.svg" alt="" width="20" height="20">魔錶</a></li><li><a href="minesweeper-detail.html" class="other-link"><img src="../assets/icons/minesweeper.svg" alt="" width="20" height="20">踩地雷</a></li><li><a href="sql-detail.html" class="other-link"><img src="../assets/icons/sql.svg" alt="" width="20" height="20">SQL 練習場</a></li><li><a href="store-manager-detail.html" class="other-link"><img src="../assets/icons/store-manager.svg" alt="" width="20" height="20">超商店長</a></li><li><a href="lab-life-detail.html" class="other-link"><img src="../assets/icons/lab-life.svg" alt="" width="20" height="20">碩一生模擬器</a></li><li><a href="pet-detail.html" class="other-link"><img src="../assets/icons/pet.svg" alt="" width="20" height="20">養一隻果汁龍</a></li><li><a href="dinner-wheel-detail.html" class="other-link"><img src="../assets/icons/dinner-wheel.svg" alt="" width="20" height="20">晚餐轉盤</a></li></ul>
+            </div>
+        </aside>
+    </main>
+
+    <footer
+        style="padding: 4rem 10vw; color: var(--muted); font-size: 0.85rem; font-family: 'Space Mono'; border-top: 1px solid var(--border); text-align: center;">
+        © 2026 果汁龍 · Engineered with Passion.
+    </footer>
+
+    <script src="detail.js"></script>
+</body>
+
+</html>

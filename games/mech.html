@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/mech.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/mech-32.png">
+    <link rel="apple-touch-icon" href="../assets/icons/mech-180.png">
+    <title>機械推理：先猜再動給你看</title>
+    <meta name="description" content="12 種機械小遊戲：齒輪轉哪邊、滑輪省多少力、積木會不會倒、水會流到哪一杯。先自己想，答完機器會真的動起來，再用一句話說清楚為什麼。題目每次都不一樣。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="果汁龍的網站">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:title" content="機械推理：先猜再動給你看">
+    <meta property="og:description" content="12 種機械小遊戲：齒輪轉哪邊、滑輪省多少力、積木會不會倒、水會流到哪一杯。先自己想，答完機器會真的動起來，再用一句話說清楚為什麼。題目每次都不一樣。">
+    <meta property="og:url" content="https://jellyfishkuo.github.io/games/mech.html">
+    <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-mech.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="jfk-paint" content="off"><!-- 兩種主題的顏色都寫在下面，不用自動換色 -->
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/pet-gifts.js" defer></script><!-- 送果汁龍果汁 -->
+    <script src="../assets/pet-mini.js" defer></script><!-- 右下角的小果汁龍 -->
+    <script src="../assets/game-result.js" defer></script><!-- 結算卡 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        * { touch-action: manipulation; }
+
+        :root {
+            --bg: #05050a; --panel: #0f0f1a; --panel-2: #151527; --border: #262640; --text: #e6e6f0; --muted: #9a9ab3;
+            --accent: #7c3aed; --accent2: #06b6d4; --good: #4ade80; --bad: #f87171; --on-accent: #ffffff; --strong: #ffffff;
+            /* 機械圖的顏色 */
+            --sc: #12121f; --ink: #05050a; --g: #6b7499; --g2: #4b5375; --gr: #ef5350; --gb: #38a3e8; --gm: #c9973f; --tx: #f1f1fa; --dim: #9a9ab3; --hub: #0b0b14; --dot: #ffffff;
+            --steel: #a7afcf; --rope: #d9b98a; --hot: #fbbf24; --wood: #a8713a; --wood2: #bd8447; --wood3: #946030; --wat: #2f8fd8; --pipe: #59618a; --ground: #3a3f5e; --arr: #fde68a;
+        }
+        [data-theme="light"] {
+            --bg: #e9f7d9; --panel: #ffffff; --panel-2: #f6fbee; --border: #1d2b12; --text: #1d2b12; --muted: #4f5d44;
+            --accent: #ffb02e; --accent2: #0e7490; --good: #15803d; --bad: #c81e1e; --on-accent: #1d2b12; --strong: #1d2b12;
+            --sc: #fffdf5; --ink: #1d2b12; --g: #c3cbd9; --g2: #a3adbf; --gr: #ff6b5e; --gb: #5cbdf5; --gm: #ffc65c; --tx: #1d2b12; --dim: #56644a; --hub: #1d2b12; --dot: #ffffff;
+            --steel: #5b6577; --rope: #8a5a24; --hot: #e07800; --wood: #e0a865; --wood2: #edbd80; --wood3: #d1965a; --wat: #6cc4f7; --pipe: #7d8896; --ground: #a8c98a; --arr: #b45309;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; line-height: 1.6; min-height: 100vh; }
+        .wrap { max-width: 1040px; margin: 0 auto; padding: 1rem 1rem 5rem; }
+        .back { display: inline-block; color: var(--muted); font: 0.8rem 'Space Mono', monospace; text-decoration: none; margin-bottom: 0.6rem; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 6vw, 2.3rem); line-height: 1.15; }
+        .lead { color: var(--muted); margin: 0.35rem 0 0.9rem; }
+        h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+        b { color: var(--strong); }
+        [hidden] { display: none !important; }
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; min-width: 0; }
+        .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 0.3rem 0.4rem; font: inherit; font-size: 0.98rem; font-weight: 700; cursor: pointer; min-height: 44px; min-width: 0; white-space: nowrap; }
+        .btn:hover:not(:disabled) { border-color: var(--accent2); }
+        .btn:disabled { opacity: 0.45; cursor: default; }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+        .btn.on { border-color: var(--accent2); box-shadow: inset 0 0 0 1px var(--accent2); }
+        :focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+
+        /* ── 選單 ── */
+        .mix { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; align-items: center; margin-bottom: 0.9rem; }
+        .mix .btn { grid-row: span 2; padding: 0 1.1rem; }
+        .mix small { color: var(--muted); font-size: 0.86rem; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+        .gcard { position: relative; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; padding: 0; overflow: hidden; cursor: pointer; font: inherit; text-align: left; min-width: 0; transition: transform 0.12s; }
+        .gcard:hover { transform: translateY(-2px); border-color: var(--accent2); }
+        .gcard .sc { display: block; width: 100%; height: auto; background: var(--sc); border-bottom: 1px solid var(--border); pointer-events: none; }
+        .gcard .gt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.4rem; padding: 0.45rem 0.6rem 0.5rem; }
+        .gcard .st { color: var(--hot); letter-spacing: 0.05em; font-size: 0.9rem; }
+        .gcard em { position: absolute; top: 6px; right: 6px; font: 700 0.72rem/1.5 inherit; font-style: normal; font-size: 0.72rem; background: var(--hot); color: #1d1503; border-radius: 99px; padding: 0 0.5em; }
+        .rules { margin-top: 1rem; } .rules summary { cursor: pointer; font-weight: 700; min-height: 32px; } .rules ul { padding-left: 1.2rem; font-size: 0.94rem; } .rules li { margin-top: 0.4rem; }
+        .foot { color: var(--muted); font-size: 0.9rem; margin-top: 1rem; } .foot a { color: var(--accent2); }
+        [data-theme="light"] .card, [data-theme="light"] .gcard { border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+        [data-theme="light"] .gcard .sc { border-bottom: 2.5px solid var(--ink); }
+        [data-theme="light"] .btn { border-width: 2px; } [data-theme="light"] .btn.primary { border-color: var(--ink); } [data-theme="light"] .gcard em { border: 2px solid var(--ink); }
+
+        /* ── 玩 ── 每一塊的高度都固定，換題、答題時不會跳 */
+        .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; margin-bottom: 0.3rem; }
+        .head .btn { min-height: 36px; font-size: 0.9rem; padding: 0 0.7rem; }
+        .gn { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gn small { color: var(--muted); font-weight: 400; margin-left: 0.3rem; }
+        .dots { display: flex; gap: 4px; } .dots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); }
+        .dots i.now { background: var(--text); border-color: var(--text); } .dots i.ok { background: var(--good); border-color: var(--good); } .dots i.no { background: var(--bad); border-color: var(--bad); }
+        #play.long .dots i { width: 7px; height: 7px; border-width: 1.5px; }
+        .ask { font-size: 1.05rem; line-height: 1.45; height: 2.95em; display: flex; align-items: center; } .ask > span { display: block; }
+        .stage { background: var(--sc); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        [data-theme="light"] .stage { border: 2.5px solid var(--ink); }
+        #scene { display: block; width: 100%; height: auto; aspect-ratio: 360 / 260; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        .ctl { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0.4rem; height: 50px; margin-top: 0.5rem; }
+        .ctl.hand { display: flex; } .ctl.hand .btn { flex: 1; } .ctl.hand .btn.primary { flex: 1.7; }
+        .ctl .btn { height: 50px; } .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+        .opt svg { width: 32px; height: 20px; fill: none; stroke: var(--bad); stroke-width: 2.6; stroke-linecap: round; } .opt:has(svg) { font-size: 0.8rem; }
+        .opt.ok { background: var(--good); border-color: var(--good); color: #06210f; opacity: 1 !important; } .opt.no { background: var(--bad); border-color: var(--bad); color: #2a0505; opacity: 1 !important; } .opt.ok svg, .opt.no svg { stroke: currentColor; }
+        [data-theme="light"] .opt.ok { background: #7ddc8f; } [data-theme="light"] .opt.no { background: #ff9a90; }
+        .tip { margin: auto; color: var(--muted); font-weight: 700; }
+        .bar { display: grid; grid-template-columns: 1fr 1.7fr; gap: 0.4rem; margin-top: 0.4rem; }
+        .fb { margin-top: 0.5rem; height: 7.9em; font-size: 0.95rem; line-height: 1.5; border-left: 4px solid var(--border); padding-left: 0.7rem; } .fb.good { border-color: var(--good); } .fb.bad { border-color: var(--bad); } .fb.idle { color: var(--muted); }
+        .fb .y { color: var(--good); } .fb .n { color: var(--bad); }
+        @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (min-width: 860px) {
+            .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+            .two { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 1.4rem; }
+            .two .stage { grid-row: 1 / -1; } .two > :not(.stage) { grid-column: 2; }
+            .ask { font-size: 1.2rem; height: 5.9em; align-items: flex-end; margin-bottom: 0.4rem; } .fb { font-size: 1.02rem; height: 11em; }
+        }
+        @media (max-width: 350px) { .ask { font-size: 0.96rem; } .fb { font-size: 0.9rem; height: 9.2em; } .btn { font-size: 0.88rem; } }
+
+        /* ── 機械圖 ── */
+        .sc text { font-family: inherit; }
+        .tx { fill: var(--tx); text-anchor: middle; font-weight: 800; } .tx.l { text-anchor: start; } .tx.r { text-anchor: end; } .tx.dim { fill: var(--dim); font-weight: 600; } .tx.dark { fill: #1d1503; } .tx.on { fill: #fff; paint-order: stroke; stroke: #2a1a08; stroke-width: 3px; stroke-linejoin: round; }
+        .tx.lab { fill: #fff; paint-order: stroke; stroke: #1a1a28; stroke-width: 3px; stroke-linejoin: round; } .tx.redt { fill: var(--gr); } .tx.bluet { fill: var(--gb); }
+        [data-theme="light"] .tx.redt { fill: #c81e1e; } [data-theme="light"] .tx.bluet { fill: #0b6aa8; }
+        .gear { fill: var(--g); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; } .gear.red { fill: var(--gr); } .gear.blue { fill: var(--gb); } .gear.mine { fill: var(--gm); } .gear.back { fill: var(--g2); } .gear.bad { fill: var(--gm); } .gear.in { stroke-width: 2.4; }
+        .hole { fill: var(--sc); stroke: var(--ink); stroke-width: 1.2; } .dot { fill: var(--dot); } .hub { fill: var(--hub); stroke: var(--steel); stroke-width: 1.4; } .spoke { stroke: var(--ink); stroke-width: 2; opacity: 0.55; }
+        .arrow { fill: none; stroke: var(--sc); stroke: var(--arr); stroke-width: 3.4; stroke-linecap: round; } .arrow.fill { fill: var(--arr); stroke: none; } .arrow.soft { opacity: 0.75; } .arrow.goal:not(.fill) { stroke-dasharray: 3 6; }
+        .belt { fill: none; stroke: var(--rope); stroke-width: 5; stroke-linejoin: round; } .belt2 { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 9; opacity: 0.7; }
+        .beam { fill: var(--wood2); stroke: var(--ink); stroke-width: 1.6; } .tick { stroke: var(--ink); stroke-width: 1.4; } .stand { fill: var(--g2); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; } .ground { fill: var(--ground); } .prop { fill: var(--ground); }
+        .box { fill: var(--wood); stroke: var(--ink); stroke-width: 1.6; } .box.blue { fill: var(--gb); } .drop { fill: none; stroke: var(--hot); stroke-width: 2.4; stroke-linecap: round; }
+        .rod { stroke: var(--steel); stroke-width: 3; stroke-linecap: round; } .bar { stroke: var(--steel); stroke-width: 7; stroke-linecap: round; } .bar.green { stroke: #34a853; } .bar.blueb { stroke: var(--gb); } .bar.grey { stroke: var(--gm); } .pin { fill: var(--sc); stroke: var(--tx); stroke-width: 2; }
+        .rope { fill: none; stroke: var(--rope); stroke-width: 3; } .rope.hot { stroke: var(--hot); stroke-width: 4.5; } .num { fill: var(--hot); stroke: var(--ink); stroke-width: 1.4; } .bar2 { fill: var(--steel); stroke: var(--ink); stroke-width: 1.4; }
+        .water { fill: var(--wat); opacity: 0.85; } .wall { fill: none; stroke: var(--steel); stroke-width: 3; stroke-linejoin: round; } .wall.win { stroke: var(--good); stroke-width: 4.5; } .wall.lose { stroke: var(--bad); } .dash { stroke: var(--tx); stroke-width: 1.8; stroke-dasharray: 4 4; } .dash.redl { stroke: var(--bad); } .dash.okl { stroke: var(--good); } .com { fill: var(--gr); stroke: var(--ink); stroke-width: 1.4; }
+        .brick { stroke: var(--ink); stroke-width: 1.6; } .b0 { fill: var(--wood); } .b1 { fill: var(--wood2); } .b2 { fill: var(--wood3); }
+        .slot { fill: var(--ground); stroke: var(--ink); stroke-width: 1.2; } .trace { fill: none; stroke: var(--gr); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 6; } .pen { fill: var(--gr); stroke: var(--dot); stroke-width: 2; } .plate { fill: var(--g2); stroke: var(--steel); stroke-width: 2; opacity: 0.8; }
+        .cell { fill: none; } .cell.giv { fill: var(--gm); fill-opacity: 0.12; } .cell.mine { fill: var(--gb); fill-opacity: 0.16; }
+        .pipe { fill: none; stroke: var(--pipe); stroke-width: 9; stroke-linejoin: round; } .pipe2 { fill: none; stroke: var(--sc); stroke-width: 5.5; stroke-linejoin: round; } .stream { fill: none; stroke: var(--wat); stroke-width: 5; stroke-linejoin: round; } .plug { fill: var(--gr); stroke: var(--ink); stroke-width: 1.4; } .cupb { fill: var(--sc); } .mouth { fill: var(--sc); stroke: var(--pipe); stroke-width: 2; }
+        .peg { fill: var(--steel); stroke: var(--ink); stroke-width: 1.4; } .hit { fill: transparent; cursor: pointer; } .hit:hover, g:focus-visible > .hit { fill: var(--hot); fill-opacity: 0.14; } #scene g:focus { outline: none; } #scene g:focus-visible > .hit, #scene .hit:focus-visible { stroke: var(--accent2); stroke-width: 2.5; }
+    </style>
+    <link rel="stylesheet" href="../assets/theme.css">
+</head>
+
+<body>
+    <main class="wrap">
+        <a class="back" href="../index.html#projects">回果汁龍首頁</a>
+
+        <section id="menu">
+            <h1>機械推理</h1>
+            <p class="lead">先猜猜看，答完機器會真的動給你看。不用先學過物理，每一題都會說為什麼。</p>
+            <div class="card mix"><b>綜合測驗：12 種各一題</b><button class="btn primary" data-go="mix">開始</button><small><span id="mixbest"></span>・星星 <span id="sum"></span></small></div>
+            <div class="grid" id="grid"></div>
+            <details class="card rules"><summary>十二條重點整理</summary><ul id="rules"></ul></details>
+            <p class="foot">每個小遊戲一輪 5 題，題目每次都不一樣。答對 3 題 1 顆星、4 題 2 顆、全對 3 顆；有拿到星星就送果汁龍 1 瓶蘋果汁。電腦可以按數字鍵作答、Enter 下一題。想知道題目怎麼出的，看<a href="mech-detail.html">技術介紹</a>。</p>
+        </section>
+
+        <section id="play" hidden>
+            <div class="head"><button class="btn" id="quit">← 全部</button><div class="gn"><span id="gname"></span><small id="glv"></small></div><div class="dots" id="dots" role="img"></div></div>
+            <div class="two">
+                <p class="ask"><span id="ask"></span></p>
+                <div class="stage"><svg id="scene" class="sc" viewBox="0 0 360 260" role="group" aria-label="題目的圖"></svg></div>
+                <div class="ctl" id="ctl"></div>
+                <div class="bar"><button class="btn" id="hint">提示</button><button class="btn primary" id="next">下一題</button></div>
+                <div class="fb" id="fb" aria-live="polite"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+    // #region core
+    // 出題和算答案都在這裡，不碰畫面。lv 是 1～3；rnd 是亂數函式，換成有種子的就能重做同一題。
+    // 每一題：ask 問題、opts 選項、ans 第幾個選項對、why 為什麼；要自己動手的題目改用 judge 檢查。
+    const TAU = Math.PI * 2;
+    function seeded(a) { return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const ri = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1)), pickOne = (rnd, a) => a[Math.floor(rnd() * a.length)];
+    function shuffle(rnd, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    const num = x => String(Math.round(x * 100) / 100);
+    // 一直重做，做到合格為止（f 回傳 null 就是不合格）
+    function until(f, max = 20000) { for (let i = 0; i < max; i++) { const r = f(); if (r) return r; } throw new Error('出不了題'); }
+    // 四個數字選項：答案＋常見的算錯方式（traps），由小排到大。先抽答案要排第幾個，不然答案會老是最小或最大的那個
+    function numberOpts(rnd, ans, traps, unit = '') {
+        const good = v => v > 0 && v !== ans && (v * 2) % 1 === 0, list = [...shuffle(rnd, traps), ...shuffle(rnd, [ans * 2, ans / 2, ans * 3, ans + 1, ans + 2, ans - 1, ans - 2, ans * 4, ans / 4]), ans + 3, ans + 4, ans + 5];
+        const uniq = [...new Set(list.filter(good))], lo = uniq.filter(v => v < ans), hi = uniq.filter(v => v > ans), k = Math.min(ri(rnd, 0, 3), lo.length);
+        const set = [...lo.slice(0, k), ans, ...hi.slice(0, 3 - k)].sort((a, b) => a - b); return { opts: set.map(v => num(v) + unit), ans: set.indexOf(ans) };
+    }
+
+    // ── 齒輪 ──
+    // 兩個齒輪要咬得漂亮，接觸的地方要一邊是齒、一邊是溝。u、v 是接觸點落在兩邊「第幾個齒」的位置，u + v 要剛好差半個齒
+    const TOOTH = 5;      // 每多一個齒，半徑多 2.5
+    const gearR = (t, m = TOOTH) => t * m / 2;
+    const frac = x => x - Math.floor(x);
+    function meshPhase(a, b) { const th = Math.atan2(b.y - a.y, b.x - a.x), u = (th - a.ph) * a.t / TAU; return th + Math.PI - (0.5 - u) * TAU / b.t; }
+    function meshError(a, b) { const th = Math.atan2(b.y - a.y, b.x - a.x), e = frac((th - a.ph) * a.t / TAU + (th + Math.PI - b.ph) * b.t / TAU); return Math.abs(e - 0.5); }
+    // 從 from 出發走過每條咬合：算出轉速（有正負，正是順時針）和齒的角度；繞一圈方向對不起來就是卡死
+    function runGears(gears, edges, from) {
+        const nb = gears.map(() => []); edges.forEach(([a, b]) => { nb[a].push(b); nb[b].push(a); });
+        const w = gears.map(() => 0), dep = gears.map(() => -1), via = gears.map(() => -1), q = [from], tree = []; w[from] = 1; dep[from] = 0; let jam = false;
+        for (let k = 0; k < q.length; k++) for (const j of nb[q[k]]) {
+            const i = q[k], want = -w[i] * gears[i].t / gears[j].t;
+            if (dep[j] < 0) { dep[j] = dep[i] + 1; via[j] = i; w[j] = want; q.push(j); tree.push([i, j]); } else if (Math.abs(w[j] - want) > 1e-9) jam = true;
+        }
+        return { w: jam ? w.map(() => 0) : w, jam, dep, via, tree };
+    }
+    function setPhases(gears, edges, from) {
+        const { tree } = runGears(gears, edges, from); let best = [9, 0];
+        const put = p => { gears[from].ph = p; tree.forEach(([a, b]) => { gears[b].ph = meshPhase(gears[a], gears[b]); }); return Math.max(0, ...edges.map(([a, b]) => meshError(gears[a], gears[b]))); };
+        if (edges.length > tree.length) for (let k = 0; k < 240; k++) { const p = k / 240 * TAU / gears[from].t, e = put(p); if (e < best[0]) best = [e, p]; }
+        put(best[1]);
+    }
+    const W = 360, H = 260;      // 畫面的大小（SVG 的座標）
+    function centerBox(list, rad, pad = 8) {
+        const x0 = Math.min(...list.map(g => g.x - rad(g))), x1 = Math.max(...list.map(g => g.x + rad(g))), y0 = Math.min(...list.map(g => g.y - rad(g))), y1 = Math.max(...list.map(g => g.y + rad(g)));
+        if (x1 - x0 > W - 2 * pad || y1 - y0 > H - 2 * pad) return false;
+        const dx = (W - x0 - x1) / 2, dy = (H - y0 - y1) / 2; list.forEach(g => { g.x += dx; g.y += dy; }); return true;
+    }
+    function genGear(lv, rnd) {
+        const kind = lv === 1 ? 'chain' : pickOne(rnd, lv === 2 ? ['chain', 'chain', 'ring3'] : ['ring3', 'ring4', 'ring4', 'chain']);
+        const n = lv === 1 ? ri(rnd, 3, 4) : ri(rnd, 5, 6);
+        return until(() => {
+            const g = [], e = [], at = rnd() * TAU, T = () => pickOne(rnd, [8, 10, 12, 14]);
+            const mk = (x, y, t) => g.push({ x, y, t, ph: 0 }) - 1;
+            if (kind === 'ring4') { const d = gearR(12) * 2; for (let k = 0; k < 4; k++) { const c = [[0, 0], [d, 0], [d, d], [0, d]][k]; mk(c[0] * Math.cos(at) - c[1] * Math.sin(at), c[0] * Math.sin(at) + c[1] * Math.cos(at), 12); e.push([k, (k + 1) % 4]); } }
+            else if (kind === 'ring3') {
+                const t = [T(), T(), T()].map(gearR2 => gearR2), r = t.map(v => gearR(v)), ab = r[0] + r[1], ac = r[0] + r[2], bc = r[1] + r[2], ca = Math.acos((ab * ab + ac * ac - bc * bc) / (2 * ab * ac));
+                mk(0, 0, t[0]); mk(ab * Math.cos(at), ab * Math.sin(at), t[1]); mk(ac * Math.cos(at + ca), ac * Math.sin(at + ca), t[2]); e.push([0, 1], [1, 2], [2, 0]);
+            } else mk(0, 0, T());
+            for (let tries = 0; g.length < n && tries < 60; tries++) {
+                const p = rnd() < 0.75 ? g.length - 1 : ri(rnd, 0, g.length - 1), t = T(), a = rnd() * TAU, d = gearR(g[p].t) + gearR(t), c = { x: g[p].x + d * Math.cos(a), y: g[p].y + d * Math.sin(a), t };
+                if (g.some((o, i) => i !== p && Math.hypot(o.x - c.x, o.y - c.y) < gearR(o.t) + gearR(t) + 13)) continue;
+                mk(c.x, c.y, t); e.push([p, g.length - 1]);
+            }
+            if (g.length < n || !centerBox(g, o => gearR(o.t) + 5)) return null;
+            let from = 0, r = runGears(g, e, 0); from = r.dep.indexOf(Math.max(...r.dep)); r = runGears(g, e, from);
+            const far = Math.max(...r.dep), to = r.dep.indexOf(far); if (far < 2) return null;
+            setPhases(g, e, 0);
+            const s = rnd() < 0.5 ? 1 : -1, w = r.w.map(v => v * s), path = [to]; while (path[0] !== from) path.unshift(r.via[path[0]]);
+            const ring = kind === 'ring3' ? [0, 1, 2] : null, cw = d => d > 0 ? '順時針' : '逆時針';
+            return {
+                gears: g, edges: e, w, from, to, dir: s, jam: r.jam, path, ring, ask: `紅色齒輪往<b>${cw(s)}</b>轉，藍色齒輪會怎麼轉？`, opts: ['↻ 順時針', '↺ 逆時針', '✋ 卡住不動'], ans: r.jam ? 2 : w[to] > 0 ? 0 : 1,
+                why: r.jam ? '有三個齒輪<b>兩兩咬在一起</b>。咬住的兩個一定要轉反方向，但三個繞一圈不可能都相反，所以整組卡死。' : `咬在一起的兩個齒輪一定轉反方向。從紅色到藍色換了 ${far} 次，<b>${far % 2 ? '奇數次，所以方向相反' : '偶數次，所以方向相同'}</b>。${kind === 'ring4' ? '四個圍一圈是偶數，不會卡。' : ''}`,
+            };
+        });
+    }
+    // 轉幾圈：m 是齒的大小；lv3 中間兩個齒輪固定在同一根軸上
+    function genRatio(lv, rnd) {
+        const m = 4, Ts = [8, 12, 16, 24];
+        return until(() => {
+            const [a, b, c, d] = [0, 0, 0, 0].map(() => pickOne(rnd, Ts)), N = ri(rnd, 1, 6);
+            let out, gears, edges, why, traps; const r = t => gearR(t, m), a1 = (rnd() - 0.5) * 1.1, a2 = (rnd() - 0.5) * 1.1;
+            const A = { x: 0, y: 0, t: a, ph: 0, role: 'in' }, next = (g, t, ang, role) => { const o = { x: g.x + (r(g.t) + r(t)) * Math.cos(ang), y: g.y + (r(g.t) + r(t)) * Math.sin(ang), t, role }; o.ph = meshPhase(g, o); return o; };
+            if (lv === 1) { if (a === b) return null; out = N * a / b; const B = next(A, b, a1, 'out'); gears = [A, B]; edges = [[0, 1]]; traps = [N * b / a, N]; why = `紅色轉 ${N} 圈，推過 ${a} × ${N} = <b>${a * N} 個齒</b>。藍色一圈 ${b} 齒，所以轉 ${a * N} ÷ ${b} = <b>${num(out)} 圈</b>。`; }
+            else if (lv === 2) { if (a === c || b === a) return null; out = N * a / c; const B = next(A, b, a1), C = next(B, c, a2, 'out'); gears = [A, B, C]; edges = [[0, 1], [1, 2]]; traps = [N * c / a, N * a / b, N * b / c, N]; why = `中間的齒輪只是<b>把齒傳過去</b>，幾齒都沒差。紅色推過 ${a} × ${N} = ${a * N} 齒，藍色轉 ${a * N} ÷ ${c} = <b>${num(out)} 圈</b>。`; }
+            else {
+                if (b === c || a === d) return null; const mid = N * a / b; out = mid * c / d; if ((mid * 2) % 1) return null;
+                const B = next(A, b, a1), C = { x: B.x, y: B.y, t: c, ph: B.ph }, D = next(C, d, a2, 'out'); gears = [A, B, C, D]; edges = [[0, 1], [2, 3]];
+                traps = [N * a / d, N * d / a, mid, N]; why = `中間兩個同軸，<b>圈數一樣</b>：${a} × ${N} ÷ ${b} = ${num(mid)} 圈。再從 ${c} 齒傳給藍色：${c} × ${num(mid)} ÷ ${d} = <b>${num(out)} 圈</b>。`;
+            }
+            if ((out * 2) % 1 || out < 1 || out > 12 || out === N || !centerBox(gears, g => r(g.t) + 5)) return null;
+            return { m, gears, edges, N, out, shaft: lv === 3, ask: `紅色轉 <b>${N} 圈</b>，藍色轉幾圈？${lv === 3 ? '（中間兩個固定在同一根軸上）' : ''}`, ...numberOpts(rnd, out, traps, ' 圈'), why };
+        });
+    }
+
+    // ── 皮帶 ── 直的皮帶方向一樣，交叉的會反過來；同一條皮帶上，輪子越小轉越快
+    function genBelt(lv, rnd) {
+        return until(() => {
+            const k = lv === 2 ? 4 : 3, R = k === 4 ? [14, 18, 23, 28] : [16, 22, 29, 36], sh = [], belts = [];
+            for (let i = 0; i < k; i++) { const a = pickOne(rnd, R), b = lv === 3 ? pickOne(rnd, R) : a; sh.push({ x: k === 4 ? 48 + i * 88 : 56 + i * 124, y: 130 + (i % 2 ? 1 : -1) * ri(rnd, 10, 42), rin: i ? a : b, rout: i < k - 1 ? b : a }); }
+            if (lv === 3 && sh[1].rin === sh[1].rout) return null;
+            for (let i = 0; i < k - 1; i++) belts.push({ a: i, b: i + 1, r1: sh[i].rout, r2: sh[i + 1].rin, x: rnd() < (lv === 3 ? 0.25 : 0.5) });
+            const s = rnd() < 0.5 ? 1 : -1, w = [s]; belts.forEach((b, i) => w.push(w[i] * b.r1 / b.r2 * (b.x ? -1 : 1)));
+            const cross = belts.filter(b => b.x).length, cw = d => d > 0 ? '順時針' : '逆時針';
+            if (lv < 3) { if (lv === 2 && !cross) return null; return { sh, belts, w, ask: `紅色輪子往<b>${cw(s)}</b>轉，藍色輪子會怎麼轉？`, opts: ['↻ 順時針', '↺ 逆時針'], ans: w[k - 1] > 0 ? 0 : 1, why: `皮帶直直套著，兩個輪子轉<b>同方向</b>；交叉一次就<b>反過來</b>一次。這裡${cross ? `有 ${cross} 條交叉` : '沒有交叉'}，所以${cross % 2 ? '相反' : '一樣'}。` }; }
+            const v = w.map(Math.abs), best = Math.max(...v), o = v.slice().sort((a, b) => b - a); if (o[0] < o[1] * 1.2) return null;
+            return { sh, belts, w, fast: true, ask: '紅色輪子帶動大家，<b>哪一根軸轉得最快</b>？（同一根軸上的兩個輪子一起轉）', opts: ['甲', '乙', '丙'], ans: v.indexOf(best), why: `同一條皮帶跑的長度一樣，<b>大輪帶小輪會變快</b>，小輪帶大輪會變慢。甲轉 1 圈時，乙轉 ${num(v[1])} 圈、丙轉 ${num(v[2])} 圈。` };
+        });
+    }
+
+    // ── 槓桿 ── 重量 × 離支點的距離，左右要一樣
+    function genLever(lv, rnd) {
+        return until(() => {
+            const n = lv === 1 ? 1 : lv === 2 ? 2 : 3, pos = shuffle(rnd, [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]).slice(0, n).map(p => lv < 3 ? -Math.abs(p) : p);
+            if (new Set(pos).size < n) return null;
+            const put = pos.map(p => ({ p, w: ri(rnd, 1, 6) })), w = ri(rnd, 1, 6), T = put.reduce((a, o) => a + o.p * o.w, 0), at = -T / w;
+            if (!at || at % 1 || Math.abs(at) > 6 || pos.includes(at) || (lv === 1 && w === put[0].w) || (lv === 3 && (put.every(o => o.p < 0) || put.every(o => o.p > 0)))) return null;
+            return { put, w, at, hand: true, ask: `還有一箱 <b>${w} 公斤</b>的蘋果，要放哪一格才會平衡？` };
+        });
+    }
+    const torque = (q, at) => { let l = 0, r = 0; for (const o of [...q.put, ...(at ? [{ p: at, w: q.w }] : [])]) if (o.p < 0) l -= o.p * o.w; else r += o.p * o.w; return [l, r]; };
+    function sumText(q, side) { return [...q.put, { p: q.at, w: q.w }].filter(o => o.p * side > 0).map(o => `${o.w}×${Math.abs(o.p)}`).join(' + '); }
+
+    // ── 槓桿接力 ── 支點在中間會反過來，支點在旁邊就同方向
+    function genRelay(lv, rnd) {
+        const k = lv + 1, x0 = 56, s = (W - 112) / k;
+        return until(() => {
+            const L = [], d = [1];
+            for (let i = 0; i < k; i++) {
+                const a = x0 + i * s, b = a + s, type = pickOne(rnd, lv === 1 ? ['mid', 'mid', 'left', 'right'] : ['mid', 'left', 'right']), p = type === 'mid' ? a + s * pickOne(rnd, [0.4, 0.5, 0.6]) : type === 'left' ? a - 36 : b + 36;
+                L.push({ a, b, p, type, y: i % 2 ? 172 : 88 }); d.push(d[i] * (b - p) / (a - p));
+            }
+            const m = Math.max(...d.map(Math.abs)), flips = L.filter(l => l.type === 'mid').length; if (Math.min(...d.map(Math.abs)) / m < 0.28 || flips === k && lv > 1) return null;
+            const dir = rnd() < 0.5 ? 1 : -1;
+            return { L, d: d.map(v => v / m * dir), flips, ask: `把紅色把手往<b>${dir > 0 ? '下壓' : '上抬'}</b>，藍色那一端會往哪裡動？`, opts: ['⬆ 往上', '⬇ 往下'], ans: d[k] * dir < 0 ? 0 : 1, why: `支點（三角形）在兩端的<b>中間</b>，一邊下去另一邊就上來；支點在<b>最旁邊</b>，兩端會一起動。這裡有 ${flips} 根是中間的，所以${flips % 2 ? '跟紅色相反' : '跟紅色一樣'}。` };
+        });
+    }
+
+    // ── 滑輪 ── 數有幾段繩子在拉活動的那一組。up＝最後一段直接往上拉（少一個天花板上的滑輪）
+    function pulleyLayout(n, up) {
+        const segs = up ? n : n + 1, gap = 27, x0 = W / 2 - (segs - 1) * gap / 2, X = Array.from({ length: segs }, (_, i) => x0 + i * gap), tops = [], bots = [], low = n % 2 === 0;
+        for (let i = 0; i < segs - 1; i++) ((i % 2 === 0) === low ? bots : tops).push((X[i] + X[i + 1]) / 2);
+        return { X, tops, bots, low, r: gap / 2 };      // low：繩頭綁在天花板（不然就綁在活動的那一組）
+    }
+    function genPulley(lv, rnd) {
+        return until(() => {
+            const n = lv === 1 ? ri(rnd, 1, 2) : lv === 2 ? ri(rnd, 2, 4) : ri(rnd, 3, 5), up = lv > 1 && rnd() < 0.4, len = lv === 3 && rnd() < 0.5, kg = n * ri(rnd, 2, 12), h = ri(rnd, 1, 3), wheels = pulleyLayout(n, up);
+            if (kg % 2 || kg < 8 || kg > 60) return null; const all = wheels.tops.length + wheels.bots.length;
+            if (len) return { n, up, kg, h, len, ...numberOpts(rnd, n * h, [h, (n + 1) * h, (n - 1) * h, all * h, 2 * h], ' 公尺'), ask: `要讓箱子升高 <b>${h} 公尺</b>，手要拉多長的繩子？`, why: `有 <b>${n} 段繩子</b>吊著箱子，升高 ${h} 公尺，每一段都要縮短 ${h} 公尺，所以要拉 ${n} × ${h} = <b>${n * h} 公尺</b>。省了力，就要多拉繩子。` };
+            return { n, up, kg, h, ...numberOpts(rnd, kg / n, [kg, kg / 2, kg / all, kg / (n + 1), kg / (n - 1 || 1), kg * 2], ' 公斤'), ask: `箱子重 <b>${kg} 公斤</b>，手要用多少力才拉得住？（滑輪和繩子的重量不算）`, why: `數<b>有幾段繩子吊著箱子</b>：${n} 段，一起分擔 ${kg} 公斤，每段 ${kg} ÷ ${n} = <b>${kg / n} 公斤</b>。${n === 1 ? '固定在天花板的滑輪只改方向，不省力。' : ''}` };
+        });
+    }
+
+    // ── 水壓 ── 壓力到處一樣，所以面積大幾倍，力氣就大幾倍；但升高的距離會變小
+    function genPress(lv, rnd) {
+        return until(() => {
+            const a = ri(rnd, 1, 4), b = ri(rnd, 1, 5), F = ri(rnd, 1, 9), R = F * b / a; if (a === b || a + b > 7 || a + b < 3 || R % 1 || R > 40) return null;
+            if (lv === 1) return a > 1 ? null : { a, b, L: F, R, hide: 'R', ...numberOpts(rnd, R, [F, F + b, F * (b - 1), F * (b + 1)], ' 公斤'), ask: `左邊活塞面積 <b>${a}</b>、右邊 <b>${b}</b>。左邊放 ${F} 公斤，右邊要放多重才會停住不動？`, why: `水裡的壓力到處一樣。右邊面積是左邊的 <b>${b} 倍</b>，推上去的力也是 ${b} 倍：${F} × ${b} = <b>${R} 公斤</b>。` };
+            if (lv === 2) return a === 1 && b === 1 ? null : { a, b, L: F, R, hide: 'L', ...numberOpts(rnd, F, [R, R * b / a, R / 2, Math.abs(R - b + a)], ' 公斤'), ask: `左邊活塞面積 <b>${a}</b>、右邊 <b>${b}</b>。右邊放了 ${R} 公斤，左邊要放多重才會停住不動？`, why: `先看每 1 份面積要撐多重：右邊 ${R} ÷ ${b} = ${num(R / b)}。左邊有 ${a} 份，所以 ${num(R / b)} × ${a} = <b>${F} 公斤</b>。` };
+            const d = ri(rnd, 2, 12), up = d * a / b; if (up % 1 || up < 1) return null;
+            return { a, b, d, up, dist: true, ...numberOpts(rnd, up, [d, d * b / a, d * a], ' 公分'), ask: `左邊活塞面積 <b>${a}</b>、右邊 <b>${b}</b>。把左邊壓下去 ${d} 公分，右邊會升高幾公分？`, why: `左邊擠出去的水是 ${a} × ${d} = ${a * d} 份，全部跑到右邊。右邊面積 ${b}，所以升高 ${a * d} ÷ ${b} = <b>${up} 公分</b>。` };
+        });
+    }
+
+    // ── 疊積木 ── 從上往下看，上面那幾塊的重心要落在下面那塊的範圍裡
+    const BW = 52, BH = 21;
+    function stackMargins(xs) { return xs.slice(0, -1).map((x, i) => { const up = xs.slice(i + 1), c = up.reduce((a, b) => a + b, 0) / up.length; return { i, c, m: BW / 2 - Math.abs(c - x) }; }); }      // m > 0 站得住；xs 由下往上
+    function genStack(lv, rnd) {
+        const n = lv + 2, odd = lv === 3 ? 'stand' : 'fall';      // lv3 改問「哪一疊站得住」
+        const one = falls => until(() => {
+            const xs = [0]; for (let i = 1; i < n; i++) xs.push(xs[i - 1] + ri(rnd, -6, 6) * 4);
+            const lo = Math.min(...xs), hi = Math.max(...xs); if (hi - lo > 62) return null; const mid = (lo + hi) / 2, c = xs.map(x => x - mid), ms = stackMargins(c), min = Math.min(...ms.map(o => o.m));
+            if (falls) return min < -3 && min > -16 ? c : null;
+            return min > 3 && Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i]))) >= 16 ? c : null;
+        });
+        const ans = ri(rnd, 0, 2), cols = [0, 1, 2].map(i => ({ x: 62 + i * 118, xs: one((i === ans) === (odd === 'fall')) }));
+        cols.forEach(c => { c.bad = stackMargins(c.xs).reduce((a, o) => o.m < (a ? a.m : 0) ? o : a, null); });
+        const k = odd === 'fall' ? cols[ans].bad.i : -1;
+        return { cols, n, ans, odd, tap: true, opts: ['甲', '乙', '丙'], ask: odd === 'fall' ? '積木都一樣重，放手之後<b>哪一疊會倒</b>？' : '積木都一樣重，放手之後<b>只有哪一疊站得住</b>？',
+            why: odd === 'fall' ? `紅點是「上面那幾塊」合起來的<b>重心</b>。${'甲乙丙'[ans]}從下面數第 ${k + 1} 塊，上面的重心跑到它外面了，所以會倒。每一層都要檢查。` : '紅點是「上面那幾塊」合起來的<b>重心</b>，<b>每一層</b>都要落在下面那塊的範圍裡。另外兩疊都有一層的重心跑到外面，所以會倒。' };
+    }
+
+    // ── 連桿 ── a 是把手的角度，回傳每個關節的位置；P 是紅點
+    const SHAPES = ['圓', '直線', '弧線', '扁圈'];
+    const LINKS = {
+        slider: { f: (a, k) => { const O = [86, 130], A = [O[0] + 40 * Math.cos(a), O[1] + 40 * Math.sin(a)], S = [A[0] + Math.sqrt(140 * 140 - (A[1] - 130) ** 2), 130]; return { O, A, S, P: k === 'pin' ? A : k === 'end' ? S : [(A[0] + S[0]) / 2, (A[1] + S[1]) / 2] }; } },
+        rocker: { f: (a, k) => {
+            const O = [96, 166], Q = [262, 176], A = [O[0] + 36 * Math.cos(a), O[1] + 36 * Math.sin(a)], r = 92, l = 142, dx = Q[0] - A[0], dy = Q[1] - A[1], d = Math.hypot(dx, dy), h = Math.acos((l * l + d * d - r * r) / (2 * l * d)), th = Math.atan2(dy, dx) - h, S = [A[0] + l * Math.cos(th), A[1] + l * Math.sin(th)];
+            return { O, Q, A, S, P: k === 'pin' ? A : k === 'end' ? S : [(A[0] + S[0]) / 2, (A[1] + S[1]) / 2] };
+        } },
+        para: { f: (a, k) => { const O = [98, 160], Q = [262, 160], v = [48 * Math.cos(a), 48 * Math.sin(a)], A = [O[0] + v[0], O[1] + v[1]], S = [Q[0] + v[0], Q[1] + v[1]]; return { O, Q, A, S, T: [180 + v[0], 102 + v[1]], P: k === 'tip' ? [180 + v[0], 102 + v[1]] : [(A[0] + S[0]) / 2, (A[1] + S[1]) / 2] }; } },
+        cross: { f: (a, k) => { const A = [180 + 104 * Math.cos(a), 130], S = [180, 130 + 104 * Math.sin(a)], m = k === 'mid' ? 0.5 : k === 'end' ? 0 : 0.24; return { A, S, P: [A[0] + (S[0] - A[0]) * m, A[1] + (S[1] - A[1]) * m] }; } },
+    };
+    const LINK_Q = {      // [機構, 紅點, 答案, 難度, 說明]
+        1: [['slider', 'pin', 0, '紅點固定在把手上，離轉軸的距離永遠一樣，所以畫出<b>圓</b>。'], ['slider', 'end', 1, '滑塊被軌道夾住，只能左右走，所以畫出<b>直線</b>。把手轉一圈，它來回一趟，引擎的活塞就是這樣。'], ['rocker', 'pin', 0, '紅點固定在會轉整圈的把手上，離轉軸的距離永遠一樣，所以畫出<b>圓</b>。'], ['rocker', 'end', 2, '右邊那根桿子繞著右邊的軸擺，但不會轉整圈，只會來回擺，所以畫出<b>弧線</b>。雨刷就是這樣動的。']],
+        2: [['slider', 'mid', 3, '紅點一邊跟著把手轉圈、一邊跟著滑塊走直線，混在一起就變成<b>扁圈</b>。'], ['rocker', 'end', 2, '紅點離右邊的軸永遠一樣遠，但桿子只來回擺、不轉整圈，所以是<b>弧線</b>。'], ['rocker', 'mid', 3, '左端轉圈、右端來回擺，中間的點就是兩種動作的混合，畫出<b>扁圈</b>。'], ['cross', 'end', 1, '這一端卡在橫的軌道裡，只能左右走，所以是<b>直線</b>。']],
+        3: [['para', 'mid', 0, '兩邊的桿子一樣長、永遠平行，中間那根只會平平地移動，上面<b>每一點都畫一樣的圓</b>，只是圓心不同。'], ['para', 'tip', 0, '兩邊的桿子永遠平行，三角板不會歪，只會整塊平移，所以尖端也畫<b>圓</b>，跟把手一樣大。'], ['cross', 'mid', 0, '紅點在正中間，離十字中心永遠是<b>桿子的一半</b>（直角三角形斜邊的中點），所以是圓，不是直線。'], ['cross', 'side', 3, '兩端各走一條直線，靠近其中一端的點，左右走得比上下多，畫出<b>扁圈</b>（橢圓）。正中間才會是圓。'], ['cross', 'end', 1, '這一端卡在橫的軌道裡，只能左右走，所以是<b>直線</b>。中間的點才會畫出彎的。'], ['rocker', 'end', 2, '紅點離右邊的軸永遠一樣遠，但桿子只來回擺、不轉整圈，所以是<b>弧線</b>。']],
+    };
+    function genLink(lv, rnd) {
+        const all = LINK_Q[lv], want = pickOne(rnd, [...new Set(all.map(o => o[2]))]), [kind, pt, ans, why] = pickOne(rnd, all.filter(o => o[2] === want)),      // 先抽答案，再抽機構，四種形狀才會平均
+            flip = rnd() < 0.5, a0 = rnd() * TAU;
+        return { kind, pt, flip, a0, dir: rnd() < 0.5 ? 1 : -1, shape: true,
+            ask: kind === 'cross' ? '桿子兩端各卡在一條軌道裡滑。走完一輪，<b>紅點</b>會畫出什麼？' : '把手（綠色）轉一整圈，<b>紅點</b>會畫出什麼？', opts: SHAPES, ans, why };
+    }
+
+    // ── 補斜撐 ── 把每一橫排、每一直排當成一個點，斜撐把「那一排」和「那一直」連起來；全部連在一起就不會歪
+    function braceGroups(R, C, on) {
+        const f = Array.from({ length: R + C }, (_, i) => i), find = x => f[x] === x ? x : f[x] = find(f[x]);
+        on.forEach(c => { f[find(Math.floor(c / C))] = find(R + c % C); });
+        return f.map((_, i) => find(i));
+    }
+    const groupCount = g => new Set(g).size;
+    function genBrace(lv, rnd) {
+        const [R, C] = lv === 1 ? [2, 2] : lv === 2 ? [2, 3] : [3, 3];
+        return until(() => {
+            const given = shuffle(rnd, [...Array(R * C).keys()]).slice(0, lv === 3 ? 4 : 1), need = groupCount(braceGroups(R, C, given)) - 1, left = R * C - given.length;
+            if (lv === 3 && need !== 2 || left <= need) return null;
+            const sol = until(() => { const s = shuffle(rnd, [...Array(R * C).keys()].filter(c => !given.includes(c))).slice(0, need); return groupCount(braceGroups(R, C, [...given, ...s])) === 1 ? s : null; });
+            return { R, C, given, need, sol, hand: true, ask: `這個鐵架的接點都是活動的。再補 <b>${need} 根斜撐</b>，讓它怎麼推都不會歪。` };
+        });
+    }
+
+    // ── 接水管 ── 水一定先從比較低的洞流走；被塞住就繼續往上漲，漲到下一個洞
+    function flow(cups) { const path = []; let i = 0; for (;;) { const o = cups[i].out.filter(p => !p.block).sort((a, b) => a.h - b.h)[0]; path.push({ i, out: o || null }); if (!o) return path; i = o.to; } }
+    function genWater(lv, rnd) {
+        const rows = lv === 3 ? 4 : 3, dx = 42, top = rows === 4 ? 26 : 34, ph = rows === 4 ? 60 : 78, tall = rows === 4 ? 34 : 42;
+        return until(() => {
+            const cups = [], id = (r, c) => r * (r + 1) / 2 + c;
+            for (let r = 0; r < rows; r++) for (let c = 0; c <= r; c++) {
+                const low = rnd() < 0.5, out = [];
+                if (r < rows - 1) [-1, 1].forEach((side, k) => { if (rnd() < 0.9) out.push({ side, h: (k === 0) === low ? 0.25 : 0.62, to: id(r + 1, c + k), block: rnd() < 0.33 }); });
+                cups.push({ x: W / 2 + (2 * c - r) * dx, y: top + r * ph, r, out });
+            }
+            const path = flow(cups), fooled = path.filter(s => { const lo = cups[s.i].out.slice().sort((a, b) => a.h - b.h)[0]; return lo && lo.block; }).length;
+            if (path.length < (lv === 1 ? 2 : 3) || fooled < (lv === 1 ? 0 : 1) || !cups.some(c => c.out.some(o => o.block))) return null;
+            const ans = path[path.length - 1].i, nm = i => String.fromCharCode(65 + i);
+            return { cups, tall, hw: 19, path, ans, tap: true, only: true, opts: cups.map((_, i) => nm(i)), ask: '水從最上面一直倒，<b>哪一杯會最先裝滿</b>？直接點杯子。', why: `水會從<b>最低、沒被塞住的洞</b>流走：${path.map(s => nm(s.i)).join(' → ')}。${nm(ans)} 的洞${cups[ans].out.length ? '全部被塞住' : '一個都沒有'}，水流不出去，所以最先滿。` };
+        });
+    }
+
+    // ── 拼齒輪 ── 釘子的間隔挑過：兩個齒輪不是剛好咬住，就是明顯放不下或碰不到
+    const U = 20, SIZE = { S: 1, L: 2 }, TEETH = { S: 8, L: 16 };
+    const okGap = (dx, dy) => { const d = Math.hypot(dx, dy); return d >= 2 && [2, 3, 4].every(k => Math.abs(d - k) < 1e-9 || d < k || d > k + 0.49); };
+    function buildRun(q, put) {      // put：{釘子編號: 'S' 或 'L'}
+        const g = [{ ...q.a, k: q.a.s }, { ...q.b, k: q.b.s }], ids = [-1, -2];
+        for (const p in put) if (put[p]) { g.push({ ...q.pegs[p], k: put[p] }); ids.push(+p); }
+        const gears = g.map(o => ({ x: o.x * U, y: o.y * U, t: TEETH[o.k], ph: 0 })), edges = [];
+        for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const d = Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y), s = SIZE[g[i].k] + SIZE[g[j].k]; if (d < s - 1e-9) return { clash: [ids[i], ids[j]], gears, ids }; if (Math.abs(d - s) < 1e-9) edges.push([i, j]); }
+        const r = runGears(gears, edges, 0); setPhases(gears, edges, 0);
+        return { gears, edges, ids, w: r.w.map(v => v * q.dir), jam: r.jam, on: r.dep[1] >= 0, ok: !r.jam && r.dep[1] >= 0 && r.w[1] * q.dir * q.want > 0, steps: r.dep[1] };
+    }
+    // 初級是一條路接到底；中級以上中間有兩種走法：放 1 個小的（換 2 次方向），或繞過去放 2 個大的（換 3 次），轉出來的方向剛好相反
+    function genBuild(lv, rnd) {
+        const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+        return until(() => {
+            const nodes = [], extra = lv === 1 ? 1 : lv - 1, before = ri(rnd, 0, extra), side = pickOne(rnd, [1, -1]); let at = { x: 0, y: 0, s: rnd() < 0.6 || !before && lv > 1 ? 'S' : 'L' }; nodes.push(at);
+            const grow = s => { const d = pickOne(rnd, [DIR[0], ...DIR]), r = SIZE[at.s] + SIZE[s]; at = { x: at.x + d[0] * r, y: at.y + d[1] * r, s }; nodes.push(at); }, size = () => rnd() < 0.55 ? 'S' : 'L';
+            let small = [], big = [], a, b, chain;
+            if (lv === 1) { for (let i = 0; i < 3; i++) grow(size()); a = nodes[0]; b = at; chain = nodes.slice(1, -1); }
+            else {
+                for (let i = 1; i <= before; i++) grow(i === before ? 'S' : size());
+                const d = pickOne(rnd, [DIR[0], DIR[0], DIR[1], DIR[3]]), e = [-d[1] * side, d[0] * side], P = at, mk = (u, v, s) => ({ x: P.x + d[0] * u + e[0] * v, y: P.y + d[1] * u + e[1] * v, s });
+                small = [mk(2, 0, 'S')]; big = [mk(0, 3, 'L'), mk(4, 3, 'L')]; at = mk(4, 0, 'S'); nodes.push(at);
+                for (let i = before; i < extra; i++) grow(size());
+                a = nodes[0]; b = at; chain = nodes.slice(1, -1);
+            }
+            const own = [...chain, ...small, ...big], everyone = [a, b, ...own], x0 = Math.min(...everyone.map(o => o.x - SIZE[o.s])), x1 = Math.max(...everyone.map(o => o.x + SIZE[o.s])), y0 = Math.min(...everyone.map(o => o.y - SIZE[o.s])), y1 = Math.max(...everyone.map(o => o.y + SIZE[o.s]));
+            if (x1 - x0 > 17 || y1 - y0 > 12 || b.x <= a.x) return null;
+            const ox = Math.floor((18 - x0 - x1) / 2), oy = Math.floor((13 - y0 - y1) / 2); everyone.forEach(o => { o.x += ox; o.y += oy; });
+            const pegs = own.slice(), goal = own.length + (lv === 1 ? 2 : 1), far = (o, p) => Math.hypot(o.x - p.x, o.y - p.y) >= SIZE[p.s] + 1;
+            for (let t = 0; t < 80 && pegs.length < goal; t++) { const c = { x: ri(rnd, 1, 17), y: ri(rnd, 1, 12), s: 'S' }; if (far(c, a) && far(c, b) && [a, b, ...pegs].every(o => okGap(o.x - c.x, o.y - c.y))) pegs.push(c); }
+            const all = [a, b, ...pegs]; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) if (!okGap(all[i].x - all[j].x, all[i].y - all[j].y)) return null;
+            const tray = { S: 0, L: 0 }; own.forEach(o => tray[o.s]++);
+            const mixed = shuffle(rnd, pegs), q = { a, b, pegs: mixed, tray, dir: rnd() < 0.5 ? 1 : -1, want: 1, hand: true }, putOf = list => { const o = {}; list.forEach(p => { o[mixed.indexOf(p)] = p.s; }); return o; };
+            if (buildRun(q, {}).on) return null;      // 什麼都不放，紅色和藍色就已經碰在一起
+            const ways = (lv === 1 ? [chain] : [[...chain, ...small], [...chain, ...big]]).map(l => { const put = putOf(l), r = buildRun(q, put); return { put, r }; });
+            if (ways.some(w => w.r.clash || w.r.jam || !w.r.on) || lv > 1 && ways[0].r.w[1] * ways[1].r.w[1] > 0) return null;
+            const good = pickOne(rnd, ways); q.want = Math.sign(good.r.w[1]); q.sol = good.put; q.steps = good.r.steps;
+            q.ask = `把齒輪放到釘子上，讓紅色帶動藍色往<b>${q.want > 0 ? '順時針 ↻' : '逆時針 ↺'}</b>轉。${lv > 1 ? '（不用全部用完）' : ''}`; return q;
+        });
+    }
+    const GEN = { gear: genGear, ratio: genRatio, belt: genBelt, lever: genLever, relay: genRelay, pulley: genPulley, press: genPress, stack: genStack, link: genLink, brace: genBrace, water: genWater, build: genBuild };
+    // #endregion
+
+    // ════ 畫圖：每個遊戲一個函式 (q, T, st)，T 是答完之後過了幾秒（還沒答是 null），回傳整張 SVG 的內容 ════
+    const f1 = x => x.toFixed(1), ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const line = (x1, y1, x2, y2, c) => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="${c}"/>`;
+    const circ = (x, y, r, c) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" class="${c}"/>`;
+    const rect = (x, y, w, h, c, r = 3) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" class="${c}"/>`;
+    const text = (x, y, t, c = 'tx', s = 13) => `<text x="${f1(x)}" y="${f1(y)}" class="${c}" font-size="${s}">${t}</text>`;
+    const toothCache = {};
+    function toothPath(t, m) {      // 每個齒 4 個點：齒根、齒頂、齒頂、齒根；角度 0 的地方剛好是齒的正中間
+        const k = t + '-' + m; if (toothCache[k]) return toothCache[k]; const r = gearR(t, m), a = TAU / t; let d = '';
+        for (let i = 0; i < t; i++) for (const [o, h] of [[-0.31, -1], [-0.14, 0.8], [0.14, 0.8], [0.31, -1]]) { const an = (i + o) * a, R = r + h * m * 0.95; d += (d ? 'L' : 'M') + f1(R * Math.cos(an)) + ' ' + f1(R * Math.sin(an)); }
+        return toothCache[k] = d + 'Z';
+    }
+    function gearSvg(g, rot, cls, m = TOOTH) {
+        const r = gearR(g.t, m), holes = r > 26 ? [0, 1, 2, 3].map(i => circ(r * 0.52 * Math.cos(i * TAU / 4 + 0.6), r * 0.52 * Math.sin(i * TAU / 4 + 0.6), r * 0.15, 'hole')).join('') : '';
+        return `<g transform="translate(${f1(g.x)} ${f1(g.y)}) rotate(${(rot * 360 / TAU).toFixed(2)})"><path d="${toothPath(g.t, m)}" class="gear ${cls}"/>${holes}${circ(r - m * 1.9, 0, 2.6, 'dot')}</g>${circ(g.x, g.y, 4, 'hub')}`;
+    }
+    // 轉動方向的箭頭；dir 正的是順時針
+    function spin(x, y, r, dir, c = 'arrow') {
+        const a0 = dir > 0 ? -2.5 : -0.64, a1 = dir > 0 ? -0.3 : -2.84, p = a => [x + r * Math.cos(a), y + r * Math.sin(a)], [sx, sy] = p(a0), [ex, ey] = p(a1), t = a1 + (dir > 0 ? 1 : -1) * Math.PI / 2, h = 7;
+        const tip = [ex + h * Math.cos(t), ey + h * Math.sin(t)], l = [ex + h * 0.7 * Math.cos(a1), ey + h * 0.7 * Math.sin(a1)], n = [ex - h * 0.7 * Math.cos(a1), ey - h * 0.7 * Math.sin(a1)];
+        return `<path d="M${f1(sx)} ${f1(sy)}A${f1(r)} ${f1(r)} 0 0 ${dir > 0 ? 1 : 0} ${f1(ex)} ${f1(ey)}" class="${c}"/><path d="M${tip.map(f1)}L${l.map(f1)}L${n.map(f1)}Z" class="${c} fill"/>`;
+    }
+    const vArrow = (x, y, dir, len = 24) => `<path d="M${f1(x)} ${f1(y)}v${dir * len}" class="arrow"/><path d="M${f1(x - 6)} ${f1(y + dir * (len - 1))}h12l-6 ${dir * 9}Z" class="arrow fill"/>`;
+    // 齒輪組很小的時候放大，把畫面用滿（最多 1.6 倍）
+    function fit(list, rad, body, top = 0) { const dx = Math.max(...list.map(g => Math.abs(g.x - W / 2) + rad(g))), dy = Math.max(...list.map(g => Math.abs(g.y - H / 2) + rad(g))), k = Math.max(1, Math.min(1.6, (W / 2 - 14) / dx, (H / 2 - 14 - top) / dy)); return `<g transform="translate(${W / 2} ${H / 2 + top / 2}) scale(${k.toFixed(3)}) translate(${-W / 2} ${-H / 2})">${body}</g>`; }
+    const jig = T => 0.05 * Math.sin(T * 34) * (T % 1.4 < 0.7 ? 1 : 0);      // 卡住：抖一下、停一下
+
+    const DRAW = {
+        gear(q, T) {
+            const go = T !== null, one = (g, i) => gearSvg(g, g.ph + (go ? (q.jam ? (i === q.from ? 1 : 0.3) * jig(T) * q.dir : q.w[i] * T * 0.9) : 0), i === q.from ? 'red' : i === q.to ? 'blue' : go && q.jam && q.ring.includes(i) ? 'bad' : '');
+            return fit(q.gears, g => gearR(g.t) + 5, q.gears.map(one).join('') + q.gears.map((g, i) => i === q.from ? spin(g.x, g.y, gearR(g.t) * 0.6, q.dir) : go && !q.jam ? spin(g.x, g.y, gearR(g.t) * 0.6, q.w[i], i === q.to ? 'arrow' : 'arrow soft') : i === q.to ? text(g.x, g.y + 7, '？', 'tx lab', 18) : '').join(''));
+        },
+        ratio(q, T) {
+            const p = T === null ? 0 : ease(T / q.dur), turn = q.gears.map(() => 0), M = q.m; turn[0] = q.N * p;
+            const w = [q.N]; if (q.shaft) { w[1] = w[2] = -q.N * q.gears[0].t / q.gears[1].t; w[3] = -w[2] * q.gears[2].t / q.gears[3].t; } else q.gears.slice(1).forEach((g, i) => { w[i + 1] = -w[i] * q.gears[i].t / g.t; });
+            const ord = q.gears.map((_, i) => i); if (q.shaft) { const big = q.gears[1].t > q.gears[2].t ? 1 : 2; ord.splice(ord.indexOf(big), 1); ord.unshift(big); }
+            const lab = (g, i) => { const r = gearR(g.t, M), big = q.shaft && (i === 1 || i === 2) && g.t === Math.max(q.gears[1].t, q.gears[2].t); return text(g.x, big ? g.y + r + 15 : g.y + (r < 20 ? 4.5 : 17), g.t + (big ? ' 齒' : r < 20 ? '' : ' 齒'), 'tx lab', r < 20 ? 11 : 13); };
+            return fit(q.gears, g => gearR(g.t, M) + (q.shaft ? 16 : 5), ord.map(i => gearSvg(q.gears[i], q.gears[i].ph + w[i] * p * TAU, q.gears[i].role === 'in' ? 'red' : q.gears[i].role === 'out' ? 'blue' : q.shaft && i === ord[0] ? 'back' : '', M)).join('') + q.gears.map(lab).join(''), 16) +
+                text(10, 22, `紅 ${num(Math.round(q.N * p * 10) / 10)} 圈`, 'tx l redt', 15) + (T === null ? text(W - 10, 22, '藍 ？ 圈', 'tx r bluet', 15) : text(W - 10, 22, `藍 ${num(Math.round(q.out * p * 10) / 10)} 圈`, 'tx r bluet', 15));
+        },
+        belt(q, T) {
+            const t = T || 0, n = q.sh.length; let s = '';
+            const path = b => {
+                const A = q.sh[b.a], B = q.sh[b.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx), k = Math.acos((b.r1 + (b.x ? 1 : -1) * b.r2) / d), P = (c, r, a) => f1(c.x + r * Math.cos(a)) + ' ' + f1(c.y + r * Math.sin(a));
+                return b.x ? `M${P(A, b.r1, th - k)}L${P(B, b.r2, th - k + Math.PI)}A${b.r2} ${b.r2} 0 1 0 ${P(B, b.r2, th + k + Math.PI)}L${P(A, b.r1, th + k)}A${b.r1} ${b.r1} 0 1 1 ${P(A, b.r1, th - k)}Z`
+                    : `M${P(A, b.r1, th - k)}L${P(B, b.r2, th - k)}A${b.r2} ${b.r2} 0 ${k > Math.PI / 2 ? 1 : 0} 1 ${P(B, b.r2, th + k)}L${P(A, b.r1, th + k)}A${b.r1} ${b.r1} 0 ${k < Math.PI / 2 ? 1 : 0} 1 ${P(A, b.r1, th - k)}Z`;
+            };
+            q.sh.forEach((c, i) => {
+                const cls = i === 0 ? 'red' : !q.fast && i === n - 1 ? 'blue' : '', R = Math.max(c.rin, c.rout), r = Math.min(c.rin, c.rout), rot = q.w[i] * t * 1.5 * 57.3;
+                s += `<g transform="translate(${c.x} ${c.y}) rotate(${rot.toFixed(1)})">${circ(0, 0, R, 'gear ' + cls)}${[0, 1, 2].map(j => line(0, 0, (R - 4) * Math.cos(j * TAU / 3), (R - 4) * Math.sin(j * TAU / 3), 'spoke')).join('')}${R - r > 2 ? circ(0, 0, r, 'gear in ' + cls) : ''}${circ(R - 5, 0, 2.8, 'dot')}</g>`;
+            });
+            q.belts.forEach(b => { const d = path(b); s += `<path d="${d}" class="belt"/><path d="${d}" class="belt2" stroke-dashoffset="${f1(-q.w[b.a] * b.r1 * t * 1.5)}"/>`; });
+            q.sh.forEach((c, i) => {
+                const R = Math.max(c.rin, c.rout); s += circ(c.x, c.y, 4, 'hub') + (i === 0 || T !== null ? spin(c.x, c.y, R + 11, q.w[i]) : '');
+                if (q.fast) s += text(c.x, c.y + R + 26, '甲乙丙'[i] + (T === null ? '' : `：${num(Math.abs(q.w[i]))} 圈`), 'tx', 15); else if (i === n - 1 && T === null) s += text(c.x, c.y - R - 9, '？', 'tx', 20);
+            });
+            return s;
+        },
+        lever(q, T, st) {
+            const at = st.at, [l, r] = torque(q, at), U2 = 25, tilt = T === null || !at ? 0 : Math.sign(r - l) * (Math.min(1, T * 1.4) ** 2 * 10) + (l === r ? 2.2 * Math.sin(T * 5) * Math.exp(-T * 1.6) : 0), bx = W / 2, by = 176; let s = '';
+            const box = (p, w, c) => { const h = 20 + w * 4; return rect(bx + p * U2 - 11, by - 5 - h, 22, h, 'box ' + c) + text(bx + p * U2, by - 5 - h / 2 + 5, w, 'tx on', 14); };
+            s += `<path d="M${bx} ${by + 4}l-20 46h40Z" class="stand"/>` + rect(20, 222, W - 40, 7, 'ground');
+            if (T === null || !at) s += [-1, 1].map(d => rect(bx + d * 138 - 4, by + 5, 8, 41, 'prop')).join('');
+            let b = rect(bx - 163, by - 5, 326, 10, 'beam', 4);
+            for (let p = -6; p <= 6; p++) if (p) b += line(bx + p * U2, by - 5, bx + p * U2, by + 5, 'tick') + text(bx + p * U2, by + 21, Math.abs(p), 'tx dim', 12);
+            q.put.forEach(o => { b += box(o.p, o.w, ''); }); if (at) b += box(at, q.w, 'blue');
+            if (!st.done) for (let p = -6; p <= 6; p++) if (p && !q.put.some(o => o.p === p)) b += `<g data-tap="${p}" role="button" tabindex="0" aria-label="${p < 0 ? '左' : '右'}邊第 ${Math.abs(p)} 格">${rect(bx + p * U2 - 12.5, by - 62, 25, 92, 'hit')}${at === p ? '' : `<path d="M${bx + p * U2} ${by - 20}v10m-4-4l4 4l4-4" class="drop"/>`}</g>`;
+            s += `<g transform="rotate(${tilt.toFixed(2)} ${bx} ${by})">${b}</g>` + circ(bx, by + 2, 4, 'hub') + rect(bx - 16, 26, 32, 30, 'box blue') + text(bx, 46, q.w, 'tx on', 15) + text(bx, 74, '公斤，放哪裡？', 'tx dim', 12);
+            if (at && T !== null) s += text(26, 40, l, 'tx l', 24) + text(W - 26, 40, r, 'tx r', 24) + text(26, 56, '左邊', 'tx l dim', 12) + text(W - 26, 56, '右邊', 'tx r dim', 12);
+            return s;
+        },
+        relay(q, T) {
+            const k = T === null ? 0 : Math.sin(Math.min(T * 1.3, Math.PI / 2)) * (T > 1.6 ? 0.5 + 0.5 * Math.cos((T - 1.6) * 2.2) : 1), A = 20; let s = '';
+            q.L.forEach((l, i) => {
+                const y0 = l.y + q.d[i] * A * k, y1 = l.y + q.d[i + 1] * A * k, m = (y1 - y0) / (l.b - l.a), at = x => y0 + m * (x - l.a), xa = Math.min(l.a, l.p) - 5, xb = Math.max(l.b, l.p) + 5;
+                if (i) s += line(l.a, q.L[i - 1].y + q.d[i] * A * k, l.a, y0, 'rod');
+                s += `<path d="M${f1(l.p)} ${l.y}l-10 22h20Z" class="stand"/>` + line(l.p - 15, l.y + 23, l.p + 15, l.y + 23, 'rod') + line(xa, at(xa), xb, at(xb), 'bar') + circ(l.p, l.y, 4, 'hub');
+                if (i) s += circ(l.a, y0, 4.5, 'pin') + circ(l.a, q.L[i - 1].y + q.d[i] * A * k, 4.5, 'pin');
+            });
+            const a = q.L[0], z = q.L[q.L.length - 1], ya = a.y + q.d[0] * A * k, yz = z.y + q.d[q.L.length] * A * k, dir = Math.sign(q.d[0]), dz = Math.sign(q.d[q.L.length]);
+            s += circ(a.a, ya, 9, 'gear red') + circ(z.b, yz, 9, 'gear blue') + vArrow(a.a, dir > 0 ? a.y - 52 : a.y + 62, dir);
+            return s + (T === null ? text(z.b + 1, z.y - 18, '？', 'tx', 20) : vArrow(z.b, dz > 0 ? z.y - 52 : z.y + 62, dz));
+        },
+        pulley(q, T) {
+            const { X, tops, bots, low, r } = pulleyLayout(q.n, q.up), lift = (T === null ? 0 : ease(T / 1.8)) * Math.min(28, 62 / q.n), ty = 62, by = 150 - lift, bar = by + 24, last = X.length - 1, hand = q.up ? 104 - lift * q.n : 128 + lift * q.n, on = T !== null; let s = '';
+            s += rect(Math.min(X[0], X[last]) - 34, 12, X[last] - X[0] + 68, 10, 'ground') + rect(20, 246, W - 40, 7, 'ground');
+            tops.forEach(x => { s += line(x, 22, x, ty, 'rod'); });
+            X.forEach((x, i) => {      // 第 i 段繩子的上下兩端
+                let y0 = i === 0 ? (low ? 22 : ty) : ty, y1 = i === 0 && !low ? bar : by; if (q.n === 1 && i === 0) y1 = bar; if (i === last) q.up ? y0 = hand : y1 = hand;
+                const hold = on && i < q.n; s += line(x, y0, x, y1, 'rope' + (hold ? ' hot' : ''));
+            });
+            const arc = (x, y, up) => `<path d="M${f1(x - r)} ${f1(y)}A${r} ${r} 0 0 ${up ? 1 : 0} ${f1(x + r)} ${f1(y)}" class="rope"/>`;
+            const wheel = (x, y, d) => circ(x, y, r - 1.5, 'gear') + `<g transform="rotate(${f1(d)} ${f1(x)} ${f1(y)})">${line(x - r + 4, y, x + r - 4, y, 'spoke')}</g>` + circ(x, y, 3, 'hub');
+            bots.forEach((x, i) => { s += wheel(x, by, lift * (q.n - i * 2) * 4) + arc(x, by, false) + line(x, by, x, bar, 'rod'); }); tops.forEach((x, i) => { s += wheel(x, ty, lift * (i + 1) * 8) + arc(x, ty, true); });
+            const bx0 = Math.min(...bots, low ? 999 : X[0]), bx1 = Math.max(...bots, low ? -1 : X[0]), cx = (bx0 + bx1) / 2; if (bx1 > bx0) s += line(bx0, bar, bx1, bar, 'bar');
+            s += line(cx, bar, cx, bar + 12, 'rod') + rect(cx - 33, bar + 12, 66, 32, 'box') + text(cx, bar + 33, q.kg + ' 公斤', 'tx on', 14);
+            s += circ(X[last], hand, 7, 'gear red') + vArrow(X[last] + 17, q.up ? hand + 12 : hand - 14, q.up ? -1 : 1, 20);
+            if (on) X.slice(0, q.n).forEach((x, i) => { const y = (ty + by) / 2 - 2; s += circ(x, y, 8.5, 'num') + text(x, y + 4.5, i + 1, 'tx dark', 12); });
+            if (on) s += text(W - 14, 90, q.len ? `升高 ${q.h} 公尺` : `每段 ${num(q.kg / q.n)} 公斤`, 'tx r', 14) + (q.len ? text(W - 14, 110, `拉 ${q.n * q.h} 公尺`, 'tx r redt', 14) : '');
+            else if (q.len) s += text(W - 14, 90, `要升高 ${q.h} 公尺`, 'tx r', 14);
+            return s;
+        },
+        press(q, T) {
+            const u = 30, wl = q.a * u, wr = q.b * u, gap = 46, x0 = (W - wl - wr - gap) / 2, xr = x0 + wl + gap, k = T === null ? 0 : q.dist ? ease(T / 1.6) : 0.2 * Math.sin(T * 6) * Math.exp(-T * 1.8), max = Math.max(1, q.a / q.b), dl = 40 / max * k,      // 問力氣的題目答對就是停在原地，只晃一下
+                dr = dl * q.a / q.b, y0 = 136, yl = y0 + dl, yr = y0 - dr, bot = 232, ch = 200; let s = '';
+            s += `<path d="M${x0} ${f1(yl)}V${bot}H${xr + wr}V${f1(yr)}H${xr}V${ch}H${x0 + wl}V${f1(yl)}Z" class="water"/><path d="M${x0} 76V${bot}H${xr + wr}V76M${x0 + wl} 76V${ch}H${xr}V76" class="wall"/>`;
+            s += rect(x0 + 2, yl - 10, wl - 4, 10, 'bar2') + rect(xr + 2, yr - 10, wr - 4, 10, 'bar2');
+            const load = (x, w, y, v, c) => { const bw = Math.max(26, Math.min(w - 4, 62)); return rect(x + w / 2 - bw / 2, y - 42, bw, 32, 'box ' + c) + text(x + w / 2, y - 21, v, 'tx on', 15); };
+            if (!q.dist) s += load(x0, wl, yl, q.hide === 'L' && T === null ? '？' : q.L, q.hide === 'L' ? 'blue' : '') + load(xr, wr, yr, q.hide === 'R' && T === null ? '？' : q.R, q.hide === 'R' ? 'blue' : '');
+            else s += vArrow(x0 + wl / 2, yl - 46, 1) + text(x0 + wl / 2, yl - 54, q.d + ' 公分', 'tx', 14) + vArrow(xr + wr / 2, yr - 16, -1) + text(xr + wr / 2, yr - 56, (T === null ? '？' : q.up) + ' 公分', 'tx bluet', 14) + (T === null ? '' : line(x0, y0, x0 + wl, y0, 'dash') + line(xr, y0, xr + wr, y0, 'dash'));
+            return s + text(x0 + wl / 2, 250, '面積 ' + q.a, 'tx', 14) + text(xr + wr / 2, 250, '面積 ' + q.b, 'tx', 14);
+        },
+        stack(q, T, st) {
+            const base = 222; let s = rect(8, base, W - 16, 7, 'ground');
+            q.cols.forEach((c, j) => {
+                const bad = c.bad ? c.bad.i : 99, t = T === null ? 0 : Math.max(0, T - 0.9), side = c.bad ? Math.sign(c.bad.c - c.xs[bad]) : 1, a = Math.min(2.1, 1.5 * t * t) * 57.3 * side, px = c.bad ? c.x + c.xs[bad] + side * BW / 2 : 0, py = base - (bad + 1) * BH, drop = Math.max(0, t - 0.95) ** 2 * 260, blk = i => rect(c.x + c.xs[i] - BW / 2, base - (i + 1) * BH, BW, BH - 1, 'brick b' + (i % 3), 2);
+                s += c.xs.map((_, i) => i <= bad ? blk(i) : '').join('');
+                if (c.bad && drop < 160) s += `<g transform="translate(0 ${f1(Math.min(drop, 160))}) rotate(${f1(a)} ${f1(px)} ${f1(py)})" opacity="${f1(1 - Math.min(1, drop / 160))}">${c.xs.map((_, i) => i > bad ? blk(i) : '').join('')}</g>`;
+                if (T !== null) { const m = c.bad || stackMargins(c.xs).reduce((p, o) => o.m < p.m ? o : p), x = c.x + m.c, y = base - (m.i + 1) * BH; s += line(x, y - 34, x, y + 12, 'dash ' + (c.bad ? 'redl' : 'okl')) + circ(x, y - 34, 4.5, 'com'); }
+                s += text(c.x, 249, '甲乙丙'[j] + (T === null ? '' : c.bad ? ' 倒' : ' 穩'), 'tx', 16) + (st.done ? '' : `<g data-tap="${j}" role="button" tabindex="0" aria-label="${'甲乙丙'[j]}">${rect(c.x - 57, 20, 114, 236, 'hit')}</g>`);
+            });
+            return s;
+        },
+        link(q, T) {
+            const L = LINKS[q.kind], sp = 1.9, a = q.a0 + (T || 0) * sp * q.dir, J = L.f(a, q.pt), fx = p => q.flip ? [W - p[0], p[1]] : p, ln = (p, r, c) => line(...fx(p), ...fx(r), c), dot = (p, r, c) => circ(...fx(p), r, c); let s = '';
+            if (T !== null) { const m = Math.min(TAU, T * sp), N = Math.ceil(m / 0.09); let d = ''; for (let i = 0; i <= N; i++) { const p = fx(L.f(q.a0 + q.dir * m * i / N, q.pt).P); d += (i ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1]); } s += `<path d="${d}" class="trace"/>`; }
+            const axis = p => { const [x, y] = fx(p); return `<path d="M${f1(x)} ${f1(y)}l-11 20h22Z" class="stand"/>` + line(x - 16, y + 21, x + 16, y + 21, 'rod'); };
+            if (q.kind === 'cross') { s = rect(66, 124, 228, 12, 'slot', 6) + rect(174, 16, 12, 228, 'slot', 6) + s + ln(J.A, J.S, 'bar') + dot(J.A, 8, 'gear') + dot(J.S, 8, 'gear'); return s + dot(J.P, 6.5, 'pen'); }
+            if (q.kind === 'slider') { const [x0] = fx([174, 0]), [x1] = fx([280, 0]); s = rect(Math.min(x0, x1) - 8, 113, 122, 4, 'ground') + rect(Math.min(x0, x1) - 8, 143, 122, 4, 'ground') + s; }
+            s = axis(J.O) + (J.Q ? axis(J.Q) : '') + s;
+            if (q.kind === 'slider') { const p = fx(J.S); s += rect(p[0] - 17, p[1] - 12, 34, 24, 'box'); }
+            if (J.T) s += `<path d="M${fx(J.A).map(f1)}L${fx(J.T).map(f1)}L${fx(J.S).map(f1)}Z" class="plate"/>`;
+            s += ln(J.O, J.A, 'bar green') + (J.Q ? ln(J.Q, J.S, 'bar') : '') + ln(J.A, J.S, 'bar') + dot(J.O, 5, 'hub') + (J.Q ? dot(J.Q, 5, 'hub') : '') + dot(J.A, 5, 'pin') + dot(J.S, 5, 'pin');
+            return s + dot(J.P, 6.5, 'pen');
+        },
+        brace(q, T, st) {
+            const c = q.R === 3 ? 62 : q.C === 3 ? 82 : 92, on = [...q.given, ...st.put], g = braceGroups(q.R, q.C, on), cnt = {}; g.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; });
+            const keep = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], free = [...new Set(g)].filter(x => x !== keep), amp = T === null ? 0 : groupCount(g) === 1 ? 0 : 0.24 * Math.sin(T * 3) * Math.min(1, T * 2), ang = g.map(x => x === keep ? 0 : amp * (free.indexOf(x) % 2 ? -1 : 1));
+            const P = []; for (let r = 0; r <= q.R; r++) for (let k = 0; k <= q.C; k++) { let x = 0, y = 0; for (let j = 0; j < k; j++) { x += c * Math.cos(ang[q.R + j]); y += c * Math.sin(ang[q.R + j]); } for (let i = 0; i < r; i++) { x -= c * Math.sin(ang[i]); y += c * Math.cos(ang[i]); } P.push([x, y]); }
+            const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, hit = T !== null && groupCount(g) === 1 ? 1.2 * Math.sin(T * 30) * Math.exp(-T * 4) : 0; P.forEach(p => { p[0] += W / 2 - mx + hit; p[1] += H / 2 - my; });
+            const at = (r, k) => P[r * (q.C + 1) + k]; let s = '';
+            for (let r = 0; r < q.R; r++) for (let k = 0; k < q.C; k++) {
+                const id = r * q.C + k, a = at(r, k), b = at(r, k + 1), d = at(r + 1, k), e = at(r + 1, k + 1), mine = st.put.includes(id), giv = q.given.includes(id), pts = [a, b, e, d].map(p => p.map(f1).join(' ')).join('L');
+                s += `<path d="M${pts}Z" class="cell${mine ? ' mine' : giv ? ' giv' : ''}"/>` + (mine || giv ? line(...((r + k) % 2 ? [...a, ...e] : [...b, ...d]), 'bar' + (mine ? ' blueb' : ' grey')) : st.done ? '' : text((a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + 7, '＋', 'tx dim', 20));
+                if (!giv && !st.done) s += `<path d="M${pts}Z" class="hit" data-tap="${id}" role="button" tabindex="0" aria-label="第 ${r + 1} 排第 ${k + 1} 格"/>`;
+            }
+            let bars = ''; for (let r = 0; r <= q.R; r++) for (let k = 0; k <= q.C; k++) { if (k < q.C) bars += line(...at(r, k), ...at(r, k + 1), 'bar'); if (r < q.R) bars += line(...at(r, k), ...at(r + 1, k), 'bar'); }
+            return `<g>${bars}</g>` + s + P.map(p => circ(...p, 5, 'pin')).join('');
+        },
+        water(q, T, st) {
+            const t = T === null ? -1 : T, step = 0.75, hw = q.hw, tall = q.tall; let back = '', wet = '', s = '';
+            const at = {}; q.path.forEach((p, k) => { at[p.i] = k; });
+            q.cups.forEach((c, i) => c.out.forEach(o => {
+                const d = q.cups[o.to], y = c.y + tall * (1 - o.h), x0 = c.x + o.side * hw, x1 = d.x - o.side * 7, pth = `M${f1(x0)} ${f1(y)}H${f1(x1)}V${f1(d.y - 4)}`, k = at[i], run = k !== undefined && q.path[k].out === o && t > k * step + step * 0.7;
+                back += `<path d="${pth}" class="pipe"/><path d="${pth}" class="pipe2"/>` + (run ? `<path d="${pth}V${f1(d.y + tall - 3)}" class="stream"/>` : '');
+                if (o.block) wet += rect(x1 - 7, (y + d.y) / 2 - 3, 14, 7, 'plug', 1.5);
+            }));
+            const c0 = q.cups[0]; if (t >= 0) back += line(c0.x, 0, c0.x, c0.y + tall - 3, 'stream');
+            q.cups.forEach((c, i) => {
+                const k = at[i], o = k === undefined ? null : q.path[k].out, lv = k === undefined ? 0 : Math.max(0, Math.min(1, (t - k * step) / (step * (o ? 0.7 : 1.3)))) * (o ? o.h : 1), h = lv * (tall - 3);
+                s += `<path d="M${f1(c.x - hw)} ${f1(c.y)}h${hw * 2}v${tall}h${-hw * 2}Z" class="cupb"/>` + (h > 0 ? rect(c.x - hw + 1, c.y + tall - 1 - h, hw * 2 - 2, h, 'water', 1) : '') + `<path d="M${f1(c.x - hw)} ${f1(c.y)}v${tall}h${hw * 2}v${-tall}" class="wall${T !== null && i === q.ans ? ' win' : st.pick === i ? ' lose' : ''}"/>` + c.out.map(p => circ(c.x + p.side * hw, c.y + tall * (1 - p.h), 3.4, 'mouth')).join('') + text(c.x, c.y + tall / 2 + 6, q.opts[i], 'tx', 16);
+                if (!st.done) s += `<g data-tap="${i}" role="button" tabindex="0" aria-label="杯子 ${q.opts[i]}">${rect(c.x - 24, c.y - 8, 48, tall + 16, 'hit')}</g>`;
+            });
+            return `<path d="M${c0.x - 12} 0h24v8h-24Z" class="ground"/>` + back + wet + s;
+        },
+        build(q, T, st) {
+            const r = buildRun(q, st.put); let s = '';
+            q.pegs.forEach((p, i) => { if (!st.put[i]) s += circ(p.x * U, p.y * U, 6, 'peg') + circ(p.x * U, p.y * U, 2.2, 'hub'); });
+            const go = T !== null; if (!st.done) q.pegs.forEach((p, i) => { s += `<circle cx="${p.x * U}" cy="${p.y * U}" r="12" class="hit" data-tap="${i}" role="button" tabindex="0" aria-label="釘子 ${i + 1}${st.put[i] ? '，放了' + (st.put[i] === 'S' ? '小' : '大') + '齒輪' : ''}"/>`; });
+            r.gears.forEach((g, i) => { s += gearSvg(g, g.ph + (!go || !r.edges ? 0 : r.jam ? jig(T) : r.w[i] * T * 0.9), i === 0 ? 'red' : i === 1 ? 'blue' : 'mine'); });
+            const A = r.gears[0], B = r.gears[1], rad = g => gearR(g.t) * 0.6; s += spin(A.x, A.y, rad(A), q.dir) + spin(B.x, B.y, gearR(B.t) + 11, q.want, 'arrow goal');
+            if (go && r.on && !r.jam) s += spin(B.x, B.y, rad(B), r.w[1]);
+            return s;
+        },
+    };
+
+    // ════ 要自己動手的三個遊戲：點畫面、檢查、給回饋 ════
+    const HAND = {
+        lever: {
+            init: () => ({ at: 0 }), tap(q, st, k) { st.at = +k; return 'run'; }, solve(q, st) { st.at = q.at; }, ctl: () => '<p class="tip">直接點橫桿上面的格子</p>',
+            judge(q, st) {
+                const [l, r] = torque(q, st.at); if (l === r) return { ok: true, say: `重量 × 離支點幾格，兩邊要一樣大。左邊 ${sumText(q, -1)} = <b>${l}</b>，右邊 ${sumText(q, 1)} = <b>${r}</b>，平衡！` };
+                return { ok: false, say: `左邊 ${l}、右邊 ${r}，<b>${l > r ? '左邊' : '右邊'}往下沉</b>。力道＝重量 × 離支點幾格，再換一格試試。` };
+            },
+        },
+        brace: {
+            init: () => ({ put: [] }), solve(q, st) { st.put = q.sol.slice(); },
+            tap(q, st, k) { k = +k; if (st.put.includes(k)) st.put = st.put.filter(x => x !== k); else if (st.put.length >= q.need) return '斜撐用完了。先點一下剛剛補的，把它拿掉。'; else st.put = [...st.put, k]; return 'move'; },
+            ctl: (q, st) => `<button class="btn" data-do="clear"${st.put.length && !st.done ? '' : ' disabled'}>全部拿掉</button><button class="btn primary" data-do="run"${st.put.length === q.need && !st.done ? '' : ' disabled'}>推推看（${st.put.length}／${q.need}）</button>`, clear(q, st) { st.put = []; },
+            judge(q, st) {
+                if (groupCount(braceGroups(q.R, q.C, [...q.given, ...st.put])) === 1) return { ok: true, say: `三角形不會變形，四邊形會。每一橫排、每一直排都<b>靠斜撐串在一起</b>，推哪裡都不會歪。${q.R} 排 ${q.C} 直至少要 ${q.R} + ${q.C} − 1 = <b>${q.R + q.C - 1} 根</b>有用的。` };
+                return { ok: false, say: '還是會歪。看看<b>哪幾排自己在晃</b>，把會晃的和不會晃的用一根斜撐連起來。' };
+            },
+        },
+        build: {
+            init: q => ({ put: {}, size: q.tray.S ? 'S' : 'L' }), solve(q, st) { st.put = { ...q.sol }; },
+            left: (q, st, s) => q.tray[s] - Object.values(st.put).filter(x => x === s).length,
+            tap(q, st, k) {
+                if (st.put[k]) { delete st.put[k]; return 'move'; }
+                const big = s => s === 'S' ? '小齒輪' : '大齒輪', other = st.size === 'S' ? 'L' : 'S';
+                if (!this.left(q, st, st.size)) { if (!this.left(q, st, other)) return '齒輪用完了。點一下放好的齒輪可以拿下來。'; st.size = other; }
+                st.put[k] = st.size; if (buildRun(q, st.put).clash) { delete st.put[k]; return `這根釘子放不下${big(st.size)}，會撞到旁邊的。`; }
+                return 'move';
+            },
+            ctl(q, st) { const b = (s, n) => `<button class="btn${st.size === s ? ' on' : ''}" data-size="${s}" aria-pressed="${st.size === s}"${st.done ? ' disabled' : ''}>${n} ×${this.left(q, st, s)}</button>`; return b('S', '小') + b('L', '大') + `<button class="btn primary" data-do="run"${st.done ? ' disabled' : ''}>轉轉看</button>`; },
+            judge(q, st) {
+                const r = buildRun(q, st.put); if (r.ok) return { ok: true, say: `接起來了！從紅色到藍色換了 ${r.steps} 次方向，<b>${r.steps % 2 ? '奇數次，跟紅色相反' : '偶數次，跟紅色一樣'}</b>。齒輪大小只影響快慢，不影響方向。` };
+                return { ok: false, say: r.jam ? '卡住了：有齒輪<b>圍成一圈而且是奇數個</b>，方向對不起來，拿掉一個試試。' : r.on ? `接到了，可是<b>方向相反</b>。現在換了 ${r.steps} 次方向，要${q.steps % 2 ? '奇數' : '偶數'}次才對，換另一條路走。` : '藍色還沒有動，中間<b>沒有接起來</b>。齒輪要剛好碰到旁邊的才咬得住。' };
+            },
+        },
+    };
+
+    // ════ 十二個小遊戲 ════
+    const GAMES = [
+        { id: 'gear', name: '齒輪轉哪邊', tag: '齒輪', rule: '咬在一起的兩個齒輪，一定轉<b>反方向</b>。從紅色開始一個一個往藍色數就好；如果有齒輪圍成一圈，數數看是單數還是雙數。' },
+        { id: 'build', name: '拼齒輪', tag: '動手', hand: true, rule: '先選大小，再點釘子；點放好的齒輪可以拿下來。藍色旁邊的虛線箭頭是<b>要轉的方向</b>，中間放幾個齒輪會決定方向。' },
+        { id: 'ratio', name: '會轉幾圈', tag: '齒輪', rule: '兩個齒輪碰在一起，<b>推過的齒數一樣多</b>。先算紅色總共推了幾個齒，再看藍色一圈有幾個齒。' },
+        { id: 'belt', name: '皮帶接力', tag: '皮帶', rule: '皮帶直直套著，兩邊轉<b>同方向</b>；交叉成 8 字就轉<b>反方向</b>。大輪子帶小輪子，小的會轉比較快。' },
+        { id: 'lever', name: '蘋果蹺蹺板', tag: '動手', hand: true, rule: '往下壓的力道 = <b>重量 × 離支點幾格</b>。先算出左右差多少，再想這箱要放哪一格才能補上。' },
+        { id: 'relay', name: '槓桿接力', tag: '槓桿', rule: '一根一根看。三角形的支點在兩端<b>中間</b>，一邊下去另一邊就上來；支點在<b>最旁邊</b>，兩端一起上、一起下。' },
+        { id: 'pulley', name: '滑輪省多少', tag: '滑輪', rule: '不要數滑輪，要數<b>有幾段繩子吊著箱子那一組</b>。每一段分擔一樣多的重量；但是省了力，就要多拉繩子。' },
+        { id: 'press', name: '水壓大力士', tag: '水壓', rule: '水裡的壓力到處一樣，所以<b>面積大幾倍，力氣就大幾倍</b>。但左邊擠過去的水量固定，面積大的那邊會升得比較少。' },
+        { id: 'stack', name: '會不會倒', tag: '重心', rule: '從最上面開始，一層一層看：<b>上面那幾塊合起來的重心</b>，有沒有落在下面那塊積木的範圍裡？只要一層沒有就會倒。' },
+        { id: 'link', name: '紅點畫什麼', tag: '連桿', rule: '先看紅點被什麼限制住：離一個軸<b>永遠一樣遠</b>，就是圓或弧線；<b>卡在軌道裡</b>就是直線；兩種都不是，多半是扁圈。' },
+        { id: 'brace', name: '鐵架補斜撐', tag: '動手', hand: true, rule: '三角形不會變形，四邊形會。點格子補斜撐，讓<b>每一橫排、每一直排</b>都能靠斜撐一個接一個連起來，不要浪費在已經連好的地方。' },
+        { id: 'water', name: '哪杯先滿', tag: '水管', rule: '水漲到<b>最低的洞</b>就會流走，不會再往上漲。如果那個洞的水管被紅色塞子塞住，才會繼續漲到下一個洞。' },
+    ];
+    const byId = Object.fromEntries(GAMES.map(g => [g.id, g])), LEVELS = [1, 1, 2, 2, 3], LV = ['', '簡單', '普通', '困難'];
+
+    const $ = id => document.getElementById(id), STORE = 'jfk-mech-v1';
+    let store = {}; try { store = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { store = {}; }
+    if (typeof store !== 'object' || Array.isArray(store)) store = {};
+    if (!store.stars || typeof store.stars !== 'object') store.stars = {};      // stars 每個遊戲最多幾顆星、rounds 玩完幾輪、mix 綜合測驗最高分
+    const save = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* 存不了照樣能玩 */ } };
+    const starsOf = id => Math.max(0, Math.min(3, Math.floor(store.stars[id]) || 0)), starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+    // R：這一輪（list 每題的 [遊戲, 難度]、res 每題對錯）；Q：現在這一題；st：這一題的狀態
+    let R = null, Q = null, st = null, g = null, t0 = null, raf = 0, seen = [];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'), scene = $('scene'), LOOPS = ['gear', 'belt', 'link', 'relay', 'build'];
+    const DUR = { lever: 4, pulley: 2, press: 3.5, stack: 2.6, brace: 9 };
+    const durOf = () => LOOPS.includes(g.id) ? 1e9 : g.id === 'ratio' ? Q.dur : g.id === 'water' ? Q.path.length * 0.75 + 0.5 : DUR[g.id];
+    function paint(T) { const a = document.activeElement, k = a && a.dataset && scene.contains(a) ? a.dataset.tap : null; scene.innerHTML = DRAW[g.id](Q, T, st); if (k !== null) { const e = scene.querySelector(`[data-tap="${k}"]`); if (e) e.focus({ preventScroll: true }); } }
+    function play() {
+        cancelAnimationFrame(raf); t0 = performance.now();
+        if (calm.matches) { t0 = null; return paint(g.id === 'link' ? 3.4 : g.id === 'relay' ? 1.3 : g.id === 'brace' ? 0.5 : LOOPS.includes(g.id) ? 0.2 : durOf()); }      // 減少動態效果：直接畫結果
+        const tick = now => { const T = Math.max(0, (now - t0) / 1000), d = durOf(); paint(Math.min(T, d)); if (T < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
+    }
+    const still = () => { cancelAnimationFrame(raf); paint(null); };
+
+    const THUMB = ['<circle cx="20" cy="13" r="10"/>', '<path d="M4 13H36"/>', '<path d="M6 20A19 19 0 0 1 34 20"/>', '<ellipse cx="20" cy="13" rx="16" ry="7"/>'];
+    function controls() {
+        const c = $('ctl'); c.style.setProperty('--n', g.hand ? 3 : Q.only ? 1 : Q.opts.length);
+        c.className = 'ctl' + (g.hand ? ' hand' : '');
+        c.innerHTML = g.hand ? HAND[g.id].ctl(Q, st) : Q.only ? '<p class="tip">直接點上面的杯子</p>' : Q.opts.map((o, i) => `<button class="btn opt${st.done ? i === Q.ans ? ' ok' : i === st.pick ? ' no' : '' : ''}" data-opt="${i}"${st.done ? ' disabled' : ''}>${Q.shape ? `<svg viewBox="0 0 40 26" aria-hidden="true">${THUMB[i]}</svg>` : ''}${o}</button>`).join('');
+        $('next').disabled = !st.done; $('hint').textContent = st.done ? '再看一次' : g.hand && st.miss ? '看答案' : '提示';
+    }
+    const say = (t, cls = '') => { $('fb').className = 'fb ' + cls; $('fb').innerHTML = t; };      // 都是自己寫的句子，沒有使用者輸入
+    function dots() { $('dots').innerHTML = R.list.map((_, i) => `<i class="${R.res[i] === true ? 'ok' : R.res[i] === false ? 'no' : i === R.i ? 'now' : ''}"></i>`).join(''); $('dots').setAttribute('aria-label', `第 ${R.i + 1} 題，共 ${R.list.length} 題，答對 ${R.res.filter(x => x).length} 題`); }
+    function load() {
+        const [id, lv] = R.list[R.i]; g = byId[id]; let key;
+        for (let k = 0; k < 30; k++) { Q = GEN[id](lv, Math.random); key = id + Q.ask + (Q.ans ?? JSON.stringify(Q.put || Q.pegs || Q.given)) + (Q.kind || '') + (Q.pt || ''); if (!seen.includes(key)) break; }      // 最近出過的先不要
+        seen = [...seen, key].slice(-12); if (id === 'ratio') Q.dur = Math.max(2.5, Math.min(6, Math.max(Q.N, Q.out) * 0.8));
+        st = { ...(g.hand ? HAND[id].init(Q) : {}), done: false, miss: false, pick: -1 };
+        $('gname').textContent = (R.mix ? '綜合測驗・' : '') + g.name; $('glv').textContent = LV[lv]; $('ask').innerHTML = Q.ask; say('先自己想想看，想不到再按「提示」。', 'idle'); $('next').textContent = R.i === R.list.length - 1 ? '看成績' : '下一題'; dots(); controls(); still();
+    }
+    function finishQ(ok, why, head) { st.done = true; if (R.res[R.i] === undefined) R.res[R.i] = ok; dots(); controls(); say((head || (ok ? '<b class="y">答對了！</b>' : '<b class="n">答錯了。</b>')) + why, ok || head ? 'good' : 'bad'); play(); }
+    function choose(i) { if (!Q || st.done || g.hand || !(i in Q.opts)) return; st.pick = i; finishQ(i === Q.ans, Q.why); }
+    function act(r) {      // 動手的題目：'run' 檢查、'move' 只是動了一下、其他是提醒的話
+        if (r === 'run') {
+            const j = HAND[g.id].judge(Q, st); if (j.ok) return finishQ(!st.miss, j.say, st.miss ? '<b class="y">成功了！</b>' : '');
+            st.miss = true; R.res[R.i] = false; dots(); controls(); say(j.say, 'bad'); return play();
+        }
+        if (r !== 'move') { say(r, 'bad'); return; }
+        controls(); still(); if ($('fb').classList.contains('bad')) say('改好了就再試一次。', 'idle');
+    }
+    function tap(k) { if (!Q || st.done) return; if (Q.tap) return choose(+k); if (g.hand) act(HAND[g.id].tap(Q, st, k)); }
+    function next() { if (!st || !st.done) return; if (++R.i < R.list.length) return load(); R.i--; finish(); }
+    function start(id) {
+        if (window.jfkResultHide) jfkResultHide(); const mix = id === 'mix';
+        R = { id, mix, i: 0, res: [], list: mix ? shuffle(Math.random, GAMES.map(x => x.id)).map((x, i) => [x, i < 4 ? 1 : i < 9 ? 2 : 3]) : LEVELS.map(l => [id, l]) };
+        $('menu').hidden = true; $('play').hidden = false; scrollTo(0, 0); load();
+    }
+    function menu() { cancelAnimationFrame(raf); Q = R = null; if (window.jfkResultHide) jfkResultHide(); $('play').hidden = true; $('menu').hidden = false; cards(); }
+    function finish() {
+        cancelAnimationFrame(raf); const n = R.res.filter(x => x).length, all = R.list.length, id = R.id; let icon = '🔧', title, lines, rec = false; store.rounds = (Number(store.rounds) || 0) + 1;
+        if (R.mix) {
+            rec = n > (Number(store.mix) || 0); if (rec) store.mix = n; save(); icon = n >= 10 ? '🏆' : '⚙️'; title = `綜合測驗 ${n}／${all}`;
+            const miss = [...new Set(R.list.filter((_, i) => !R.res[i]).map(x => byId[x[0]].name))]; lines = [miss.length ? '再練練：' + miss.slice(0, 4).join('、') + (miss.length > 4 ? '…' : '') : '十二種機械全部答對！', n >= 9 ? '答對 9 題以上，送果汁龍 2 瓶蘋果汁' : '答對 9 題就有 2 瓶蘋果汁'];
+            if (window.jfkReward && n >= 9) jfkReward('mech', 2, n >= 10 ? { gift: 'gear' } : {});
+        } else {
+            const s = n === 5 ? 3 : n === 4 ? 2 : n === 3 ? 1 : 0; rec = s > starsOf(id); if (rec) store.stars[id] = s; save(); icon = s ? '⭐' : '🔧'; title = `${g.name} ${n}／${all}　${starText(s)}`;
+            lines = [s === 3 ? '全部一次答對，太強了！' : s ? '全部一次答對就有 3 顆星' : '答對 3 題就有星星，看一下解說再來一次']; if (window.jfkReward && s) jfkReward('mech', 1);
+        }
+        if (window.jfkPetCheer && n >= all * 0.8) jfkPetCheer('你好會看機械！');
+        menu(); history.replaceState(null, '', location.pathname + location.search);
+        if (window.jfkResult) jfkResult({ icon, title, lines, record: rec, again: () => go(id), againLabel: '再玩一輪' });
+    }
+
+    // ════ 選單：每張卡的小圖就是那個遊戲的一題 ════
+    let drawn = false;
+    function cards() {
+        if (!drawn) {
+            $('grid').innerHTML = GAMES.map((x, i) => { const r = seeded(x.cover || 11 + i), q = GEN[x.id](x.id === 'build' || x.id === 'link' ? 2 : 1, r), s = { ...(x.hand ? HAND[x.id].init(q) : {}), done: true }; if (x.id === 'build' || x.id === 'brace') HAND[x.id].solve(q, s); return `<button class="gcard" data-go="${x.id}"><svg viewBox="0 0 ${W} ${H}" class="sc" aria-hidden="true">${DRAW[x.id](q, null, s)}</svg><span class="gt"><b>${x.name}</b><span class="st" data-st="${x.id}"></span></span>${x.hand ? '<em>動手</em>' : ''}</button>`; }).join(''); drawn = true;
+        }
+        let sum = 0; GAMES.forEach(x => { const n = starsOf(x.id), e = document.querySelector(`[data-st="${x.id}"]`); sum += n; e.textContent = starText(n); e.setAttribute('aria-label', n + ' 顆星'); });
+        $('sum').textContent = `${sum}／${GAMES.length * 3}`; $('mixbest').textContent = store.mix ? `最高 ${Number(store.mix) || 0}／12` : '還沒玩過';
+    }
+    $('rules').innerHTML = GAMES.map(x => `<li><b>${x.name}</b>：${x.rule}</li>`).join('');
+
+    function go(id) { if (location.hash === '#' + id) start(id); else location.hash = id; }
+    function route() { const id = location.hash.slice(1); if (byId[id] || id === 'mix') start(id); else menu(); }
+    addEventListener('hashchange', route);
+    document.addEventListener('click', e => {
+        const b = e.target.closest('[data-go], [data-opt], [data-do], [data-size]'); if (!b || b.disabled) return; const d = b.dataset;
+        if (d.go) go(d.go); else if (d.opt) choose(+d.opt); else if (d.size) { st.size = d.size; controls(); } else if (d.do === 'run') act('run'); else if (d.do === 'clear') { HAND[g.id].clear(Q, st); act('move'); }
+    });
+    // 點畫面：拼齒輪的釘子很小，所以算離手指最近的那根；其他的直接看點到哪一塊
+    scene.addEventListener('click', e => {
+        if (!Q || st.done) return;
+        if (g.id === 'build') {
+            const r = scene.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, near = Q.pegs.map((p, i) => [Math.hypot(p.x * U - x, p.y * U - y) - (st.put[i] === 'L' ? 18 : 0), i]).sort((a, b) => a[0] - b[0])[0];
+            if (near[0] < 24) tap(near[1]); return;
+        }
+        const k = e.target.closest('[data-tap]'); if (k) tap(k.dataset.tap);
+    });
+    scene.addEventListener('keydown', e => { const k = e.target.closest('[data-tap]'); if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); tap(k.dataset.tap); } });
+    document.addEventListener('keydown', e => {
+        if (!R || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^[1-9]$/.test(e.key) && !Q.only) choose(e.key - 1); else if (e.key === 'Enter' && st.done && !e.target.closest('button, a')) next();
+    });
+    $('next').onclick = next; $('quit').onclick = () => { history.replaceState(null, '', location.pathname + location.search); menu(); scrollTo(0, 0); };
+    $('hint').onclick = () => { if (st.done) return play(); if (g.hand && st.miss) { HAND[g.id].solve(Q, st); return finishQ(false, HAND[g.id].judge(Q, st).say, '<b>答案是這樣。</b>'); } say('<b>提示：</b>' + g.rule, 'idle'); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && t0 !== null && st && st.done && R) play(); });
+    route();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>自己做機械推理（教學範例）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 460px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  svg { width: 100%; border: 2px solid #333; border-radius: 8px; background: #fffdf5; }
+  button { min-height: 40px; padding: 0 1rem; }
+  p[id] { min-height: 1.6em; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>機械推理小練習</h1>
+<h2>① 藍色齒輪轉哪邊？</h2>
+<p>紅色往順時針轉。</p>
+<svg id="gears" viewBox="0 0 360 200"></svg>
+<p id="msg1"></p>
+<button data-a="1">順時針</button> <button data-a="-1">逆時針</button> <button id="again">換一題</button>
+
+<h2>② 補斜撐</h2>
+<p>點格子加上或拿掉斜撐，看鐵架會不會晃。</p>
+<svg id="frame" viewBox="0 0 360 260"></svg>
+<p id="msg2"></p>
+
+<script>
+// #region turn
+// 從紅色齒輪開始，一個接一個往外走。每經過一次咬合，方向就相反，速度照齒數比例換算。
+// 走到已經算過的齒輪時比對一下：對不起來，就是繞成一圈而且卡死了。
+// edges 例：[[0, 1], [1, 2]] 表示 0 號咬 1 號、1 號咬 2 號。轉速正的是順時針。
+function turn(teeth, edges, start) {
+  const speed = teeth.map(() => null), todo = [start];
+  speed[start] = 1;
+  while (todo.length) {
+    const i = todo.shift();
+    for (const [a, b] of edges) {
+      if (a !== i && b !== i) continue;
+      const j = a === i ? b : a;
+      const want = -speed[i] * teeth[i] / teeth[j];      // 反方向；齒越多轉越慢
+      if (speed[j] === null) { speed[j] = want; todo.push(j); }
+      else if (Math.abs(speed[j] - want) > 1e-9) return null;   // 卡住
+    }
+  }
+  return speed;
+}
+// turn([8, 16], [[0, 1]], 0)                          → [1, -0.5]
+// turn([8, 8, 8], [[0, 1], [1, 2], [2, 0]], 0)        → null（三個圍一圈，卡死）
+// turn([8, 8, 8, 8], [[0, 1], [1, 2], [2, 3], [3, 0]], 0) → [1, -1, 1, -1]
+// #endregion
+
+// #region mesh
+// 一個齒佔幾度 = 一圈 ÷ 齒數。畫的時候角度 0 的地方剛好是一個齒的正中間。
+// a 已經擺好（a.turn 是它轉了多少），算 b 要先轉多少，才會「a 的齒卡進 b 的溝」。
+const TAU = Math.PI * 2, R = t => t * 2.5;       // 半徑跟齒數成正比，齒的大小才會一樣
+function meshTurn(a, b) {
+  const dir = Math.atan2(b.y - a.y, b.x - a.x);          // 從 a 看 b 在哪個方向
+  const u = (dir - a.turn) * a.t / TAU;                  // 接觸點是 a 的第幾個齒（有小數）
+  return dir + Math.PI - (0.5 - u) * TAU / b.t;          // b 那邊要剛好差半個齒
+}
+// 齒輪的外框：每個齒四個點，齒根 → 齒頂 → 齒頂 → 齒根
+function gearPath(t) {
+  let d = '';
+  for (let i = 0; i < t; i++)
+    for (const [o, h] of [[-0.31, -4.5], [-0.14, 4], [0.14, 4], [0.31, -4.5]]) {
+      const an = (i + o) * TAU / t, r = R(t) + h;
+      d += (d ? 'L' : 'M') + (r * Math.cos(an)).toFixed(1) + ' ' + (r * Math.sin(an)).toFixed(1);
+    }
+  return d + 'Z';
+}
+// #endregion
+
+let gears, speeds, answered, t0;
+const svg1 = document.getElementById('gears'), msg1 = document.getElementById('msg1');
+function newGears() {
+  const n = 3 + Math.floor(Math.random() * 3);
+  gears = [{ x: 0, y: 0, t: 10, turn: 0 }];
+  while (gears.length < n) {
+    const a = gears[gears.length - 1], t = [8, 10, 12][Math.floor(Math.random() * 3)], an = (gears.length % 2 ? 1 : -1) * (0.3 + Math.random() * 0.5), d = R(a.t) + R(t);
+    const b = { x: a.x + d * Math.cos(an), y: a.y + d * Math.sin(an), t }; b.turn = meshTurn(a, b); gears.push(b);
+  }
+  const xs = gears.map(g => g.x), ys = gears.map(g => g.y), dx = 180 - (Math.min(...xs) + Math.max(...xs)) / 2, dy = 100 - (Math.min(...ys) + Math.max(...ys)) / 2;
+  gears.forEach(g => { g.x += dx; g.y += dy; });
+  speeds = turn(gears.map(g => g.t), gears.slice(1).map((_, i) => [i, i + 1]), 0);
+  answered = false; msg1.textContent = '先猜猜看。'; drawGears(0);
+}
+function drawGears(s) {
+  svg1.innerHTML = gears.map((g, i) => `<g transform="translate(${g.x} ${g.y}) rotate(${(g.turn + speeds[i] * s) * 360 / TAU})"><path d="${gearPath(g.t)}" fill="${i === 0 ? '#ff6b5e' : i === gears.length - 1 ? '#5cbdf5' : '#c3cbd9'}" stroke="#1d2b12"/><circle cx="${R(g.t) - 9}" r="2.5" fill="#fff"/></g>`).join('');
+}
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+  if (answered) return; answered = true; t0 = performance.now();
+  const last = speeds[speeds.length - 1], n = gears.length - 1;
+  msg1.textContent = (Math.sign(last) === +b.dataset.a ? '答對了！' : '不對喔。') + `換了 ${n} 次方向，${n % 2 ? '奇數次，相反' : '偶數次，一樣'}。`;
+  (function tick(now) { if (!answered) return; drawGears(Math.max(0, now - t0) / 1000); requestAnimationFrame(tick); })(t0);
+});
+document.getElementById('again').onclick = newGears; newGears();
+
+// #region brace
+// 鐵架有幾橫排、幾直排，就有幾個「組員」。在第 r 排第 c 直的格子補斜撐，那一格變不了形，
+// 所以「第 r 橫排」和「第 c 直排」從此一起動 → 把它們併成同一組。
+// 最後只剩一組，整個鐵架就是硬的。（這就是並查集 union-find）
+function groups(rows, cols, braces) {
+  const boss = Array.from({ length: rows + cols }, (_, i) => i);
+  const find = x => boss[x] === x ? x : (boss[x] = find(boss[x]));
+  for (const [r, c] of braces) boss[find(r)] = find(rows + c);
+  return boss.map((_, i) => find(i));
+}
+const rigid = (rows, cols, braces) => new Set(groups(rows, cols, braces)).size === 1;
+// 每併一次少一組，所以至少要「橫排數 + 直排數 − 1」根。3×3 是 5 根，
+// 但隨便放 5 根只有 81/126（64%）會硬，其他的都浪費在已經同一組的地方。
+
+// 畫會晃的樣子：同一組轉一樣的角度。每個接點 = 往右走幾段直排的邊 + 往下走幾段橫排的邊
+function joints(rows, cols, angle, size) {
+  const P = [];
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+    let x = 0, y = 0;
+    for (let j = 0; j < c; j++) { x += size * Math.cos(angle[rows + j]); y += size * Math.sin(angle[rows + j]); }
+    for (let i = 0; i < r; i++) { x -= size * Math.sin(angle[i]); y += size * Math.cos(angle[i]); }
+    P.push([x, y]);
+  }
+  return P;
+}
+// #endregion
+
+const svg2 = document.getElementById('frame'), msg2 = document.getElementById('msg2'); let braces = [[0, 0]];
+function drawFrame(now) {
+  const g = groups(3, 3, braces), P = joints(3, 3, g.map(x => x === g[0] ? 0 : 0.2 * Math.sin(now / 350) * (x % 2 ? 1 : -1)), 66).map(p => [p[0] + 81, p[1] + 31]), at = (r, c) => P[r * 4 + c].map(v => v.toFixed(1)).join(' ');
+  let s = '';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const on = braces.some(b => b[0] === r && b[1] === c);
+    s += `<path d="M${at(r, c)}L${at(r, c + 1)}L${at(r + 1, c + 1)}L${at(r + 1, c)}Z${on ? `M${at(r, c)}L${at(r + 1, c + 1)}` : ''}" fill="${on ? '#d8f0ff' : '#fff'}" stroke="#333" stroke-width="5" stroke-linejoin="round" data-c="${r}${c}"/>`;
+  }
+  svg2.innerHTML = s; msg2.textContent = rigid(3, 3, braces) ? `用 ${braces.length} 根，推不動了！` : `用了 ${braces.length} 根，還會晃`;
+  requestAnimationFrame(drawFrame);
+}
+svg2.addEventListener('pointerdown', e => {
+  const k = e.target.dataset.c; if (!k) return; const [r, c] = [+k[0], +k[1]], i = braces.findIndex(b => b[0] === r && b[1] === c);
+  if (i < 0) braces.push([r, c]); else braces.splice(i, 1);
+});
+requestAnimationFrame(drawFrame);
+
+// #region stack
+// xs 是每塊積木中心的位置，由下往上；每塊一樣重、一樣寬。
+// 一層一層看：上面那幾塊的重心（平均位置），有沒有落在下面那塊的範圍裡？
+function falls(xs, width) {
+  for (let i = 0; i < xs.length - 1; i++) {
+    const above = xs.slice(i + 1), center = above.reduce((a, b) => a + b, 0) / above.length;
+    if (Math.abs(center - xs[i]) > width / 2) return i;      // 第 i 塊（從 0 數）撐不住
+  }
+  return -1;                                                 // 站得住
+}
+// falls([0, 20, 40], 52) → 0：兩塊兩塊看都沒問題（只差 20），但上面兩塊的重心在 30，超過 26 了
+// #endregion
+</script>
+</body>
+</html>
