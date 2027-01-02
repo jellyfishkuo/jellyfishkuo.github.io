@@ -55,7 +55,7 @@
         ['sql', '🗄️', '小檔案櫃', 'games/sql.html', 'SQL 練習場的資料庫觀念全部玩完', has('sql')],
         ['gear', '⚙️', '金齒輪', 'games/mech.html', '機械推理的綜合測驗，12 題答對 10 題以上', has('gear')],
         ['crown', '👑', '機械王冠', 'games/mech.html#mix-boss', '機械推理的魔王測驗，12 題答對 10 題以上', has('crown')],
-        ['tower', '🏗️', '結構大師', 'games/mech.html#mix-hell', '機械推理的地獄測驗，12 題結構題答對 10 題以上', has('tower')],
+        ['tower', '🏗️', '結構大師', 'games/mech.html#mix-hell', '機械推理的地獄測驗，12 題結構和立體題答對 10 題以上', has('tower')],
         ['knight', '♟️', '小兵', 'games/chess/', '西洋棋贏 Stockfish 一盤', has('knight')],
         ['ball', '🎱', '賓果球', 'games/bingo.html', '賓果連線贏一局', function (c) { return (rec(c, 'jfk-bingo-v1').wins || 0) > 0; }],
         ['pencil', '✏️', '一筆畫鉛筆', 'games/zip.html', '一筆畫 Zip 解 20 題', function (c) { return (rec(c, 'jfk-zip-v1').solved || 0) >= 20; }],

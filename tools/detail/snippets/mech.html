@@ -36,6 +36,16 @@
 <svg id="truss" viewBox="0 0 360 170"></svg>
 <p id="msg4"></p>
 
+<h2>⑤ 轉轉看積木</h2>
+<p>拉一下，從不同的方向看同一疊積木。</p>
+<svg id="blocks" viewBox="0 0 360 220"></svg>
+<input id="yaw" type="range" min="-180" max="180" value="-38" style="width:100%" aria-label="轉方向">
+
+<h2>⑥ 折紙盒</h2>
+<p>拉一下，把六格紙折成盒子。</p>
+<svg id="box" viewBox="0 0 360 220"></svg>
+<input id="ang" type="range" min="0" max="90" value="35" style="width:100%" aria-label="折的角度">
+
 <script>
 // #region turn
 // 從紅色齒輪開始，一個接一個往外走。每經過一次咬合，方向就相反，速度照齒數比例換算。
@@ -223,6 +233,66 @@ function hang(i) {
   msg4.textContent = `${kind.filter(k => k > 0).length} 根被拉、${kind.filter(k => k < 0).length} 根被壓、${kind.filter(k => !k).length} 根沒出力`;
 }
 svg4.addEventListener('pointerdown', e => { if (e.target.dataset.j) hang(+e.target.dataset.j); }); hang(1);
+
+// #region iso
+// 把空間裡的點 [x 往右, y 往後, z 往上] 變成 [畫面左右, 畫面上下, 離眼睛多近]
+// yaw 是左右轉多少，pitch 是低頭多少
+function project([x, y, z], yaw, pitch) {
+  const s = Math.sin(yaw), c = Math.cos(yaw), S = Math.sin(pitch), C = Math.cos(pitch);
+  const side = x * c - y * s, back = x * s + y * c;      // 先左右轉
+  return [side, back * S + z * C, z * S - back * C];     // 再低頭：後面的會變高，也會變遠
+}
+const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+// cubes 是積木的座標，例如 [[0, 0, 0], [1, 0, 0], [0, 0, 1]]；回傳要照順序畫的四邊形
+function drawCubes(cubes, yaw, pitch) {
+  const has = new Set(cubes.map(String)), out = [];
+  const near = p => project(p, yaw, pitch)[2];
+  for (const c of [...cubes].sort((a, b) => near(a) - near(b))) {      // 遠的先畫，近的會蓋過去
+    for (const n of SIDES) {
+      if (near(n) <= 0) continue;                                      // 背對眼睛，看不到
+      if (has.has(String(c.map((v, i) => v + n[i])))) continue;        // 跟隔壁黏在一起，也看不到
+      const k = n.findIndex(v => v !== 0), corner = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => {
+        const p = [...c]; p[k] += n[k] > 0 ? 1 : 0; p[(k + 1) % 3] += a; p[(k + 2) % 3] += b; return project(p, yaw, pitch);
+      });
+      out.push({ corner, light: n[2] ? 1 : n[0] ? 0.6 : 0.8 });        // 三個方向給不同的亮度
+    }
+  }
+  return out;
+}
+// drawCubes([[0, 0, 0]], -0.66, 0.6).length               → 3（一塊積木看得到 3 面）
+// drawCubes([[0, 0, 0], [1, 0, 0]], -0.66, 0.6).length    → 5（黏住的那面不用畫）
+// #endregion
+const yawIn = document.getElementById('yaw'), heap = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [0, 1, 1], [1, 1, 1], [0, 2, 1], [0, 2, 2]];
+yawIn.oninput = () => { document.getElementById('blocks').innerHTML = drawCubes(heap.map(c => [c[0] - 1.5, c[1] - 1.5, c[2] - 1]), yawIn.value / 57.29578, 0.6).map(f => `<path d="M${f.corner.map(p => (180 + p[0] * 38).toFixed(1) + ' ' + (120 - p[1] * 38).toFixed(1)).join('L')}Z" fill="rgb(${[240, 190, 125].map(v => Math.round(v * f.light))})" stroke="#1d2b12" stroke-linejoin="round"/>`).join(''); }; yawIn.oninput();
+
+// #region fold
+// 每一格記：mid 中心、right 圖案的右邊、up 圖案的上面、out 正面朝哪（圖案在外面，往後折）
+// cells 例：[[0, 0], [1, 0], …]；angle 是折的角度，0 是攤平，Math.PI / 2 就折好了
+function foldBox(cells, angle) {
+  const C = Math.cos(angle), S = Math.sin(angle), face = cells.map(() => null), todo = [0];
+  const mix = (a, p, b, q) => a.map((v, i) => v * p + b[i] * q);
+  face[0] = { mid: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], out: [0, 0, 1] };
+  while (todo.length) {
+    const i = todo.shift(), f = face[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const j = cells.findIndex(c => c[0] === cells[i][0] + dx && c[1] === cells[i][1] + dy);
+      if (j < 0 || face[j]) continue;
+      const way = dx ? f.right.map(v => v * dx) : f.up.map(v => v * dy);      // 隔壁在哪個方向
+      const bent = mix(way, C, f.out, -S);                                    // 折過去之後，那個方向變成這樣
+      const g = { ...f, out: mix(f.out, C, way, S), mid: mix(mix(f.mid, 1, way, 0.5), 1, bent, 0.5) };   // 走到共用的邊，再走半格
+      if (dx) g.right = bent.map(v => v * dx); else g.up = bent.map(v => v * dy);
+      face[j] = g; todo.push(j);
+    }
+  }
+  return face;
+}
+// 折得成盒子，就是折好之後六面朝六個不同的方向
+const isBox = cells => new Set(foldBox(cells, Math.PI / 2).map(f => f.out.map(v => Math.round(v) + 0).join())).size === 6;
+// isBox([[1, 0], [1, 1], [0, 1], [2, 1], [3, 1], [1, 2]])   → true （十字形）
+// isBox([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1]])   → false（五格排一直線）
+// #endregion
+const angIn = document.getElementById('ang'), sheet = [[1, 1], [1, 0], [0, 1], [2, 1], [3, 1], [1, 2]], PAPER = ['#ffc65c', '#ff9a90', '#9fd8a4', '#9ecdf5', '#d9b6f0', '#f2e6c8'];
+angIn.oninput = () => { const look = p => project(p, -0.5, 0.95); document.getElementById('box').innerHTML = foldBox(sheet, angIn.value / 57.29578).map((f, i) => ({ i, near: look(f.mid)[2], P: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => look(f.mid.map((v, k) => v + f.right[k] * a / 2 + f.up[k] * b / 2))) })).sort((a, b) => a.near - b.near).map(f => `<path d="M${f.P.map(p => (165 + p[0] * 52).toFixed(1) + ' ' + (105 - p[1] * 52).toFixed(1)).join('L')}Z" fill="${PAPER[f.i]}" stroke="#1d2b12" stroke-linejoin="round"/>`).join(''); }; angIn.oninput();
 </script>
 </body>
 </html>

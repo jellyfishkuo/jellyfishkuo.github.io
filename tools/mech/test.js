@@ -1,7 +1,7 @@
 // 機械推理頁面測試：先開 python3 -m http.server 8770，再 node tools/mech/test.js（要能 require('playwright')；四種螢幕同時跑，約 1 分鐘；後面可以加 easy／boss／hell／play／fit 只跑一部分）。截圖在 /tmp/mech/。
 const fs = require('fs'), { chromium } = require('playwright');
 const URL = 'http://localhost:8770/games/mech.html', fails = []; fs.mkdirSync('/tmp/mech', { recursive: true });
-const IDS = ['gear', 'build', 'ratio', 'belt', 'lever', 'relay', 'pulley', 'press', 'stack', 'link', 'brace', 'water', 'planet', 'combo', 'mobile', 'truss', 'force', 'spare', 'bend', 'bridge'], HELLS = ['force', 'spare', 'bend', 'bridge', 'truss', 'stack', 'brace'], MODE = { 4: 'boss', 5: 'hell' };
+const IDS = ['gear', 'build', 'ratio', 'belt', 'lever', 'relay', 'pulley', 'press', 'stack', 'link', 'brace', 'water', 'planet', 'combo', 'mobile', 'truss', 'force', 'spare', 'bend', 'bridge', 'cubes', 'views', 'fold', 'dice', 'turn', 'slice'], HELLS = ['force', 'spare', 'bend', 'bridge', 'truss', 'stack', 'brace', 'cubes', 'views', 'fold', 'dice', 'turn', 'slice'], MODE = { 4: 'boss', 5: 'hell' };
 async function one(b, w, h, theme, touch, part) {      // part：'fit' 只看文字長度，'easy'／'boss' 檢查每一題的版面，'play' 真的用點的玩
     const tag = w + theme[0], bad = m => fails.push(`${tag} ${m}`), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), pg = await c.newPage(); pg.setDefaultTimeout(8000);
     pg.on('pageerror', e => bad('JS 錯誤 ' + e.message)); await pg.route('**/fonts.googleapis.com/**', r => r.abort()); await pg.addInitScript(t => localStorage.setItem('jfk-theme', t), theme);
@@ -50,12 +50,12 @@ async function one(b, w, h, theme, touch, part) {      // part：'fit' 只看文
             if (id === 'water') { const p = await pg.evaluate('[Q.cups[Q.ans].x, Q.cups[Q.ans].y + 15]'); await tapAt(...p); }
             else if (id === 'bridge') { for (const k of await pg.evaluate('Q.sol')) { const P = await pg.evaluate(k => k.split('-').map(n => bx(Q, +n)), k); if (await pg.evaluate('st.from') >= 0) await tapAt(...await pg.evaluate('bx(Q, st.from)')); await tapAt(...P[0]); await tapAt(...P[1]); } await press('[data-do="run"]'); }
             else if (await pg.evaluate('!!Q.rope')) { for (const v of await pg.evaluate('Q.sol')) { const r = await pg.evaluate(k => { const r = scene.querySelector(`[data-tap="${k}"]`).getBoundingClientRect(), s = scene.getBoundingClientRect(), f = W / s.width; return [(r.left + r.width / 2 - s.left) * f, (r.top + r.height / 2 - s.top) * f]; }, v >> 1); for (let i = 0; i <= v % 2; i++) await tapAt(...r); } await press('[data-do="run"]'); }
+            else if (await pg.evaluate('!!Q.free') || ['views', 'fold', 'turn'].includes(id) && await pg.evaluate('!!Q.tap')) await tapAt(...await pg.evaluate("(() => { const r = scene.querySelector(`[data-tap=\"${Q.ans}\"]`).getBoundingClientRect(), s = scene.getBoundingClientRect(), f = W / s.width; return [(r.left + r.width / 2 - s.left) * f, (r.top + r.height / 2 - s.top) * f]; })()"));
             else if (await pg.evaluate('!!Q.most')) await tapAt(...await pg.evaluate('(([a, b]) => [(Q.nodes[a][0] + Q.nodes[b][0]) / 2, (Q.nodes[a][1] + Q.nodes[b][1]) / 2])(Q.bars[Q.ans])'));
             else if (id === 'spare') await tapAt(...await pg.evaluate('Q.mid[Q.ans]'));
             else if (id === 'stack' && mode === 'easy') await tapAt(await pg.evaluate('Q.cols[Q.ans].x'), 190);
             else if (id === 'lever') { const S = await pg.evaluate('Q.sol'), T = p => tapAt(180 + p * 25, 170); if (boss && n === 0) { await T(S[0]); await T(S[0]); if (await pg.evaluate('st.at.some(p => p)')) bad('再點一次沒有把箱子拿起來'); } for (const p of S) await T(p); }
             else if (id === 'combo') await tapAt(await pg.evaluate('Q.load[Q.ans].x'), 204);
-            else if (await pg.evaluate('!!Q.free')) await tapAt(...await pg.evaluate('[Q.gears[Q.ans].x, Q.gears[Q.ans].y]'));
             else if (id === 'brace') { for (const k of await pg.evaluate('Q.sol')) { const r = await pg.evaluate(k => { const r = scene.querySelector(`[data-tap="${k}"]`).getBoundingClientRect(), s = scene.getBoundingClientRect(), f = W / s.width; return [(r.left + r.width / 2 - s.left) * f, (r.top + r.height / 2 - s.top) * f]; }, k); await tapAt(...r); } await press('[data-do="run"]'); }
             else if (id === 'build') { for (const [k, s] of Object.entries(await pg.evaluate('Q.sol'))) { await press(`[data-size="${s}"]`); await tapAt(...await pg.evaluate(k => [Q.pegs[k].x * U, Q.pegs[k].y * U], k)); } await press('[data-do="run"]'); }
             else await press(`[data-opt="${await pg.evaluate('Q.ans')}"]`);
@@ -63,10 +63,10 @@ async function one(b, w, h, theme, touch, part) {      // part：'fit' 只看文
         }
         await pg.waitForSelector('.jfk-result.show'); if (await pg.evaluate(([id, m]) => starsOf(id, m), [id, mode]) !== 3) bad(`${id} 沒有 3 顆星`); if (await pg.evaluate('location.hash')) bad('結束後網址沒有清掉'); await pg.click('.jfk-result .r-x');
     }
-    const juice = () => pg.evaluate("(JSON.parse(localStorage.getItem('jfk-gifts-v1') || '{}').juice || {}).mech || 0"); if (await juice() !== 39) bad('果汁不是 39 瓶，是 ' + await juice());
+    const juice = () => pg.evaluate("(JSON.parse(localStorage.getItem('jfk-gifts-v1') || '{}').juice || {}).mech || 0"); if (await juice() !== 57) bad('果汁不是 57 瓶，是 ' + await juice());
     // 綜合測驗：全對 → 禮物；上一頁回選單
-    for (const [mode, gift, sum] of [['easy', 'gear', 41], ['boss', 'crown', 45], ['hell', 'tower', 51]]) {
-        await pg.evaluate('scrollTo(0, 0)'); await press(`[data-mode="${mode}"]`); await press('[data-go="mix"]'); await pg.waitForFunction(m => R && R.mix && R.mode === m, mode); await wide('綜合'); if (await pg.evaluate("new Set(R.list.map(x => x[0])).size") !== (mode === 'hell' ? 7 : 12) || await pg.evaluate('R.list.length') !== 12) bad('綜合測驗不是 12 種');
+    for (const [mode, gift, sum] of [['easy', 'gear', 59], ['boss', 'crown', 63], ['hell', 'tower', 69]]) {
+        await pg.evaluate('scrollTo(0, 0)'); await press(`[data-mode="${mode}"]`); await press('[data-go="mix"]'); await pg.waitForFunction(m => R && R.mix && R.mode === m, mode); await wide('綜合'); if (await pg.evaluate("new Set(R.list.map(x => x[0])).size") !== 12 || await pg.evaluate('R.list.length') !== 12) bad('綜合測驗不是 12 種');
         for (let n = 0; n < 12; n++) { await pg.evaluate(() => { if (g.hand) { HAND[g.id].solve(Q, st); act('run'); } else choose(Q.ans); }); await press('#next'); }
         if (await juice() !== sum || !await pg.evaluate(g => !!JSON.parse(localStorage.getItem('jfk-gifts-v1')).gifts[g], gift)) bad('綜合測驗的獎勵不對 ' + gift); if (await pg.textContent('#mixbest') !== '最高 12／12') bad('綜合測驗紀錄不對'); await pg.click('.jfk-result .r-x');
     }
