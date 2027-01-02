@@ -36,7 +36,7 @@
         clock: { name: '魔錶', href: 'games/clock.html', how: '解謎每 5 題 1 瓶，每日一題 1 瓶，完整打亂解完 2 瓶', unit: '次' },
         mines: { name: '踩地雷', href: 'games/minesweeper.html', how: '簡單 1 瓶、普通 2 瓶、困難 3 瓶（同一盤只算一次）', unit: '盤' },
         sql: { name: 'SQL 練習場', href: 'games/sql.html', how: '每過一關、每玩完一個資料庫觀念各 1 瓶（只算第一次）', unit: '關' },
-        mech: { name: '機械推理', href: 'games/mech.html', how: '一輪 5 題答對 3 題以上 1 瓶，綜合測驗答對 9 題以上 2 瓶', unit: '輪' },
+        mech: { name: '機械推理', href: 'games/mech.html', how: '一輪 5 題答對 3 題以上 1 瓶，綜合測驗答對 9 題以上 2 瓶；魔王題加倍', unit: '輪' },
         chess: { name: 'Jellyfish Chess', href: 'games/chess/', how: '贏電腦 3 瓶、和棋 2、下完 1；戰術題一次答對 1 瓶', unit: '次' }
     };
 
@@ -54,6 +54,7 @@
         ['mines', '🚩', '小紅旗', 'games/minesweeper.html', '踩地雷「普通」以上，沒踩雷也沒看提示解完', has('mines')],
         ['sql', '🗄️', '小檔案櫃', 'games/sql.html', 'SQL 練習場的資料庫觀念全部玩完', has('sql')],
         ['gear', '⚙️', '金齒輪', 'games/mech.html', '機械推理的綜合測驗，12 題答對 10 題以上', has('gear')],
+        ['crown', '👑', '機械王冠', 'games/mech.html#mix-boss', '機械推理的魔王測驗，12 題答對 10 題以上', has('crown')],
         ['knight', '♟️', '小兵', 'games/chess/', '西洋棋贏 Stockfish 一盤', has('knight')],
         ['ball', '🎱', '賓果球', 'games/bingo.html', '賓果連線贏一局', function (c) { return (rec(c, 'jfk-bingo-v1').wins || 0) > 0; }],
         ['pencil', '✏️', '一筆畫鉛筆', 'games/zip.html', '一筆畫 Zip 解 20 題', function (c) { return (rec(c, 'jfk-zip-v1').solved || 0) >= 20; }],

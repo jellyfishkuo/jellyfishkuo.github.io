@@ -8,12 +8,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/mech-32.png">
     <link rel="apple-touch-icon" href="../assets/icons/mech-180.png">
     <title>技術剖析 | 機械推理：先猜再動給你看</title>
-    <meta name="description" content="機械推理的技術剖析：12 種題目怎麼自動出題、齒輪的齒怎麼對準、怎麼判斷卡死、鐵架會不會歪為什麼是連連看的問題、選項怎麼排才猜不到，以及怎麼用另一套算法確認每一題的答案。">
+    <meta name="description" content="機械推理的技術剖析：16 種題目怎麼自動出題、齒輪的齒怎麼對準、怎麼判斷卡死、鐵架會不會歪為什麼是連連看的問題、行星齒輪和桁架怎麼算、選項怎麼排才猜不到，以及怎麼用另一套算法確認每一題的答案。">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="果汁龍的網站">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:title" content="技術剖析 | 機械推理：先猜再動給你看">
-    <meta property="og:description" content="機械推理的技術剖析：12 種題目怎麼自動出題、齒輪的齒怎麼對準、怎麼判斷卡死、鐵架會不會歪為什麼是連連看的問題、選項怎麼排才猜不到，以及怎麼用另一套算法確認每一題的答案。">
+    <meta property="og:description" content="機械推理的技術剖析：16 種題目怎麼自動出題、齒輪的齒怎麼對準、怎麼判斷卡死、鐵架會不會歪為什麼是連連看的問題、行星齒輪和桁架怎麼算、選項怎麼排才猜不到，以及怎麼用另一套算法確認每一題的答案。">
     <meta property="og:url" content="https://jellyfishkuo.github.io/games/mech-detail.html">
     <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-mech-detail.jpg">
     <meta property="og:image:width" content="1200">
@@ -32,7 +32,7 @@
         <a href="../index.html" class="back-link">回果汁龍首頁</a>
         <h1>機械推理</h1>
         <div class="subtitle">每一題都是電腦當場出的，答完照同一套數字動給你看</div>
-        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">小遊戲：<b>12</b> 種</span><span class="meta-chip">難度：<b>3</b> 級</span><span class="meta-chip">畫面：<b>SVG</b></span><span class="meta-chip">驗證：<b>5 萬多題</b>另外算一次</span></div>
+        <div class="meta-row"><span class="meta-chip">單檔 <b>HTML</b>・零框架</span><span class="meta-chip">小遊戲：<b>16</b> 種</span><span class="meta-chip">難度：<b>4</b> 級</span><span class="meta-chip">畫面：<b>SVG</b></span><span class="meta-chip">驗證：<b>9 萬多題</b>另外算一次</span></div>
     </header>
 
     <div class="tab-wrapper">
@@ -41,20 +41,20 @@
 
     <main>
         <div class="content">
-<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#gen">I. 題目怎麼來的</a></li><li><a href="#turn">II. 齒輪：往哪轉、會不會卡死</a></li><li><a href="#ratio">III. 力氣和距離：都是同一個道理</a></li><li><a href="#stack">IV. 積木會不會倒</a></li><li><a href="#brace">V. 補斜撐：其實是連連看</a></li><li><a href="#build">VI. 拼齒輪：故意留一條會接錯的路</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
+<div class="tab-content active" id="core" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#quick">一分鐘看懂</a></li><li><a href="#gen">I. 題目怎麼來的</a></li><li><a href="#turn">II. 齒輪：往哪轉、會不會卡死</a></li><li><a href="#ratio">III. 力氣和距離：都是同一個道理</a></li><li><a href="#stack">IV. 積木會不會倒</a></li><li><a href="#brace">V. 補斜撐：其實是連連看</a></li><li><a href="#build">VI. 拼齒輪：故意留一條會接錯的路</a></li><li><a href="#planet">VII. 行星齒輪：站到架子上看</a></li><li><a href="#truss">VIII. 桁架：哪根桿子被拉、哪根被壓</a></li><li><a href="#boss">IX. 魔王題難在哪裡</a></li></ol></div><section class="section-block" id="quick"><h2>一分鐘看懂</h2><div class="callout good"><span class="callout-title">一分鐘看懂</span>
 <ul>
 <li><strong>題目哪來的？</strong>電腦當場亂擺一組機械，檢查過可以出才給你，所以每次都不一樣。</li>
 <li><strong>齒輪怎麼算？</strong>咬住一次就反過來一次。圍成一圈而且是單數個，就會卡死。</li>
 <li><strong>省力的機械為什麼省力？</strong>都是拿距離去換的。滑輪省 4 倍的力，繩子就要多拉 4 倍。</li>
 <li><strong>鐵架要幾根斜撐？</strong>橫排數 + 直排數 − 1，但要把每一排都連起來才有用。</li>
-<li><strong>答案怎麼確定沒錯？</strong>用另一套算法，把五萬多題重算一次。</li>
-<li><strong>想自己做一個？</strong>下面附的程式碼拼起來，就是一個會轉的齒輪題，加上一個推得動的鐵架。</li>
+<li><strong>答案怎麼確定沒錯？</strong>用另一套算法，把九萬多題重算一次。</li>
+<li><strong>想自己做一個？</strong>下面附的程式碼拼起來，就是一個會轉的齒輪題、一個推得動的鐵架、一組行星齒輪，加上一座可以掛重物的橋。</li>
 </ul></div></section><section class="section-block" id="gen"><h2>I. 題目怎麼來的</h2>
-<p>十二種遊戲都是同一個做法：<strong>亂放 → 檢查 → 不合格就重來</strong>。</p>
+<p>十六種遊戲都是同一個做法：<strong>亂放 → 檢查 → 不合格就重來</strong>。</p>
 <ol>
 <li>用亂數擺出一組機械，例如隨便接 5 個齒輪。</li>
 <li>檢查能不能出：有沒有超出畫面、零件有沒有疊在一起、答案是不是整數、有沒有「剛好在邊界」看不出來的情況。</li>
-<li>有一項不行就整組丟掉重做。做一題不到 1 毫秒，所以丟掉幾十組也感覺不到。</li>
+<li>有一項不行就整組丟掉重做。大部分的題目不到 1 毫秒就做好，最慢的平均約 3 毫秒，所以丟掉幾十組也感覺不到。</li>
 </ol>
 <p>「剛好在邊界」很重要。積木的重心要是剛好壓在邊緣，眼睛根本看不出會不會倒，那不是推理是賭運氣，所以這種一律不收。</p></section><section class="section-block" id="turn"><h2>II. 齒輪：往哪轉、會不會卡死</h2>
 <p>咬在一起的兩個齒輪一定轉反方向。所以從紅色開始，一個接一個往外走，每走一步就把方向反過來，這叫<strong>廣度優先搜尋</strong>（BFS）。</p>
@@ -127,10 +127,56 @@ function joints(rows, cols, angle, size) {
   return P;
 }</code></pre></div></div></section><section class="section-block" id="build"><h2>VI. 拼齒輪：故意留一條會接錯的路</h2>
 <p>普通以上的題目，中間一定有兩種接法：放 <strong>1 個小齒輪</strong>直直過去，或繞路放 <strong>2 個大齒輪</strong>。兩條都接得到，但一條換 2 次方向、一條換 3 次，藍色轉出來剛好相反，只有一條是對的。</p>
-<p>釘子的間隔也挑過。小齒輪半徑 1 格、大齒輪 2 格，所以兩根釘子的距離剛好是 2、3、4 格才咬得住。像 2.2 格這種「看起來好像碰到了」的距離，出題時就不准出現。</p></section></div><div class="tab-content" id="draw" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#mesh">I. 齒要對準，不能疊在一起</a></li><li><a href="#anim">II. 動畫就是答案本身</a></li><li><a href="#fixed">III. 換題的時候畫面不會跳</a></li></ol></div><section class="section-block" id="mesh"><h2>I. 齒要對準，不能疊在一起</h2>
+<p>釘子的間隔也挑過。小齒輪半徑 1 格、大齒輪 2 格，所以兩根釘子的距離剛好是 2、3、4 格才咬得住。像 2.2 格這種「看起來好像碰到了」的距離，出題時就不准出現。</p></section><section class="section-block" id="planet"><h2>VII. 行星齒輪：站到架子上看</h2>
+<p>中間一個<strong>太陽齒輪</strong>，外面一個齒朝裡的<strong>外圈</strong>，中間夾三個<strong>行星</strong>，行星的軸裝在<strong>三角架</strong>上。麻煩的是行星一邊自己轉，一邊繞著中間跑。</p>
+<p>訣竅是<strong>假裝自己站在三角架上</strong>。從那裡看，架子不動，三種齒輪就只是普通的咬合：太陽轉一圈，外圈往反方向轉「太陽齒數 ÷ 外圈齒數」圈。最後把架子自己轉的圈數加回去，就得到一條式子：</p>
+<p><strong>(太陽齒數 + 外圈齒數) × 架子圈數 = 太陽齒數 × 太陽圈數 + 外圈齒數 × 外圈圈數</strong></p>
+<p>所以同一組齒輪，鎖住不同的地方，結果就不一樣。拿太陽 16 齒、外圈 32 齒來算：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>鎖住</th><th>轉哪裡</th><th>結果</th></tr></thead><tbody><tr><td>外圈</td><td>太陽轉 6 圈</td><td>架子同方向轉 2 圈</td></tr><tr><td>三角架</td><td>太陽轉 6 圈</td><td>外圈反方向轉 3 圈</td></tr><tr><td>太陽</td><td>外圈轉 6 圈</td><td>架子同方向轉 4 圈</td></tr></tbody></table></div>
+<p>齒數不能亂挑：外圈要等於太陽加兩個行星，三個行星才夾得進去；太陽加外圈還要能被 3 整除，三個行星才能平均排開、齒又剛好都對得上。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">行星齒輪：知道兩個就能算第三個</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 中間是太陽齒輪（S 齒），外圈的齒朝裡面（R 齒），行星夾在中間，軸心裝在三角架上。</span>
+<span class="cm">// 站在三角架上看，就是普通齒輪：(太陽 − 架子) × S = −(外圈 − 架子) × R</span>
+<span class="cm">// 整理一下就得到：(S + R) × 架子 = S × 太陽 + R × 外圈。三個知道兩個就能算第三個。</span>
+function planetary(S, R, known) {                 <span class="cm">// 例：known = { sun: 6, ring: 0 }</span>
+  const { sun, ring, arm } = known;
+  if (arm === undefined) return { sun, ring, arm: (S * sun + R * ring) / (S + R) };
+  if (sun === undefined) return { ring, arm, sun: ((S + R) * arm - R * ring) / S };
+  return { sun, arm, ring: ((S + R) * arm - S * sun) / R };
+}
+<span class="cm">// planetary(16, 32, { sun: 6, ring: 0 }).arm  → 2     鎖外圈：架子同方向、慢 3 倍</span>
+<span class="cm">// planetary(16, 32, { sun: 6, arm: 0 }).ring  → -3    鎖架子：外圈反方向</span>
+<span class="cm">// planetary(16, 32, { ring: 6, sun: 0 }).arm  → 4     鎖太陽：架子只慢一點點</span></code></pre></div></div></section><section class="section-block" id="truss"><h2>VIII. 桁架：哪根桿子被拉、哪根被壓</h2>
+<p>橋和吊車上那種三角形拼起來的架子叫<strong>桁架</strong>。接點可以轉，所以桿子不會被折彎，只會<strong>被拉</strong>、<strong>被壓</strong>，或<strong>沒出力</strong>。</p>
+<p>用手算的方法叫<strong>接點法</strong>：架子沒有在動，所以每個接點左右的力加起來是 0、上下的力加起來也是 0。一個接點兩條式子，未知數是每根桿子的力和支撐的力，剛好一樣多，解聯立方程式就好。</p>
+<p>遊戲頁用的是另一種：把每根桿子當成很硬的彈簧，算出每個接點會移動多少，變長的就是被拉、變短的就是被壓。這樣做是因為動畫需要位移，<strong>把某一根變得很軟，就等於剪斷它</strong>，架子垮的樣子直接就是答案。</p>
+<p>「沒出力」的桿子可以用看的：沒掛東西的接點如果只接三根、其中兩根在同一條直線上，第三根一定沒出力。它要是有力，沒有別人能抵消。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">接點法：算每根桿子出多少力</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 接點法：每個接點都沒有在動，所以「左右的力加起來是 0、上下的力加起來也是 0」。</span>
+<span class="cm">// 每個接點兩條式子；未知數是每根桿子的力，加上支撐的力。桁架剛好一樣多，直接解聯立方程式。</span>
+function truss(joints, bars, supports, load) {       <span class="cm">// supports 例：[0, 1, 9] = 0 號的左右、0 號的上下、4 號的上下</span>
+  const n = joints.length * 2, A = Array.from({ length: n }, () =&gt; new Array(n + 1).fill(0));
+  bars.forEach(([i, j], k) =&gt; {
+    const dx = joints[j][0] - joints[i][0], dy = joints[j][1] - joints[i][1], L = Math.hypot(dx, dy);
+    A[2 * i][k] = dx / L; A[2 * i + 1][k] = dy / L;      <span class="cm">// 桿子被拉的時候，會把兩端往自己這邊拉</span>
+    A[2 * j][k] = -dx / L; A[2 * j + 1][k] = -dy / L;
+  });
+  supports.forEach((s, k) =&gt; { A[s][bars.length + k] = 1; });
+  A[2 * load + 1][n] = -1;                               <span class="cm">// 重物往下拉 1 份力（畫面上 y 往下是正的）</span>
+  for (let c = 0; c &lt; n; c++) {                          <span class="cm">// 高斯消去法：一次消掉一個未知數</span>
+    let p = c; for (let r = c; r &lt; n; r++) if (Math.abs(A[r][c]) &gt; Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r &lt; n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k &lt;= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return bars.map((_, k) =&gt; A[k][n] / A[k][k]);          <span class="cm">// 正的是被拉，負的是被壓，0 是沒出力</span>
+}
+<span class="cm">// 一個三角形屋頂，重物掛在底邊中間：</span>
+<span class="cm">// truss([[0, 50], [50, 50], [100, 50], [50, 0]], [[0, 1], [1, 2], [0, 3], [2, 3], [1, 3]], [0, 1, 5], 1)</span>
+<span class="cm">//   → 底邊兩根 0.5（拉）、斜的兩根 −0.71（壓）、中間直的 1（拉）</span></code></pre></div></div></section><section class="section-block" id="boss"><h2>IX. 魔王題難在哪裡</h2>
+<p>魔王不是把數字變大，是要你<strong>多想一步</strong>，而且會擋掉平常的捷徑：</p>
+<div class="table-wrap"><table class="kv"><thead><tr><th>遊戲</th><th>平常</th><th>魔王</th></tr></thead><tbody><tr><td>齒輪轉哪邊</td><td>看一個齒輪的方向</td><td>數 9 個裡面有幾個順時針，或找出要拿掉哪一個才不會卡死</td></tr><tr><td>滑輪</td><td>數有幾段繩子</td><td>滑輪吊著滑輪，要一直對半除，數繩子會算錯</td></tr><tr><td>蹺蹺板</td><td>放 1 箱</td><td>放 2 箱，可以一左一右互相抵消</td></tr><tr><td>會不會倒</td><td>每塊一樣重</td><td>每塊重量不同，重心會偏向重的那塊</td></tr><tr><td>紅點畫什麼</td><td>圓、直線、弧線、扁圈</td><td>三角板尖端畫出來的怪曲線，四選一</td></tr><tr><td>補斜撐</td><td>3 × 3</td><td>4 × 4，少一根有用的都會歪</td></tr></tbody></table></div>
+<p>「拿掉哪一個齒輪」這題，出題時把每個灰色齒輪都拿掉試一次，<strong>剛好只有一個答案</strong>才收。會不會倒也故意多出那種「當成一樣重就會答錯」的題目。</p>
+<p>三角板的尺寸每次都是亂數。錯的曲線是把正確的翻面，或把紅點換到三角板上別的位置畫出來的，再檢查四條是不是夠不一樣，太像就重出。</p></section></div><div class="tab-content" id="draw" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#mesh">I. 齒要對準，不能疊在一起</a></li><li><a href="#anim">II. 動畫就是答案本身</a></li><li><a href="#fixed">III. 換題的時候畫面不會跳</a></li></ol></div><section class="section-block" id="mesh"><h2>I. 齒要對準，不能疊在一起</h2>
 <p>隨便畫兩個齒輪靠在一起，齒常常會撞在一起，看起來很假。要對準，接觸的地方得一邊是<strong>齒</strong>、一邊是<strong>溝</strong>。</p>
 <p>先算接觸點落在第一個齒輪的第幾個齒（會有小數），第二個齒輪就先轉到剛好差半個齒。之後兩個照齒數比例反方向轉，就會一直咬著。</p>
-<p>三個圍一圈比較麻煩，第三個要同時對準兩邊。做法是把第一個齒輪先轉的角度試 240 種，挑誤差最小的。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">齒對準、畫出齒輪</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 一個齒佔幾度 = 一圈 ÷ 齒數。畫的時候角度 0 的地方剛好是一個齒的正中間。</span>
+<p>三個圍一圈比較麻煩，第三個要同時對準兩邊。做法是把第一個齒輪先轉的角度試 240 種，挑誤差最小的。</p>
+<p>行星齒輪的外圈是反過來的：它的<strong>溝</strong>要對著行星的齒。只要對準第一個行星，另外兩個因為齒數能被 3 整除，會自動對上。</p><div class="code-window learn"><div class="code-header"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span><span class="code-title">齒對準、畫出齒輪</span><button type="button" class="copy-btn">複製</button></div><div class="code-body"><pre><code><span class="cm">// 一個齒佔幾度 = 一圈 ÷ 齒數。畫的時候角度 0 的地方剛好是一個齒的正中間。</span>
 <span class="cm">// a 已經擺好（a.turn 是它轉了多少），算 b 要先轉多少，才會「a 的齒卡進 b 的溝」。</span>
 const TAU = Math.PI * 2, R = t =&gt; t * 2.5;       <span class="cm">// 半徑跟齒數成正比，齒的大小才會一樣</span>
 function meshTurn(a, b) {
@@ -153,8 +199,8 @@ function gearPath(t) {
 <p>題目、圖、選項、按鈕、解說，每一塊的高度都固定，而且「下一題」放在解說上面。這樣解說長短不同也不會推動按鈕，可以一直按同一個地方。</p>
 <p>拼齒輪的釘子在手機上很小，所以不是看你有沒有點中，而是找<strong>離手指最近的那根</strong>。</p></section></div><div class="tab-content" id="check" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#verify">I. 用另一套算法再算一次</a></li><li><a href="#opts">II. 選項不能讓人用猜的</a></li></ol></div><section class="section-block" id="verify"><h2>I. 用另一套算法再算一次</h2>
 <p>題目是亂數出的，不可能一題一題看。所以另外寫了一支程式，每種遊戲、每個難度各出 1,500 題，用<strong>跟頁面不一樣的方法</strong>重算答案：</p>
-<div class="table-wrap"><table class="kv"><thead><tr><th>遊戲</th><th>頁面怎麼算</th><th>檢查怎麼算</th></tr></thead><tbody><tr><td>齒輪轉哪邊</td><td>一個一個往外走</td><td>把所有「順／逆」的組合全部試過</td></tr><tr><td>滑輪</td><td>數繩子段數</td><td>假設繩子總長不變，算箱子升 1 格手要走多少</td></tr><tr><td>紅點畫什麼</td><td>寫好的答案</td><td>走一圈取 360 個點，找最接近的圓來分類</td></tr><tr><td>補斜撐</td><td>連連看</td><td>解結構力學的剛性矩陣</td></tr><tr><td>哪杯先滿</td><td>沿著最低的洞走</td><td>一滴一滴倒水，看誰先滿</td></tr></tbody></table></div>
-<p>鐵架那種每一題要解好幾次矩陣，所以只跑 300 題。全部都對得上才推上線。</p></section><section class="section-block" id="opts"><h2>II. 選項不能讓人用猜的</h2>
+<div class="table-wrap"><table class="kv"><thead><tr><th>遊戲</th><th>頁面怎麼算</th><th>檢查怎麼算</th></tr></thead><tbody><tr><td>齒輪轉哪邊</td><td>一個一個往外走</td><td>把所有「順／逆」的組合全部試過</td></tr><tr><td>滑輪</td><td>數繩子段數</td><td>假設繩子總長不變，算箱子升 1 格手要走多少</td></tr><tr><td>紅點畫什麼</td><td>寫好的答案</td><td>走一圈取 360 個點，找最接近的圓來分類</td></tr><tr><td>補斜撐</td><td>連連看</td><td>解結構力學的剛性矩陣</td></tr><tr><td>哪杯先滿</td><td>沿著最低的洞走</td><td>一滴一滴倒水，看誰先滿</td></tr><tr><td>行星齒輪</td><td>套上面那條式子</td><td>算每個咬合點兩邊的速度，要一模一樣</td></tr><tr><td>拉還是壓</td><td>把桿子當彈簧</td><td>接點法，解聯立方程式</td></tr></tbody></table></div>
+<p>鐵架那種每一題要解好幾次矩陣，所以只跑 300 題，魔王的 4 × 4 更慢，跑 30 題。全部都對得上才推上線。</p></section><section class="section-block" id="opts"><h2>II. 選項不能讓人用猜的</h2>
 <p>數字題的錯誤選項，優先放<strong>常見的算錯方式</strong>，例如把比例弄反、把滑輪數當成繩子段數。</p>
 <div class="callout bad"><span class="callout-title">一開始的版本：答案老是最小的那個</span><p>滑輪題的錯誤選項（整箱的重量、一半的重量……）幾乎都比答案大，結果 普通難度 100 題有 59 題答案是最小的、41 題是第二小的，不用算也猜得到。</p><p>後來改成先抽「答案要排第幾個」，再去挑比它小的和比它大的。現在四個位置各占大約四分之一。</p></div>
 <p>「紅點畫什麼」也一樣，先抽答案是哪種形狀，再抽機構，不然圓會出現太多次。</p></section></div><div class="tab-content" id="limits" role="tabpanel"><div class="toc"><div class="toc-title">本頁重點</div><ol><li><a href="#l-known">我知道、但還沒處理的事</a></li></ol></div><section class="section-block" id="l-known"><h2>我知道、但還沒處理的事</h2>
@@ -162,7 +208,8 @@ function gearPath(t) {
 <li><strong>摩擦力、繩子和桿子的重量都不算。</strong>真的滑輪組會比算出來的費力一點。</li>
 <li><strong>積木倒下來的動畫是示意。</strong>會不會倒、從哪一層倒是算的，但倒下去之後怎麼滾沒有模擬。</li>
 <li><strong>水管假設流得夠快。</strong>真實的細水管可能來不及流，水位會繼續往上漲。</li>
-<li><strong>紅點畫什麼的機構是固定的幾種。</strong>每次角度、方向不同，但玩多了會認得。</li>
+<li><strong>紅點畫什麼，簡單到困難的機構是固定的幾種。</strong>每次角度、方向不同，但玩多了會認得。魔王的三角板才是每次尺寸都不同。</li>
+<li><strong>桁架的動畫把移動放大很多。</strong>真的鐵架只會動一點點，眼睛看不出來。</li>
 </ul></section></div>
         </div>
 
@@ -170,13 +217,13 @@ function gearPath(t) {
             <div class="play-card">
                 <img src="../assets/icons/mech.svg" alt="" width="72" height="72" style="border-radius:18px; margin-bottom:1rem; box-shadow:0 0 30px var(--accent-glow);">
                 <h3 style="color: var(--text); font-size: 1.6rem; margin-bottom: 0.5rem; margin-top: 0;">Experience It</h3>
-                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">選一個小遊戲，一輪 5 題。先猜，答完機器會真的動起來；卡住按「提示」。</p>
+                <p style="font-size: 0.95rem; margin-top: 1rem; color: var(--muted); line-height: 1.6;">選一個小遊戲，一輪 5 題。先猜，答完機器會真的動起來；卡住按「提示」。覺得太簡單，就切到「🔥 魔王」。</p>
                 <a href="mech.html" class="btn">去玩機械推理</a>
             </div>
 
             <div class="side-box">
                 <h4>Quick Facts</h4>
-                <ul class="spec-list"><li><span>一輪</span><span>5 題：2 簡單、2 普通、1 困難</span></li><li><span>綜合測驗</span><span>12 種各 1 題</span></li><li><span>動手的</span><span>拼齒輪、蹺蹺板、補斜撐</span></li><li><span>題目</span><span>不存題庫，當場產生</span></li><li><span>物理引擎</span><span>沒有用，全部直接算</span></li><li><span>外部依賴</span><span>無</span></li></ul>
+                <ul class="spec-list"><li><span>一輪</span><span>5 題：2 簡單、2 普通、1 困難；魔王是 5 題都魔王</span></li><li><span>綜合測驗</span><span>16 種裡隨機抽 12 種</span></li><li><span>動手的</span><span>拼齒輪、蹺蹺板、補斜撐</span></li><li><span>題目</span><span>不存題庫，當場產生</span></li><li><span>物理引擎</span><span>沒有用，全部直接算</span></li><li><span>外部依賴</span><span>無</span></li></ul>
             </div>
 
             <div class="side-box">
