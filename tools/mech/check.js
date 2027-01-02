@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const page = fs.readFileSync(path.join(__dirname, '../../games/mech.html'), 'utf8');
 const core = page.slice(page.indexOf('// #region core'), page.indexOf('// #endregion'));
-const M = new Function(core + '\nreturn { GEN, seeded, gearR, meshError, pulleyLayout, LINKS, BW, buildRun, U, TEETH, SIZE, TAU, DRUM, BELT_R, curveGap };')();
+const M = new Function(core + '\nreturn { GEN, seeded, gearR, meshError, pulleyLayout, LINKS, BW, buildRun, U, TEETH, SIZE, TAU, DRUM, BELT_R, curveGap, canJoin, bx, BL, BN };')();
 const N = +process.argv[2] || 1500, fails = {}, seen = {};
 const bad = (k, m) => { (fails[k] = fails[k] || []).push(m); };
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
@@ -61,7 +61,8 @@ const TEST = {
         if (!near(val(q, q.ans), q.len ? q.h * lo : q.kg / lo, 1e-3)) b('答案不對'); if (new Set(q.opts).size !== 4) b('選項重複');
     },
     press(q, b) { const v = val(q, q.ans); if (q.p) { const [a, m, c] = q.p; if (q.dist ? !near(a * q.d, m * v + c * v) : !(q.F.every((f, i) => near(f / q.p[i], q.F[0] / a)) && v === q.F[q.want] && new Set([q.want, q.know, q.third]).size === 3)) b('答案不對'); return; } if (new Set(q.opts).size !== 4) b('選項重複'); if (q.dist ? !near(q.a * q.d, q.b * v) : !near((q.hide === 'L' ? v : q.L) / q.a, (q.hide === 'R' ? v : q.R) / q.b)) b('答案不對'); },
-    stack(q, b) {      // 每一層都算力矩：以下面那塊的左右兩角當支點，上面的重量不能把它翻過去
+    stack(q, b) {
+        if (q.tree) return TREE(q, b);      // 每一層都算力矩：以下面那塊的左右兩角當支點，上面的重量不能把它翻過去
         const falls = q.cols.map(c => c.xs.some((x, i) => { const up = c.xs.slice(i + 1), m = e => up.reduce((a, u, j) => a + (u - e) * c.ws[i + 1 + j], 0); return up.length && (m(x + M.BW / 2) > 0 || m(x - M.BW / 2) < 0); }));
         const want = q.odd === 'fall'; if (falls.filter(f => f === want).length !== 1 || falls[q.ans] !== want) b('答案不對');
     },
@@ -81,7 +82,8 @@ const TEST = {
         }
         if (kind !== q.ans) b(`${q.kind}-${q.pt} 應該是 ${kind}`);
     },
-    brace(q, b) {      // 剛性矩陣：秩 = 2 × 接點數 − 3 才是真的不會變形
+    brace(q, b) {
+        if (q.rope) return ROPES(q, b);      // 剛性矩陣：秩 = 2 × 接點數 − 3 才是真的不會變形
         const id = (r, c) => r * (q.C + 1) + c, V = (q.R + 1) * (q.C + 1), rank = on => {
             const E = []; for (let r = 0; r <= q.R; r++) for (let c = 0; c <= q.C; c++) { if (c < q.C) E.push([id(r, c), id(r, c + 1), 1, 0]); if (r < q.R) E.push([id(r, c), id(r + 1, c), 0, 1]); } on.forEach(k => { const r = Math.floor(k / q.C), c = k % q.C; E.push([id(r, c), id(r + 1, c + 1), 1, 1]); });
             const A = E.map(([a, b2, x, y]) => { const v = new Array(2 * V).fill(0); v[2 * a] = -x; v[2 * a + 1] = -y; v[2 * b2] = x; v[2 * b2 + 1] = y; return v; }); let k = 0;
@@ -121,19 +123,51 @@ const TEST = {
     },
     truss(q, b) {      // 接點法：每個接點的力加起來是 0，未知數是桿子的力和支撐的力，直接解聯立
         const n = q.nodes.length, m = q.bars.length, A = Array.from({ length: 2 * n }, () => new Array(m + q.fix.length + 1).fill(0)); if (m + q.fix.length !== 2 * n) return b('桿子數不對');
-        q.bars.forEach(([i, j], k) => { const d = dist(q.nodes[i], q.nodes[j]); for (const a of [0, 1]) { const c = (q.nodes[j][a] - q.nodes[i][a]) / d; A[2 * i + a][k] = c; A[2 * j + a][k] = -c; } }); q.fix.forEach((d, k) => { A[d][m + k] = 1; }); q.loads.forEach(i => { A[2 * i + 1][2 * n] = -1; });
+        q.bars.forEach(([i, j], k) => { const d = dist(q.nodes[i], q.nodes[j]); for (const a of [0, 1]) { const c = (q.nodes[j][a] - q.nodes[i][a]) / d; A[2 * i + a][k] = c; A[2 * j + a][k] = -c; } }); q.fix.forEach((d, k) => { A[d][m + k] = 1; }); q.loads.forEach(i => { A[2 * i + 1][2 * n] = -(q.wt ? q.wt[q.loads.indexOf(i)] : 1); });
         for (let c = 0; c < 2 * n; c++) { let p = c; for (let i = c; i < 2 * n; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i; if (Math.abs(A[p][c]) < 1e-9) return b('架子會垮');[A[c], A[p]] = [A[p], A[c]]; for (let i = 0; i < 2 * n; i++) if (i !== c && A[i][c]) { const f = A[i][c] / A[c][c]; for (let j = c; j <= 2 * n; j++) A[i][j] -= f * A[c][j]; } }
-        const F = q.bars.map((_, k) => A[k][2 * n] / A[k][k]), c = F.map(f => Math.abs(f) < 1e-7 ? 0 : Math.sign(f)); if (c.some((v, i) => v !== q.cls[i])) b('拉壓不對'); if (q.me < 0 ? c.filter(v => !v).length !== val(q, q.ans) : [1, -1, 0][q.ans] !== c[q.me]) b('答案不對');
+        const F = q.bars.map((_, k) => A[k][2 * n] / A[k][k]), c = F.map(f => Math.abs(f) < 1e-7 ? 0 : Math.sign(f)); if (c.some((v, i) => v !== q.cls[i])) b('拉壓不對'); if (q.val || q.most) { if (F.some((f, i) => !near(f, q.F[i], 1e-5))) b('力的大小不對'); if (q.most) { if (F.some((f, i) => i !== q.ans && Math.abs(f) > Math.abs(F[q.ans]) * 0.9)) b('不是最用力的'); } else if (!near(F[q.me], (q.opts[q.ans][0] === '拉' ? 1 : -1) * parseFloat(q.opts[q.ans].slice(1)), 1e-6)) b('答案不對'); return; }
+        if (q.me < 0 ? c.filter(v => !v).length !== val(q, q.ans) : [1, -1, 0][q.ans] !== c[q.me]) b('答案不對');
         if (q.me >= 0) { const [i, j] = q.bars[q.me], e = k => q.nodes[k].map((v, a) => v + q.u[2 * k + a] * 1e-6), g = dist(e(i), e(j)) - dist(q.nodes[i], q.nodes[j]); if (c[q.me] && Math.sign(g) !== c[q.me]) b('剪斷的動畫方向不對'); }
     },
+    force(q, b) { return TEST.truss(q, b); },
+    spare(q, b) {      // 用一般的高斯消去法重算「有沒有綁緊」；會晃的那幾種，再確認晃的時候每根桿子長度真的不變
+        const n = q.nodes.length, row = ([i, j]) => { const v = new Array(2 * n).fill(0), x = q.nodes[j][0] - q.nodes[i][0], y = q.nodes[j][1] - q.nodes[i][1], d = Math.hypot(x, y); v[2 * i] = -x / d; v[2 * i + 1] = -y / d; v[2 * j] = x / d; v[2 * j + 1] = y / d; return v.slice(4); }, firm = E => { const r = rankOf(E.map(row)); return r === 2 * (n - 2); };
+        q.picks.forEach((p, i) => { const E = q.kind === 'add' ? [...q.bars, p] : q.bars.filter((_, k) => k !== p), f = firm(E), mv = q.moves[i]; if (f !== !mv) b('穩不穩判斷錯'); if (mv) { if (E.some(([u, v]) => Math.abs((mv[v][0] - mv[u][0]) * (q.nodes[v][0] - q.nodes[u][0]) + (mv[v][1] - mv[u][1]) * (q.nodes[v][1] - q.nodes[u][1])) > 1e-5)) b('晃的時候桿子變長了'); if (mv[0].some(Boolean) || mv[1].some(Boolean)) b('釘住的點在動'); } if ((q.kind === 'keep' ? !f : f) !== (i === q.ans)) b('答案不對'); });
+        if (q.nodes.some(p => p[0] < 20 || p[0] > 340 || p[1] < 30 || p[1] > 225) || q.nodes.some((p, i) => q.nodes.some((r, j) => j < i && dist(p, r) < 30))) b('接點太近或超出畫面');
+    },
+    bend(q, b) {      // 不切小段，直接寫出整條樑的公式（左邊出發，遇到一個力就多一項），解幾個未知數
+        const F = q.load.map(l => [l.x, l.p]), L = M.BL, wl = q.wall.includes(0), wr = q.wall.includes(L), plus = (x, a, k) => x > a || (x === a && !k) ? (x - a) ** k : 0, U = [...(wl ? ['M0', 'V0'] : ['c0', 'c1']), ...q.sup.map((_, i) => 'R' + i), ...q.hinge.map((_, i) => 'T' + i)];
+        const term = (u, x, d) => { const P = (n, f) => d > n ? 0 : x ** (n - d) * f; if (u === 'c0') return d ? 0 : 1; if (u === 'c1') return d === 0 ? x : d === 1 ? 1 : 0; if (u === 'M0') return [x * x / 2, x, 1, 0][d]; if (u === 'V0') return [x ** 3 / 6, x * x / 2, x, 1][d]; const k = +u.slice(1); if (u[0] === 'R') { const a = q.sup[k]; return [plus(x, a, 3) / 6, plus(x, a, 2) / 2, plus(x, a, 1), x >= a ? 1 : 0][d]; } const a = q.hinge[k]; return d ? d === 1 && x > a ? 1 : 0 : plus(x, a, 1); };
+        const load = (x, d) => F.reduce((s, [a, p]) => s + p * [plus(x, a, 3) / 6, plus(x, a, 2) / 2, plus(x, a, 1), x >= a ? 1 : 0][d], 0), C = [...q.sup.map(x => [x, 0]), ...q.hinge.map(x => [x, 2]), ...(wr ? [[L, 0], [L, 1]] : [[L, 2], [L, 3]])], A = C.map(([x, d]) => [...U.map(u => term(u, x, d)), -load(x, d)]); if (A.length !== U.length) return b('未知數不對'); const X = solveSq(A); if (!X) return b('樑會垮');
+        const at = (x, d) => U.reduce((s, u, i) => s + X[i] * term(u, x, d), 0) + load(x, d), y = q.y.map((_, i) => at(i / M.BN, 0)), m = Math.max(...y.map(Math.abs)); if (y.some((v, i) => Math.abs(v / m - q.y[i]) > 1e-5)) b('彎的樣子不對');
+        if (q.snap) { const mo = q.pts.map(x => Math.abs(at(x, 2))); if (mo.some((v, i) => !near(v, q.m[i], 1e-4))) b('彎矩不對'); if (mo.some((v, i) => i !== q.ans && v > mo[q.ans] * 0.9)) b('最先斷的不是答案'); let all = 0; for (let x = 0; x <= L; x += 0.25) all = Math.max(all, Math.abs(at(x, 2))); if (all > mo[q.ans] + 1e-6) b('別的地方更彎'); }
+        else q.curves.forEach((c, i) => { const d = Math.max(...c.map((v, k) => Math.abs(v - y[k] / m))); if (i === q.ans ? d > 1e-5 : d < 0.4) b('曲線選項不對'); });
+    },
+    bridge(q, b) {      // 參考答案：每根都接得起來、根數剛好，用接點法算力
+        const E = q.sol.map(k => k.split('-').map(Number)), ids = [...new Set([...q.base, ...E.flat()])], at = new Map(ids.map((n, i) => [n, i])), m = ids.length - 2, P = ids.map(n => M.bx(q, n)); if (E.some(([u, v]) => !M.canJoin(q, u, v) || u >= v)) b('有接不起來的桿子'); if (E.length !== 2 * m || E.length > q.K) b('根數不對'); if (q.hang.some(n => !at.has(n) || q.rock.includes(n)) || q.base.some(n => q.rock.includes(n))) b('重物或支撐的位置不對');
+        if (E.some(([u, v], i) => E.some(([r, t], j) => j < i && M.bx(q, u)[0] + M.bx(q, v)[0] === M.bx(q, r)[0] + M.bx(q, t)[0] && M.bx(q, u)[1] + M.bx(q, v)[1] === M.bx(q, r)[1] + M.bx(q, t)[1]))) b('兩根交叉');
+        const A = Array.from({ length: 2 * m }, () => new Array(2 * m + 1).fill(0)); E.forEach(([u, v], k) => { const i = at.get(u), j = at.get(v), d = dist(P[i], P[j]); for (const a of [0, 1]) { const c = (P[j][a] - P[i][a]) / d; if (i > 1) A[2 * i - 4 + a][k] = c; if (j > 1) A[2 * j - 4 + a][k] = -c; } }); q.hang.forEach(n => { A[2 * at.get(n) - 3][2 * m] = -q.P; }); const F = solveSq(A); if (!F) return b('參考答案會晃'); if (q.lim && Math.max(...F.map(Math.abs)) > q.lim + 1e-6) b('參考答案會斷');
+    },
 };
+function TREE(q, b) {      // 從最上面往下傳：每一塊把自己和上面的重量，從一個點壓到下面那塊；那個點要在碰到的範圍裡
+    const T = q.tree, mid = i => (T[i].l + T[i].r) / 2, stands = w => { let ok = true; const push = i => { let f = i === q.me ? w : T[i].w, m = f * mid(i); T.forEach((c, j) => { if (c.on === i) { const [g, x] = push(j); f += g; m += g * x; } }); const p = T[i].on < 0 ? T[i] : T[T[i].on], x = m / f; if (x < Math.max(T[i].l, p.l) - 1e-9 || x > Math.min(T[i].r, p.r) + 1e-9) ok = false; return [f, x]; }; push(0); return ok; };
+    const ok = []; for (let w = 1; w <= 60; w++) if (stands(w)) ok.push(w); const a = parseFloat(q.opts[q.ans]); if ((q.want === 'max' ? ok[ok.length - 1] : ok[0]) !== a) b('答案不對'); if (stands(q.over)) b('多 1 公斤沒有倒');
+    T.forEach((c, i) => { if (c.on >= 0 && (T[c.on].y !== c.y - 1 || Math.min(c.r, T[c.on].r) - Math.max(c.l, T[c.on].l) < 1)) b('沒有疊在一起'); T.forEach((d, j) => { if (j !== i && j !== c.on && d.y === c.y - 1 && Math.min(c.r, d.r) > Math.max(c.l, d.l)) b('一塊壓到兩塊'); if (j < i && d.y === c.y && Math.min(c.r, d.r) > Math.max(c.l, d.l)) b('積木疊在一起'); }); if (c.l < -13 || c.r > 13) b('超出畫面'); });
+}
+function ROPES(q, b) {      // 每一排歪 0 或 1，全部的組合都試：只要有一種不是全部一樣、又沒有繩子要變長，就會歪
+    const n = q.R + q.C, len = (v, on) => { const c = v >> 1, r = Math.floor(c / q.C), k = c % q.C, t = 0.1, a = (on >> r & 1) * t, h = (on >> (q.R + k) & 1) * t, D = [-Math.sin(a), Math.cos(a)], R = [Math.cos(h), Math.sin(h)]; return v % 2 ? dist(R, D) : Math.hypot(R[0] + D[0], R[1] + D[1]); }, moves = put => { for (let s = 1; s < (1 << n) - 1; s++) if (put.every(v => len(v, s) < Math.SQRT2 + 1e-9)) return true; return false; };
+    if (moves([...q.given, ...q.sol])) b('解答會歪'); q.sol.forEach(v => { if (!moves([...q.given, ...q.sol.filter(x => x !== v)])) b('少一條也可以'); }); if (new Set([...q.given, ...q.sol].map(v => v >> 1)).size !== 2 * q.R) b('同一格綁了兩條');
+}
+function rankOf(A) { A = A.map(r => r.slice()); let k = 0; for (let c = 0; A.length && c < A[0].length && k < A.length; c++) { let p = k; for (let i = k; i < A.length; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i; if (Math.abs(A[p][c]) < 1e-7) continue;[A[k], A[p]] = [A[p], A[k]]; for (let i = k + 1; i < A.length; i++) { const f = A[i][c] / A[k][c]; if (f) for (let j = c; j < A[i].length; j++) A[i][j] -= f * A[k][j]; } k++; } return k; }
+function solveSq(A) { const n = A.length; for (let c = 0; c < n; c++) { let p = c; for (let i = c; i < n; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i; if (Math.abs(A[p][c]) < 1e-8) return null;[A[c], A[p]] = [A[p], A[c]]; for (let i = 0; i < n; i++) if (i !== c && A[i][c]) { const f = A[i][c] / A[c][c]; for (let j = c; j <= n; j++) A[i][j] -= f * A[c][j]; } } return A.map((r, i) => r[n] / r[i]); }
 const braceG = new Function(core + '\nreturn braceGroups;')();
 const t0 = Date.now(), ONE = process.env.MECH_LV;
 if (!ONE) {      // 四個難度各開一個程序一起跑
-    Promise.all([1, 2, 3, 4].map(lv => new Promise(ok => require('child_process').spawn(process.execPath, process.argv.slice(1), { env: { ...process.env, MECH_LV: lv }, stdio: 'inherit' }).on('close', ok)))).then(c => { const bad = c.some(x => x); console.log(bad ? '有錯' : `全部正確：16 種 × 4 難度，各 ${N} 題（鐵架 ${N / 5} 題，魔王 ${N / 50} 題），${((Date.now() - t0) / 1000).toFixed(1)} 秒`); process.exit(bad ? 1 : 0); });
+    Promise.all([1, 2, 3, 4, 5].map(lv => new Promise(ok => require('child_process').spawn(process.execPath, process.argv.slice(1), { env: { ...process.env, MECH_LV: lv }, stdio: 'inherit' }).on('close', ok)))).then(c => { const bad = c.some(x => x); console.log(bad ? '有錯' : `全部正確：20 種 × 4 難度＋7 種地獄，各 ${N} 題（鐵架和搭橋 ${N / 5} 題，魔王鐵架 ${N / 50} 題），${((Date.now() - t0) / 1000).toFixed(1)} 秒`); process.exit(bad ? 1 : 0); });
 } else {
 for (const k in M.GEN) for (const lv of [+ONE]) {
-    const rnd = M.seeded(lv * 1000 + k.length), hist = {}, n = k === 'brace' ? lv === 4 ? N / 50 : N / 5 : N;
+    if (lv === 5 && !['force', 'spare', 'bend', 'bridge', 'truss', 'stack', 'brace'].includes(k)) continue;
+    const rnd = M.seeded(lv * 1000 + k.length), hist = {}, n = k === 'brace' ? lv === 4 ? N / 50 : N / 5 : k === 'bridge' ? N / 5 : N;
     for (let i = 0; i < n; i++) { let q; try { q = M.GEN[k](lv, rnd); TEST[k](q, m => bad(k + lv, m)); } catch (e) { bad(k + lv, e.message); continue; } if (q.opts) { hist[q.ans] = (hist[q.ans] || 0) + 1; if (!q.why) bad(k + lv, '沒有解說'); if (new Set(q.opts).size !== q.opts.length || !(q.ans in q.opts)) bad(k + lv, '選項重複'); } }
     if (process.argv[3]) console.log(k, lv, JSON.stringify(hist));
 }

@@ -8,12 +8,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/mech-32.png">
     <link rel="apple-touch-icon" href="../assets/icons/mech-180.png">
     <title>機械推理：先猜再動給你看</title>
-    <meta name="description" content="16 種機械小遊戲：齒輪轉哪邊、滑輪省多少力、積木會不會倒、水會流到哪一杯。先自己想，答完機器會真的動起來，再用一句話說清楚為什麼。題目每次都不一樣。">
+    <meta name="description" content="20 種機械小遊戲：齒輪轉哪邊、滑輪省多少力、積木會不會倒、水會流到哪一杯。先自己想，答完機器會真的動起來，再用一句話說清楚為什麼。題目每次都不一樣。">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="果汁龍的網站">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:title" content="機械推理：先猜再動給你看">
-    <meta property="og:description" content="16 種機械小遊戲：齒輪轉哪邊、滑輪省多少力、積木會不會倒、水會流到哪一杯。先自己想，答完機器會真的動起來，再用一句話說清楚為什麼。題目每次都不一樣。">
+    <meta property="og:description" content="20 種機械小遊戲：齒輪轉哪邊、滑輪省多少力、積木會不會倒、水會流到哪一杯。先自己想，答完機器會真的動起來，再用一句話說清楚為什麼。題目每次都不一樣。">
     <meta property="og:url" content="https://jellyfishkuo.github.io/games/mech.html">
     <meta property="og:image" content="https://jellyfishkuo.github.io/assets/og/games-mech.jpg">
     <meta property="og:image:width" content="1200">
@@ -60,7 +60,7 @@
         :focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
 
         /* ── 選單 ── */
-        .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.7rem; max-width: 420px; }
+        .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.7rem; max-width: 480px; }
         .modes .btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); } [data-theme="light"] .modes .btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--ink); }
         .mix { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; align-items: center; margin-bottom: 0.9rem; }
         .mix .btn { grid-row: span 2; padding: 0 1.1rem; }
@@ -124,6 +124,9 @@
         .rope { fill: none; stroke: var(--rope); stroke-width: 3; } .rope.hot { stroke: var(--hot); stroke-width: 4.5; } .num { fill: var(--hot); stroke: var(--ink); stroke-width: 1.4; } .bar2 { fill: var(--steel); stroke: var(--ink); stroke-width: 1.4; }
         .water { fill: var(--wat); opacity: 0.85; } .wall { fill: none; stroke: var(--steel); stroke-width: 3; stroke-linejoin: round; } .wall.win { stroke: var(--good); stroke-width: 4.5; } .wall.lose { stroke: var(--bad); } .dash { stroke: var(--tx); stroke-width: 1.8; stroke-dasharray: 4 4; } .dash.redl { stroke: var(--bad); } .dash.okl { stroke: var(--good); } .com { fill: var(--gr); stroke: var(--ink); stroke-width: 1.4; }
         .brick { stroke: var(--ink); stroke-width: 1.6; } .b0 { fill: var(--wood); } .b1 { fill: var(--wood2); } .b2 { fill: var(--wood3); } .b3 { fill: #6b4020; } .box.plain { fill: var(--g2); } .track { fill: none; stroke: var(--steel); stroke-width: 5; }
+        .bar.grey { stroke: var(--gm); } .bar.own { stroke-width: inherit; } .bar.gone, .bar.maybe { stroke: var(--dim); stroke-width: 3; stroke-dasharray: 3 8; opacity: 0.85; } .bar.thin { stroke-width: 3.5; opacity: 0.7; } .hitl { stroke: transparent; stroke-width: 22; stroke-linecap: round; cursor: pointer; } .hitl:hover, g:focus-visible > .hitl { stroke: var(--hot); stroke-opacity: 0.25; }
+        .tagb { fill: var(--hot); stroke: var(--ink); stroke-width: 1.4; } .num.win { fill: var(--good); } .okt { fill: var(--good); } .hotx { fill: var(--arr); } .plank { fill: none; stroke: var(--wood2); stroke-width: 9; stroke-linejoin: round; } .rock { fill: var(--g2); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; } .peg.soft { opacity: 0.55; } .ring { fill: none; stroke: var(--hot); stroke-width: 3; } .ring.soft { stroke-width: 1.8; opacity: 0.8; }
+        .gridl { stroke: var(--dim); stroke-width: 0.7; opacity: 0.28; } .gridl.two { opacity: 0.55; } .brick.bb { fill: var(--gb); } .brick.by { stroke: var(--hot); stroke-width: 3; fill: var(--wood2); } .tri { fill: var(--gr); stroke: var(--ink); stroke-width: 1.4; } .cord { fill: none; stroke: var(--gm); stroke-width: 3.6; } .cord.mine { stroke: var(--gb); } .beamc .su { fill: var(--muted); stroke: none; } .beamc .wl { stroke: var(--muted); stroke-width: 3; }
         .slot { fill: var(--ground); stroke: var(--ink); stroke-width: 1.2; } .trace { fill: none; stroke: var(--gr); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 6; } .pen { fill: var(--gr); stroke: var(--dot); stroke-width: 2; } .plate { fill: var(--g2); stroke: var(--steel); stroke-width: 2; opacity: 0.8; }
         .cell { fill: none; } .cell.giv { fill: var(--gm); fill-opacity: 0.12; } .cell.mine { fill: var(--gb); fill-opacity: 0.16; }
         .pipe { fill: none; stroke: var(--pipe); stroke-width: 9; stroke-linejoin: round; } .pipe2 { fill: none; stroke: var(--sc); stroke-width: 5.5; stroke-linejoin: round; } .stream { fill: none; stroke: var(--wat); stroke-width: 5; stroke-linejoin: round; } .plug { fill: var(--gr); stroke: var(--ink); stroke-width: 1.4; } .cupb { fill: var(--sc); } .mouth { fill: var(--sc); stroke: var(--pipe); stroke-width: 2; }
@@ -139,11 +142,11 @@
         <section id="menu">
             <h1>機械推理</h1>
             <p class="lead">先猜猜看，答完機器會真的動給你看。不用先學過物理，每一題都會說為什麼。</p>
-            <div class="modes" role="group" aria-label="難度"><button class="btn" data-mode="easy">一般</button><button class="btn" data-mode="boss">🔥 魔王</button></div>
+            <div class="modes" role="group" aria-label="難度"><button class="btn" data-mode="easy">一般</button><button class="btn" data-mode="boss">🔥 魔王</button><button class="btn" data-mode="hell">💀 地獄</button></div>
             <div class="card mix"><b id="mixname">綜合測驗：隨機 12 種各一題</b><button class="btn primary" data-go="mix">開始</button><small><span id="mixbest"></span>・星星 <span id="sum"></span></small></div>
             <div class="grid" id="grid"></div>
-            <details class="card rules"><summary>十六條重點整理</summary><ul id="rules"></ul></details>
-            <p class="foot">每個小遊戲一輪 5 題，題目每次都不一樣。答對 3 題 1 顆星、4 題 2 顆、全對 3 顆；有拿到星星就送果汁龍 1 瓶蘋果汁（魔王 2 瓶）。電腦可以按數字鍵作答、Enter 下一題。想知道題目怎麼出的，看<a href="mech-detail.html">技術介紹</a>。</p>
+            <details class="card rules"><summary>二十條重點整理</summary><ul id="rules"></ul></details>
+            <p class="foot">每個小遊戲一輪 5 題，題目每次都不一樣。答對 3 題 1 顆星、4 題 2 顆、全對 3 顆；有拿到星星就送果汁龍 1 瓶蘋果汁（魔王 2 瓶、地獄 3 瓶）。「地獄」只有結構題。電腦可以按數字鍵作答、Enter 下一題。想知道題目怎麼出的，看<a href="mech-detail.html">技術介紹</a>。</p>
         </section>
 
         <section id="play" hidden>
@@ -610,7 +613,7 @@
     // ════ 桁架 ════ 接點都是活動的，桿子只會被拉或被壓。用「每根桿子都是很硬的彈簧」解出每個接點移動多少，就知道哪根變長、哪根變短
     function solveTruss(t, soft = -1) {      // soft：這一根當成剪斷（變得很軟）
         const n = t.nodes.length, K = Array.from({ length: 2 * n }, () => new Array(2 * n + 1).fill(0)), info = t.bars.map(([a, b], i) => { const dx = t.nodes[b][0] - t.nodes[a][0], dy = t.nodes[b][1] - t.nodes[a][1], L = Math.hypot(dx, dy), c = dx / L, s = dy / L, k = (i === soft ? 1e-5 : 1) * 100 / L; [[a, a, 1], [b, b, 1], [a, b, -1], [b, a, -1]].forEach(([p, q, g]) => { K[2 * p][2 * q] += g * k * c * c; K[2 * p][2 * q + 1] += g * k * c * s; K[2 * p + 1][2 * q] += g * k * c * s; K[2 * p + 1][2 * q + 1] += g * k * s * s; }); return { a, b, c, s, k }; });
-        t.loads.forEach(i => { K[2 * i + 1][2 * n] += 1; }); t.fix.forEach(d => { K[d] = K[d].map(() => 0); K.forEach(r => { r[d] = 0; }); K[d][d] = 1; });
+        t.loads.forEach((i, j) => { K[2 * i + 1][2 * n] += t.wt ? t.wt[j] : 1; }); t.fix.forEach(d => { K[d] = K[d].map(() => 0); K.forEach(r => { r[d] = 0; }); K[d][d] = 1; });
         for (let c = 0; c < 2 * n; c++) { let p = c; for (let i = c; i < 2 * n; i++) if (Math.abs(K[i][c]) > Math.abs(K[p][c])) p = i; if (Math.abs(K[p][c]) < 1e-12) return null;[K[c], K[p]] = [K[p], K[c]]; for (let i = 0; i < 2 * n; i++) if (i !== c && K[i][c]) { const f = K[i][c] / K[c][c]; for (let j = c; j <= 2 * n; j++) K[i][j] -= f * K[c][j]; } }
         const u = K.map((r, i) => r[2 * n] / r[i]); return { u, F: info.map(o => o.k * ((u[2 * o.b] - u[2 * o.a]) * o.c + (u[2 * o.b + 1] - u[2 * o.a + 1]) * o.s)) };      // F 正的是被拉
     }
@@ -637,9 +640,170 @@
             return { ...t, F: r.F, cls, me, u: want ? cut.u : r.u, ask: '接點都是活動的，桿子很輕。掛上重物之後，<b>藍色那根桿子</b>會怎樣？', opts: ['↔ 被拉', '→← 被壓', '沒出力'], ans: want > 0 ? 0 : want < 0 ? 1 : 2, why: `想像把這根<b>剪斷</b>，看架子怎麼垮：${want > 0 ? '兩端會<b>越分越開</b>，所以原本是它在拉住，<b>被拉</b>。這種可以換成繩子。' : want < 0 ? '兩端會<b>越靠越近</b>，所以原本是它在撐住，<b>被壓</b>。換成繩子就會垮。' : '架子<b>一點都不會動</b>，所以這個重量用不到它，<b>沒出力</b>。換個地方掛重物，它可能就有用了。'}` };
         });
     }
+
+    // ════ 出多少力 ════ 上下兩排平行的桁架；一格的寬和高是 3、4（或 4、3），斜的剛好是 5，用手就算得出來
+    function spanTruss(n, crane, rnd, a, b) {
+        const s = Math.min((crane ? 262 : 286) / (n * a), 88 / b), flip = crane && rnd() < 0.5, X = c => { const x = crane ? 62 + c * a * s : (W - n * a * s) / 2 + c * a * s; return flip ? W - x : x; }, low = 156, high = low - b * s, nodes = [], col = [], bars = [], bot = [], up = [], tipLow = rnd() < 0.7, add = (c, y) => { nodes.push([X(c), y]); col.push(c); return nodes.length - 1; };
+        for (let c = 0; c <= n; c++) { if (!crane || c < n || tipLow) bot[c] = add(c, low); if (crane ? c < n || !tipLow : c > 0 && c < n) up[c] = add(c, high); }
+        for (let i = 0; i < n; i++) {      // 每一格：下弦、上弦、斜桿。pv 是切開這一格時，要拿哪個接點當支點（另外兩根剛好都通過它）
+            const last = i === n - 1, rise = !crane && i === 0 || crane && last && !tipLow ? true : last ? false : rnd() < 0.5, d = rise ? [bot[i], up[i + 1]] : [up[i], bot[i + 1]];
+            bars.push({ e: d, t: 'diag', bay: i }); if (bot[i] !== undefined && bot[i + 1] !== undefined) bars.push({ e: [bot[i], bot[i + 1]], t: 'low', bay: i, pv: rise ? i + 1 : i }); if (up[i] !== undefined && up[i + 1] !== undefined) bars.push({ e: [up[i], up[i + 1]], t: 'high', bay: i, pv: rise ? i : i + 1 }); if (i > 0) bars.push({ e: [bot[i], up[i]], t: 'post', bay: i });
+        }
+        return { n, crane, flip, a, b, nodes, col, info: bars, bars: bars.map(o => o.e), fix: crane ? [2 * bot[0], 2 * bot[0] + 1, 2 * up[0], 2 * up[0] + 1] : [2 * bot[0], 2 * bot[0] + 1, 2 * bot[n] + 1], spots: nodes.map((_, i) => i).filter(i => col[i] > 0 && (crane ? i === (tipLow ? bot[n] : up[n]) || bot.includes(i) : col[i] < n && bot.includes(i))) };
+    }
+    function loadedTruss(lv, rnd, two) {
+        const crane = lv === 1 || rnd() < 0.45, n = crane ? [1, 2, 3, 3, 4][lv - 1] : [2, 2, 3, 4, 5][lv - 1], ab = rnd() < 0.5 ? [3, 4] : [4, 3], t = spanTruss(n, crane, rnd, ...ab);
+        t.loads = two && t.spots.length > 1 ? shuffle(rnd, t.spots).slice(0, 2) : [pickOne(rnd, crane && rnd() < 0.7 ? [t.spots.reduce((a, b) => t.col[a] > t.col[b] ? a : b)] : t.spots)]; t.wt = t.loads.map(() => ri(rnd, 1, 10) * 3);
+        const r = solveTruss(t); if (!r) return null; t.F = r.F; t.u = r.u; t.cls = r.F.map(f => Math.abs(f) < 1e-6 ? 0 : Math.sign(f)); return t;
+    }
+    function genForce(lv, rnd) {
+        return until(() => {
+            const t = loadedTruss(lv, rnd, lv === 5 || lv === 4 && rnd() < 0.5); if (!t) return null; const { n, a, b, crane, col, loads, wt } = t;
+            const pool = t.info.map((o, i) => i).filter(i => t.info[i].t !== 'post' && t.cls[i] && Math.abs(t.F[i] - Math.round(t.F[i])) < 1e-6 && Math.abs(t.F[i]) <= 60); if (!pool.length) return null; const me = pickOne(rnd, pool), o = t.info[me], v = Math.round(Math.abs(t.F[me])), sum = wt.reduce((x, y) => x + y, 0);
+            // 切一刀，只看一邊：吊車看外側（沒有支撐），橋看左邊（支撐往上 R，再減掉左邊掛的）
+            const R = loads.reduce((s, l, i) => s + wt[i] * (n - col[l]) / n, 0); if (R % 1) return null; const side = loads.map((l, i) => ({ c: col[l], w: wt[i] })).filter(l => crane ? l.c > o.bay : l.c <= o.bay); let why;
+            if (o.t === 'diag') { const V = Math.abs((crane ? 0 : R) - side.reduce((s, l) => s + l.w, 0)); if (V % 1) return null; why = crane ? `把這一格切開，外側掛著 <b>${V} 公斤</b>，上下方向只有這根斜的撐得到。` : `左邊的支撐往上撐 ${R}${side.length ? `，減掉中間掛的 ${side.map(l => l.w).join('、')}` : ''}，剩 <b>${V}</b>，上下方向只有這根斜的撐得到。`; why += `斜的長 5、直的高 ${b}：${V} × 5 ÷ ${b} = <b>${v} 公斤</b>，${t.F[me] > 0 ? '被拉' : '被壓'}。`; }
+            else { const bits = side.filter(l => l.c !== o.pv), M = Math.abs((crane ? 0 : R * o.pv) - side.reduce((s, l) => s + l.w * (o.pv - l.c) * (crane ? -1 : 1), 0)) * a; why = `把這一格切開，拿另外兩根<b>交叉的那個接點</b>當支點。${crane ? '外側' : '左邊'}的「力 × 距離」${crane || bits.length ? '合起來' : ''}是 ${!crane ? `${R} × ${o.pv * a}` : bits.map(l => `${l.w} × ${(l.c - o.pv) * a}`).join(' + ')}${!crane ? bits.map(l => ` − ${l.w} × ${(o.pv - l.c) * a}`).join('') : ''} = ${M}，這根離支點 ${b}：${M} ÷ ${b} = <b>${v} 公斤</b>，${t.F[me] > 0 ? '被拉' : '被壓'}。`; }
+            return { ...t, me, val: v, big: Math.max(...t.F.map(Math.abs)), ask: `藍色那根桿子出<b>幾公斤的力</b>？是拉還是壓？（一格寬 ${a}、高 ${b}，斜的 5）`, ...dirOpts(rnd, t.F[me] > 0 ? v : -v, shuffle(rnd, [sum, wt[0], v * 3 / 5, v * 4 / 5, v * 5 / 3, v * 5 / 4].filter(x => Math.abs(x % 1) < 1e-9)), d => d > 0 ? '拉' : '壓', ''), why };
+        });
+    }
+    function hellTruss(rnd) {      // 哪一根出的力最大：第一名要比第二名大一截
+        return until(() => {
+            const t = loadedTruss(5, rnd, true); if (!t || t.loads.length < 2) return null; const f = t.F.map(Math.abs), ans = f.indexOf(Math.max(...f)), next = Math.max(...f.filter((_, i) => i !== ans)); if (f[ans] < next * 1.12) return null; const o = t.info[ans];
+            return { ...t, me: ans, most: true, tap: true, only: true, tip: '直接點那根桿子', ans, opts: f.map((_, i) => i), ask: '接點都是活動的。掛上這兩個重物，<b>哪一根桿子出的力最大</b>？', why: `${o.t === 'diag' ? '這題是斜的最辛苦：上下的力全靠它撐，斜的又要多出一點力。' : `${t.crane ? '越靠牆' : '越靠近中間'}，「力 × 距離」累積得越多，上下兩排就要用力${t.cls[ans] > 0 ? '拉住' : '撐住'}。`}這根要${t.cls[ans] > 0 ? '拉' : '壓'} <b>${num(Math.round(f[ans] * 10) / 10)} 公斤</b>，第二名是 ${num(Math.round(next * 10) / 10)}。` };
+        });
+    }
+
+    // ════ 架子穩不穩 ════ 每根桿子是一條「這兩點的距離不能變」。釘住的點不動，其他點每個有 2 個方向，全部被擋住才站得穩。
+    // 做法：把每根桿子寫成一個方向，扣掉前面桿子已經擋住的部分；剩下的夠長，就是有擋到新的方向（Gram–Schmidt）
+    function barRow(nodes, e, free) { const [a, b] = e, L = Math.hypot(nodes[b][0] - nodes[a][0], nodes[b][1] - nodes[a][1]), c = (nodes[b][0] - nodes[a][0]) / L, s = (nodes[b][1] - nodes[a][1]) / L, v = new Array(2 * free.size).fill(0), A = free.get(a), B = free.get(b); if (A !== undefined) { v[2 * A] = -c; v[2 * A + 1] = -s; } if (B !== undefined) { v[2 * B] = c; v[2 * B + 1] = s; } return v; }
+    function strip(v, basis) { v = v.slice(); for (let k = 0; k < 2; k++) for (const q of basis) { let d = 0; for (let i = 0; i < v.length; i++) d += v[i] * q[i]; if (d) for (let i = 0; i < v.length; i++) v[i] -= d * q[i]; } return v; }
+    const freeMap = (nodes, fixed) => new Map(nodes.map((_, i) => i).filter(i => !fixed.includes(i)).map((i, k) => [i, k]));
+    function spanOf(nodes, bars, free, tol = 1e-6) { const B = []; for (const e of bars) { const v = strip(barRow(nodes, e, free), B), L = Math.hypot(...v); if (L > tol) B.push(v.map(x => x / L)); } return B; }
+    // 站得穩回傳 null；會晃就回傳每個點往哪裡動（最大的那個動 1）
+    function looseMove(nodes, bars, fixed, free = freeMap(nodes, fixed)) {
+        const B = spanOf(nodes, bars, free), n = 2 * free.size; if (B.length >= n) return null; let v = strip(Array.from({ length: n }, (_, i) => Math.sin(i * 7.3 + 1) + 0.3), B), m = 0; for (let i = 0; i < n; i += 2) m = Math.max(m, Math.hypot(v[i], v[i + 1]));
+        const mv = nodes.map(() => [0, 0]); free.forEach((k, i) => { mv[i] = [v[2 * k] / m, v[2 * k + 1] / m]; }); return mv;
+    }
+    const cross = (p, q, r, s) => { const o = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); return o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0; };
+    const segDist = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))); return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
+
+    // ════ 哪根是多餘的 ════ 亂搭一個剛好站得穩的架子，再多一根或少一根
+    function genSpare(lv, rnd) {
+        const m = [4, 5, 6, 7, 8][lv - 1], nm = ['甲', '乙', '丙', '丁'];
+        return until(() => {
+            const kind = pickOne(rnd, [['keep'], ['keep', 'cut'], ['keep', 'cut', 'cut', 'add'], ['keep', 'cut', 'add'], ['keep', 'cut', 'add']][lv - 1]), cols = lv < 3 ? 3 : 4, cells = shuffle(rnd, [...Array(cols * 3).keys()]).slice(0, m), px = 264 / (cols - 1), nodes = [[rnd() < 0.5 ? 48 : 48 + px, 222], [rnd() < 0.5 ? 312 : 312 - px, 222], ...cells.map(k => [48 + (k % cols) * px + ri(rnd, -15, 15), 48 + Math.floor(k / cols) * 58 + ri(rnd, -10, 10)])], fixed = [0, 1], free = freeMap(nodes, fixed), n = nodes.length;
+            if (nodes[1][0] - nodes[0][0] < 90) return null; const fits = (e, set) => { const [p, q] = [nodes[e[0]], nodes[e[1]]]; return nodes.every((o, i) => e.includes(i) || segDist(o, p, q) > 15) && set.every(f => { const c = f.find(x => e.includes(x)); if (c === undefined) return !cross(p, q, nodes[f[0]], nodes[f[1]]); const a = nodes[e[0] === c ? e[1] : e[0]], b = nodes[f[0] === c ? f[1] : f[0]], o = nodes[c], an = Math.abs(Math.atan2((a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), (a[0] - o[0]) * (b[0] - o[0]) + (a[1] - o[1]) * (b[1] - o[1]))); return an > 0.36; }); };
+            const all = []; for (let i = 0; i < n; i++) for (let j = Math.max(i + 1, 2); j < n; j++) { const d = Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]); if (d > 36 && d < 158) all.push([i, j]); }
+            const bars = [], B = [], ord = shuffle(rnd, all); for (const e of ord) { if (bars.length === 2 * m) break; if (!fits(e, bars)) continue; const v = strip(barRow(nodes, e, free), B), L = Math.hypot(...v); if (L < 0.2) continue; B.push(v.map(x => x / L)); bars.push(e); } if (bars.length < 2 * m) return null;
+            const ok = set => !looseMove(nodes, set, fixed, free), drop = (set, i) => set.filter((_, k) => k !== i); let picks, ans, show = bars, tight = [];
+            if (kind === 'add') {
+                const out = ri(rnd, 0, bars.length - 1), rest = drop(bars, out), Bq = spanOf(nodes, rest, free), idle = ord.filter(e => !bars.includes(e) && fits(e, rest) && Math.hypot(...strip(barRow(nodes, e, free), Bq)) < 1e-6), wrong = []; for (const e of idle) if (wrong.length < 3 && fits(e, [...wrong, bars[out]])) wrong.push(e); if (wrong.length < 3) return null;
+                picks = shuffle(rnd, [bars[out], ...wrong]); ans = picks.indexOf(bars[out]); show = rest;
+            } else {
+                const more = ord.find(e => !bars.includes(e) && fits(e, bars)); if (!more) return null; show = shuffle(rnd, [...bars, more]); tight = show.map((_, i) => i).filter(i => ok(drop(show, i))); const firm = show.map((_, i) => i).filter(i => !tight.includes(i)), [one, three] = kind === 'cut' ? [tight, firm] : [firm, tight]; if (!one.length || three.length < 3) return null;
+                const a = pickOne(rnd, one); picks = shuffle(rnd, [a, ...shuffle(rnd, three).slice(0, 3)]); ans = picks.indexOf(a);
+            }
+            const mid = picks.map(p => { const e = kind === 'add' ? p : show[p]; return [(nodes[e[0]][0] + nodes[e[1]][0]) / 2, (nodes[e[0]][1] + nodes[e[1]][1]) / 2]; }); if (mid.some((p, i) => mid.some((q, j) => j < i && Math.hypot(p[0] - q[0], p[1] - q[1]) < 30) || nodes.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 17))) return null;
+            const moves = picks.map(p => looseMove(nodes, kind === 'add' ? [...show, p] : drop(show, p), fixed, free)); if (moves.filter(v => kind === 'keep' ? v : !v).length !== 1) return null;
+            return { kind, nodes, bars: show, picks, mid, moves, tight, m, tap: true, opts: nm, ans, ask: { cut: '接點都是活動的，下面兩點釘在地上。<b>拿掉哪一根</b>，架子還是穩的？', keep: '接點都是活動的，下面兩點釘在地上。<b>拿掉哪一根</b>，架子就會歪？', add: '這個架子還會晃。<b>補上哪一條虛線</b>，它才會站穩？' }[kind],
+                why: kind === 'add' ? `沒釘住的接點有 ${m} 個，每個要 2 根，共要 ${2 * m} 根，現在只有 ${2 * m - 1} 根。${nm[ans]}的兩端在晃的時候<b>距離會變</b>，補了才有用；另外三條的兩端本來就一起動，補了也是白補。` : `沒釘住的接點有 ${m} 個，每個要 2 根，${2 * m} 根就夠，這裡<b>多 1 根</b>。多的藏在<b>黃色那一塊</b>，那裡少一根沒關係。${kind === 'cut' ? `四根裡只有${nm[ans]}在黃色那塊。` : `只有${nm[ans]}不在裡面，拿掉就垮了。`}` };
+        }, 400000);
+    }
+
+    // ════ 樑會怎麼彎 ════ 把樑切成很多小段，每段用材料力學的公式，解出每一點往下多少（y 正的是往下）
+    const BL = 12, BN = 3;      // 長 12 格，每格切 3 段
+    function beamSolve(b) {
+        const N = BL * BN, h = 1 / BN, hin = b.hinge || [], ex = new Map(hin.map((x, i) => [x * BN, 2 * (N + 1) + i])), D = 2 * (N + 1) + hin.length, K = Array.from({ length: D }, () => new Array(D + 1).fill(0)), dof = e => [2 * e, ex.has(e) ? ex.get(e) : 2 * e + 1, 2 * e + 2, 2 * e + 3];      // 活動接點的左右兩邊，各有自己的角度
+        const k = [[12, 6 * h, -12, 6 * h], [6 * h, 4 * h * h, -6 * h, 2 * h * h], [-12, -6 * h, 12, -6 * h], [6 * h, 2 * h * h, -6 * h, 4 * h * h]].map(r => r.map(v => v / h ** 3));
+        for (let e = 0; e < N; e++) { const d = dof(e); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[d[i]][d[j]] += k[i][j]; }
+        b.load.forEach(l => { K[2 * l.x * BN][D] += l.p; }); const hold = [...b.sup.map(x => 2 * x * BN), ...(b.wall || []).flatMap(x => [2 * x * BN, 2 * x * BN + 1])]; hold.forEach(d => { K.forEach(r => { r[d] = 0; }); K[d].fill(0); K[d][d] = 1; });
+        for (let c = 0; c < D; c++) { let p = c; for (let i = c; i < D; i++) if (Math.abs(K[i][c]) > Math.abs(K[p][c])) p = i; if (Math.abs(K[p][c]) < 1e-7) return null;[K[c], K[p]] = [K[p], K[c]]; for (let i = c + 1; i < D; i++) if (K[i][c]) { const f = K[i][c] / K[c][c]; for (let j = c; j <= D; j++) K[i][j] -= f * K[c][j]; } }
+        const u = new Array(D); for (let i = D - 1; i >= 0; i--) { let s = K[i][D]; for (let j = i + 1; j < D; j++) s -= K[i][j] * u[j]; u[i] = s / K[i][i]; }
+        const M = Array.from({ length: N + 1 }, (_, i) => { const e = Math.min(i, N - 1), d = dof(e), r = i === N ? 3 : 1; return d.reduce((s, q, j) => s + k[r][j] * u[q], 0) * (i === N ? -1 : 1); });      // 每一點的彎矩
+        return { y: Array.from({ length: N + 1 }, (_, i) => u[2 * i]), M };
+    }
+    const unitCurve = y => { const m = Math.max(...y.map(Math.abs)); return y.map(v => v / m); };
+    function genBend(lv, rnd) {
+        const snap = lv > 1 && rnd() < 0.5, far = (xs, d) => xs.every((x, i) => xs.every((y, j) => i === j || Math.abs(x - y) >= d)), spot = () => ri(rnd, 0, BL);
+        return until(() => {
+            const kind = snap ? pickOne(rnd, [['span'], ['span', 'wall'], ['span', 'wall'], ['span', 'hinge'], ['hinge']][lv - 1]) : pickOne(rnd, [['span'], ['span', 'wall'], ['span'], ['three', 'prop'], ['three', 'prop', 'hinge', 'hinge']][lv - 1]), b = { sup: [], wall: [], hinge: [], load: [] };
+            if (kind === 'span') b.sup = [ri(rnd, 0, 4), ri(rnd, 7, 12)]; else if (kind === 'three') b.sup = [ri(rnd, 0, 2), ri(rnd, 4, 8), ri(rnd, 10, 12)]; else if (kind === 'wall') b.wall = [0]; else if (kind === 'prop') { b.wall = [0]; b.sup = [ri(rnd, 5, 10)]; } else { b.wall = [0]; b.hinge = [ri(rnd, 3, 6)]; b.sup = [ri(rnd, 8, 11)]; }
+            const nl = snap ? [1, 2, 2, 3, 3][lv - 1] : [1, 1, 2, 2, 2][lv - 1]; for (let i = 0; i < nl; i++) b.load.push({ x: spot(), p: (snap ? ri(rnd, 1, 9) : ri(rnd, 2, 4)) * (!snap && lv > 2 && rnd() < 0.3 ? -1 : 1) }); b.load.sort((p, q) => p.x - q.x);
+            if (rnd() < 0.5) { const f = x => BL - x; b.sup = b.sup.map(f).reverse(); b.wall = b.wall.map(f); b.hinge = b.hinge.map(f); b.load = b.load.map(l => ({ ...l, x: f(l.x) })).reverse(); }
+            const marks = [...b.sup, ...b.wall, ...b.hinge, ...b.load.map(l => l.x)]; if (!far(marks, snap && lv > 2 ? 1 : 2) || !far(b.load.map(l => l.x), 2)) return null; const r = beamSolve(b); if (!r) return null; const y = unitCurve(r.y), wallSide = b.wall.length ? b.wall[0] ? '右' : '左' : '';
+            if (snap) {
+                const pts = [...new Set([...b.sup, ...b.wall, ...b.load.map(l => l.x)])].filter(x => x > 0 && x < BL || b.wall.includes(x)).sort((p, q) => p - q); if (pts.length < 3 || pts.length > 4) return null; const m = pts.map(x => Math.abs(r.M[x * BN])), ans = m.indexOf(Math.max(...m)), nm = 'ABCD'.slice(0, pts.length).split(''); if (m.some((v, i) => i !== ans && v > m[ans] * 0.85)) return null;
+                return { ...b, kind, snap: true, y, pts, m, tap: true, opts: nm, ans, ask: '重物一直加重，木頭會<b>先從哪裡斷</b>？（數字是公斤，樑本身不算重）', why: `彎得最厲害的地方先斷。在那裡切開，把其中一邊的「力 × 格數」加起來，就是它被彎的程度：${nm.map((c, i) => `${c} ${num(Math.round(m[i] * 10) / 10)}`).join('、')}，<b>${nm[ans]} 最大</b>。${b.hinge.length ? '圓圈那裡能轉，彎不到它，永遠是 0。' : ''}` };
+            }
+            // 錯的選項：整條翻過來、少看一個支點、少看一個重物、力的方向弄反、沒注意到活動接點
+            const wrong = [y.map(v => -v)], tryB = o => { const s = beamSolve({ ...b, ...o }); if (s && Math.max(...s.y.map(Math.abs)) < 1e6) { const c = unitCurve(s.y); wrong.push(c, c.map(v => -v)); } }; b.sup.forEach((_, i) => { if (b.sup.length + 2 * b.wall.length > 2 + b.hinge.length) tryB({ sup: b.sup.filter((_, j) => j !== i) }); }); b.load.forEach((_, i) => { tryB({ load: b.load.map((l, j) => j === i ? { ...l, p: -l.p } : l) }); if (b.load.length > 1) tryB({ load: b.load.filter((_, j) => j !== i) }); }); if (b.hinge.length) tryB({ hinge: [] }); if (b.wall.length) tryB({ wall: [], sup: [b.wall[0], ...b.sup, ...(b.sup.length ? [] : [b.wall[0] ? 6 : 7])], hinge: [] }); [0, 3, 6, 9, 12].forEach(x => tryB({ load: [{ x, p: 2 }] }));
+            const set = [y]; for (const c of shuffle(rnd, wrong)) if (set.length < 4 && set.every(s => Math.max(...s.map((v, i) => Math.abs(v - c[i]))) > 0.42)) set.push(c); if (set.length < 4) return null; const ord = shuffle(rnd, [0, 1, 2, 3]);
+            const edge = [0, ...b.sup.filter(x => x > 0 && x < BL), BL], part = []; for (let i = 0; i < edge.length - 1; i++) { const a = edge[i] * BN, c = edge[i + 1] * BN, seg = y.slice(a, c + 1), v = seg.reduce((p, q) => Math.abs(q) > Math.abs(p) ? q : p, 0), end = i === 0 && !b.sup.includes(0) && !b.wall.includes(0) ? '左端' : i === edge.length - 2 && !b.sup.includes(BL) && !b.wall.includes(BL) ? '右端' : ''; part.push({ end, v }); } if (part.some(p => Math.abs(p.v) < 0.06)) return null;
+            return { ...b, kind, y, curves: ord.map(i => set[i]), opts: ['第一條', '第二條', '第三條', '第四條'], ans: ord.indexOf(0), ask: '掛上重物之後，這根樑會<b>彎成哪一種樣子</b>？（支點會抓住樑，不會鬆開）', why: `順著力彎，過了支點另一邊就<b>反過來翹</b>，像翹翹板。從左到右：${part.map(p => p.end ? `${p.end}${p.v > 0 ? '往下垂' : '往上翹'}` : p.v > 0 ? '往下凹' : '往上拱').join('、')}。${wallSide ? `插在牆裡的${wallSide}端不能轉，一開始是平的。` : ''}${b.hinge.length ? '圓圈能轉，會折一個角。' : ''}` };
+        });
+    }
+
+    // ════ 自己搭橋 ════ 格子點上自己放桿子；要站得穩，而且每根出的力都不能超過上限
+    const BG = 52, bx = (q, i) => [(W - (q.cols - 1) * BG) / 2 + (i % q.cols) * BG, 52 + Math.floor(i / q.cols) * BG];
+    const canJoin = (q, a, b) => { const x = Math.abs(a % q.cols - b % q.cols), y = Math.abs(Math.floor(a / q.cols) - Math.floor(b / q.cols)); return a !== b && x < 2 && y < 2 && !q.rock.includes(a) && !q.rock.includes(b) && !(q.base.includes(a) && q.base.includes(b)); };
+    const swapDiag = (q, a, b) => { const c = q.cols, x = a % c, y = Math.floor(a / c), u = b % c, v = Math.floor(b / c); return x !== u && y !== v ? [y * c + u, v * c + x].sort((p, r) => p - r) : null; };      // 同一格的另一條對角線，會跟它交叉
+    const barKey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+    function bridgeTest(q, keys) {
+        const bars = keys.map(k => k.split('-').map(Number)), used = [...new Set([...q.base, ...bars.flat()])], id = new Map(used.map((n, i) => [n, i])), nodes = used.map(n => bx(q, n)), e = bars.map(p => p.map(n => id.get(n)));
+        if (q.hang.some(n => !bars.flat().includes(n))) return { bars, used, miss: true }; const mv = looseMove(nodes, e, [0, 1]); if (mv) return { bars, used, mv };
+        const r = solveTruss({ nodes, bars: e, fix: [0, 1, 2, 3], loads: q.hang.map(n => id.get(n)), wt: q.hang.map(() => q.P) }), F = r.F, top1 = F.reduce((m, f, i) => Math.abs(f) > Math.abs(F[m]) ? i : m, 0), max = Math.abs(F[top1]); return { bars, used, F, u: r.u, max, worst: top1, over: !!q.lim && max > q.lim + 1e-9, ok: !q.lim || max <= q.lim + 1e-9 };
+    }
+    function genBridge(lv, rnd) {
+        const cols = [5, 5, 6, 6, 6][lv - 1], rows = 4;
+        return until(() => {
+            const span = [2, 3, 4, 4, 5][lv - 1], c0 = ri(rnd, 0, cols - 1 - span), at = (c, r) => r * cols + c, r0 = 2, dr = lv > 2 && rnd() < 0.6 ? pickOne(rnd, [[0, -1], [-1, 0]]) : [0, 0], base = [at(c0, r0 + dr[0]), at(c0 + span, r0 + dr[1])], q = { cols, rows, base, P: 10, rock: [], hang: [], lim: 0, hand: true };
+            const inner = []; for (let c = c0 + 1; c < c0 + span; c++) inner.push(at(c, 2)); q.hang = shuffle(rnd, inner).slice(0, lv > 3 ? 2 : 1).sort((a, b) => a - b); const spare = [...Array(cols * rows).keys()].filter(i => !base.includes(i) && !q.hang.includes(i) && Math.floor(i / cols) < 3); q.rock = shuffle(rnd, spare.filter(i => i % cols > c0 && i % cols < c0 + span)).slice(0, [0, 0, 1, 3, 3][lv - 1]); q.hide = [...Array(4 * cols).keys()].filter(i => { const c = i % cols, r = Math.floor(i / cols); return r > 2 || c <= c0 && r > r0 + dr[0] || c >= c0 + span && r > r0 + dr[1]; }); q.rock.push(...q.hide); q.rows = 3;      // 藏在地面裡的點不能用
+            const open = spare.filter(i => !q.rock.includes(i) && i % cols >= c0 && i % cols <= c0 + span), found = [];
+            const gaps = []; for (let c = c0 + 1; c < c0 + span; c++) if (!q.hang.some(i => i % cols === c)) gaps.push(open.filter(i => i % cols === c)); if (gaps.some(g => !g.length)) return null;      // 桿子只能接隔壁，所以每一直行至少要有一個接點
+            for (let e = gaps.length; e < gaps.length + 4 && !found.length; e++) for (let t = 0; t < [4, 30, 70, 90][e - gaps.length]; t++) {      // 先用最少的接點找；每種接點組合隨便搭幾次
+                const must = gaps.map(g => pickOne(rnd, g)), use = [...base, ...q.hang, ...must, ...shuffle(rnd, open.filter(i => !must.includes(i))).slice(0, e - must.length)], m = use.length - 2, nodes = use.map(i => bx(q, i)), free = freeMap(nodes, [0, 1]), E = []; for (let i = 0; i < use.length; i++) for (let j = i + 1; j < use.length; j++) if (canJoin(q, use[i], use[j])) E.push([i, j]); if (E.length < 2 * m || [...Array(m).keys()].some(i => E.filter(x => x.includes(i + 2)).length < 2)) continue;
+                for (let z = 0; z < 5; z++) { const B = [], got = []; for (const x of shuffle(rnd, E)) { const sw = swapDiag(q, use[x[0]], use[x[1]]); if (sw && got.includes(barKey(...sw))) continue; const v = strip(barRow(nodes, x, free), B), L = Math.hypot(...v); if (L < 1e-6) continue; B.push(v.map(y => y / L)); got.push(barKey(use[x[0]], use[x[1]])); if (B.length === 2 * m) break; } if (B.length === 2 * m) { const r = bridgeTest(q, got); if (r.F) found.push({ got, max: r.max }); } }
+            }
+            if (!found.length) return null; found.sort((a, b) => a.max - b.max); const sol = found[0].got; q.K = sol.length + (lv === 1 ? 1 : 0); if (q.K > 14) return null;
+            if (lv > 2) { q.lim = Math.ceil(found[0].max - 1e-9); if (q.lim > 40 || found.filter(f => f.max > q.lim + 1e-9).length < found.length * [0, 0, 0.2, 0.35, 0.5][lv - 1]) return null; }
+            return { ...q, sol, given: [base, q.hang, q.rock], ask: `用<b>最多 ${q.K} 根</b>桿子搭一座橋，吊住重物又不會晃。${q.lim ? `每根出力<b>不能超過 ${q.lim} 公斤</b>。` : ''}` };
+        }, 400);
+    }
+
+    // ════ 地獄的積木 ════ 一塊上面可以疊兩塊，像樹枝。每一塊：它和它上面全部的重心，要落在「它跟下面那塊碰到的範圍」裡
+    const UX = 13;
+    function treeCheck(bl, k) {      // 第 k 塊連同上面的：重量、力矩、碰到的範圍
+        let w = 0, m = 0; const go = i => { w += bl[i].w; m += bl[i].w * (bl[i].l + bl[i].r) / 2; bl.forEach((b, j) => { if (b.on === i) go(j); }); }; go(k); const p = bl[k].on < 0 ? bl[k] : bl[bl[k].on], lo = Math.max(bl[k].l, p.l), hi = Math.min(bl[k].r, p.r); return { w, m, lo, hi, ok: m >= lo * w - 1e-9 && m <= hi * w + 1e-9 };
+    }
+    function hellStack(rnd) {
+        const n = ri(rnd, 6, 7), want = rnd() < 0.6 ? 'max' : 'min';
+        return until(() => {
+            const bl = [{ l: 0, r: pickOne(rnd, [4, 6]), on: -1, y: 0, w: ri(rnd, 1, 9) }];
+            for (let t = 0; bl.length < n && t < 60; t++) { const on = ri(rnd, Math.max(0, bl.length - 3), bl.length - 1), p = bl[on], wd = pickOne(rnd, [4, 6, 8, 10]), l = ri(rnd, p.l - wd + 1, p.r - 1), c = { l, r: l + wd, on, y: p.y + 1, w: ri(rnd, 1, 9) }; if (c.y > 5 || bl.some((b, i) => (b.y === c.y || b.y === p.y && i !== on) && c.l < b.r + 1 && c.r > b.l - 1)) continue; if (bl.some((b, i) => b.y === c.y + 1 && b.on !== bl.length && c.l < b.r + 1 && c.r > b.l - 1)) continue; bl.push(c); }
+            if (bl.length < n || !bl.some((_, i) => bl.filter(b => b.on === i).length > 1)) return null; const lo = Math.min(...bl.map(b => b.l)), hi = Math.max(...bl.map(b => b.r)); if (hi - lo > 25) return null;
+            const leaf = bl.map((_, i) => i).filter(i => !bl.some(b => b.on === i)), me = pickOne(rnd, leaf); if (bl[me].y < 2) return null; const good = w => { bl[me].w = w; return bl.every((_, k) => treeCheck(bl, k).ok); }, okAt = []; for (let w = 1; w <= 40; w++) if (good(w)) okAt.push(w); if (!okAt.length) return null; const ans = want === 'max' ? okAt[okAt.length - 1] : okAt[0]; if (ans < 2 || ans > 30) return null;
+            const over = want === 'max' ? ans + 1 : ans - 1; good(over); const bad = bl.map((_, k) => k).filter(k => !treeCheck(bl, k).ok); if (bad.length !== 1) return null; const k = bad[0], c = treeCheck(bl, k), E = c.m < c.lo * c.w ? c.lo : c.hi, d = Math.abs((bl[me].l + bl[me].r) / 2 - E); if (!d || k === me) return null; good(ans); const a = treeCheck(bl, k), M = Math.abs(a.m - E * a.w - ans * ((bl[me].l + bl[me].r) / 2 - E)); if (Math.abs(M / d - Math.round(M / d)) < 0.05) return null;
+            const grp = new Set([k]); for (let z = 0; z < n; z++) bl.forEach((b, i) => { if (grp.has(b.on)) grp.add(i); }); if (grp.size < 3) return null; bl.forEach(b => { b.l -= (lo + hi) / 2; b.r -= (lo + hi) / 2; });
+            return { tree: bl, me, k, E: E - (lo + hi) / 2, grp: [...grp], over, want, side: E === c.lo ? -1 : 1, ...wholeOpts(rnd, ans, [ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans * 2], ' 公斤'), ask: `數字是公斤、虛線是一格。藍色那塊<b>${want === 'max' ? '最重可以幾公斤' : '最少要幾公斤'}</b>，這疊才不會倒？`, why: `最危險的是<b>黃框那幾塊</b>，會從紅色三角那條邊翻下去。把它當支點，其他塊${want === 'max' ? '壓住的' : '往外翻的'}「重量 × 格數」合起來是 ${num(M)}，藍色的中心離它 ${num(d)} 格：${num(M)} ÷ ${num(d)} = ${num(Math.round(M / d * 100) / 100)}，${want === 'max' ? '最重' : '最少要'} <b>${ans} 公斤</b>。` };
+        }, 60000);
+    }
+
+    // ════ 地獄的斜撐 ════ 改用繩子，只能拉不能撐，所以一條只擋一個方向。＼ 擋「直排比橫排歪得多」，／ 擋相反的
+    // 把它想成單行道：全部的橫排、直排要能繞一圈回到自己（強連通）才不會歪。put 的編號是 格子 × 2 + 方向（0 是 ＼、1 是 ／）
+    const ropeEdge = (q, v) => { const c = v >> 1, r = Math.floor(c / q.C), k = q.R + c % q.C; return v % 2 ? [r, k] : [k, r]; };      // [a, b]：a 歪的角度不能超過 b
+    function ropeReach(q, on, from) { const seen = new Set([from]), E = on.map(v => ropeEdge(q, v)); for (let again = true; again;) { again = false; for (const [a, b] of E) if (seen.has(a) && !seen.has(b)) { seen.add(b); again = true; } } return seen; }
+    function ropeLoose(q, on) { let best = null; for (let i = 0; i < q.R + q.C; i++) { const s = ropeReach(q, on, i); if (s.size < q.R + q.C && (!best || s.size < best.size)) best = s; } return best; }      // 找得到「只出不進」的一群，它們就能一起往同一邊歪
+    function hellBrace(rnd) {
+        const n = rnd() < 0.5 ? 3 : 4, q = { R: n, C: n }, rows = shuffle(rnd, [...Array(n).keys()]), cols = shuffle(rnd, [...Array(n).keys()]), loop = []; rows.forEach((r, i) => { loop.push((r * n + cols[i]) * 2 + 1, (rows[(i + 1) % n] * n + cols[i]) * 2); });      // 橫排 → 直排 → 下一個橫排 …… 剛好繞一圈
+        const need = n === 3 ? 3 : 4, mix = shuffle(rnd, loop), sol = mix.slice(0, need), given = mix.slice(need);
+        return { ...q, given, need, sol, rope: true, hand: true, ask: `這次只有<b>繩子</b>，只能拉、不能撐。再綁 <b>${need} 條</b>，讓它往左往右推都不會歪。` };
+    }
+    const HELL = { stack: hellStack, brace: hellBrace, truss: hellTruss };
     const BOSS = { gear: bossGear, ratio: bossRatio, belt: bossBelt, lever: bossLever, relay: bossRelay, pulley: bossPulley, press: bossPress, link: bossLink };      // 其他的直接把難度調到 4
-    const GEN = { gear: genGear, ratio: genRatio, belt: genBelt, lever: genLever, relay: genRelay, pulley: genPulley, press: genPress, stack: genStack, link: genLink, brace: genBrace, water: genWater, build: genBuild, planet: genPlanet, combo: genCombo, mobile: genMobile, truss: genTruss };
+    const GEN = { gear: genGear, ratio: genRatio, belt: genBelt, lever: genLever, relay: genRelay, pulley: genPulley, press: genPress, stack: genStack, link: genLink, brace: genBrace, water: genWater, build: genBuild, planet: genPlanet, combo: genCombo, mobile: genMobile, truss: genTruss, force: genForce, spare: genSpare, bend: genBend, bridge: genBridge };
     for (const k in BOSS) { const f = GEN[k]; GEN[k] = (lv, rnd) => lv === 4 ? BOSS[k](rnd) : f(lv, rnd); }
+    for (const k in HELL) { const f = GEN[k]; GEN[k] = (lv, rnd) => lv === 5 ? HELL[k](rnd) : f(lv, rnd); }
     // #endregion
 
     // ════ 畫圖：每個遊戲一個函式 (q, T, st)，T 是答完之後過了幾秒（還沒答是 null），回傳整張 SVG 的內容 ════
@@ -758,6 +922,7 @@
             return s + text(x0 + wl / 2, 250, '面積 ' + q.a, 'tx', 14) + text(xr + wr / 2, 250, '面積 ' + q.b, 'tx', 14);
         },
         stack(q, T, st) {
+            if (q.tree) return DRAW.tree(q, T);
             const base = 222; let s = rect(8, base, W - 16, 7, 'ground');
             q.cols.forEach((c, j) => {
                 const bad = c.bad ? c.bad.i : 99, t = T === null ? 0 : Math.max(0, T - 0.9), side = c.bad ? Math.sign(c.bad.c - c.xs[bad]) : 1, a = Math.min(2.1, 1.5 * t * t) * 57.3 * side, px = c.bad ? c.x + c.xs[bad] + side * BW / 2 : 0, py = base - (bad + 1) * BH, drop = Math.max(0, t - 0.95) ** 2 * 260, blk = i => rect(c.x + c.xs[i] - BW / 2, base - (i + 1) * BH, BW, BH - 1, 'brick b' + (q.heavy ? { 1: 1, 2: 0, 5: 3 }[c.ws[i]] : i % 3), 2) + (q.heavy ? text(c.x + c.xs[i], base - i * BH - 5.5, c.ws[i], 'tx on', 13) : '');
@@ -782,6 +947,7 @@
             return s + dot(J.P, 6.5, 'pen');
         },
         brace(q, T, st) {
+            if (q.rope) return DRAW.ropes(q, T, st);
             const c = q.R === 4 ? 54 : q.R === 3 ? 62 : q.C === 3 ? 82 : 92, on = [...q.given, ...st.put], g = braceGroups(q.R, q.C, on), cnt = {}; g.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; });
             const keep = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], free = [...new Set(g)].filter(x => x !== keep), amp = T === null ? 0 : groupCount(g) === 1 ? 0 : 0.24 * Math.sin(T * 3) * Math.min(1, T * 2), ang = g.map(x => x === keep ? 0 : amp * (free.indexOf(x) % 2 ? -1 : 1));
             const P = []; for (let r = 0; r <= q.R; r++) for (let k = 0; k <= q.C; k++) { let x = 0, y = 0; for (let j = 0; j < k; j++) { x += c * Math.cos(ang[q.R + j]); y += c * Math.sin(ang[q.R + j]); } for (let i = 0; i < r; i++) { x -= c * Math.sin(ang[i]); y += c * Math.cos(ang[i]); } P.push([x, y]); }
@@ -880,19 +1046,78 @@
             walk(q.root, q.root.x, top0); return s + hang;
         },
         truss(q, T) {
-            const on = T !== null, osc = on ? Math.min(1, T * 1.2) * (0.75 + 0.25 * Math.cos(Math.max(0, T - 0.8) * 2.4)) : 0, big = Math.max(...q.u.map(Math.abs)) || 1, sc = 24 / big * osc * (q.me >= 0 && !q.cls[q.me] ? 0.3 : 1) * (q.me < 0 ? 0.5 : 1), P = q.nodes.map((p, i) => [p[0] + q.u[2 * i] * sc, p[1] + q.u[2 * i + 1] * sc]); let s = '', front = '';
+            const on = T !== null, osc = on ? Math.min(1, T * 1.2) * (0.75 + 0.25 * Math.cos(Math.max(0, T - 0.8) * 2.4)) : 0, big = Math.max(...q.u.map(Math.abs)) || 1, sc = 24 / big * osc * (q.me >= 0 && !q.cls[q.me] ? 0.3 : 1) * (q.me < 0 || q.val || q.most ? 0.4 : 1), P = q.nodes.map((p, i) => [p[0] + q.u[2 * i] * sc, p[1] + q.u[2 * i + 1] * sc]); let s = '', front = '';
             if (q.crane) { const x = q.nodes[0][0]; s += rect(q.flip ? x + 8 : x - 22, 40, 14, 150, 'ground'); } else s += rect(10, 190, W - 20, 6, 'ground');
             new Set(q.fix.map(d => d >> 1)).forEach(i => { const [x, y] = q.nodes[i]; if (q.crane) s += rect(q.flip ? x : x - 9, y - 7, 9, 14, 'stand'); else s += q.fix.includes(2 * i) ? `<path d="M${x} ${y}l-14 34h28Z" class="stand"/>` : `<path d="M${x} ${y}l-12 24h24Z" class="stand"/>` + circ(x - 6, y + 29, 4.5, 'hub') + circ(x + 6, y + 29, 4.5, 'hub'); });
             q.bars.forEach(([a, b], i) => {
-                const A = P[a], B = P[b], c = q.cls[i], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, cl = on ? c > 0 ? ' pull' : c < 0 ? ' push' : ' idle' : i === q.me ? ' blueb' : '';
+                const A = P[a], B = P[b], c = q.cls[i], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, cl = on ? c > 0 ? ' pull' : c < 0 ? ' push' : ' idle' : i === q.me && !q.most ? ' blueb' : '';
+                if (q.val || q.most) {      // 出多少力：不剪斷，直接標數字；越用力畫越粗
+                    const F = Math.abs(q.F[i]), top2 = Math.max(...q.F.map(Math.abs)); s += on && q.most && c ? `<g style="stroke-width:${f1(2.5 + 10 * F / top2)}">${line(...A, ...B, 'bar own' + cl)}</g>` : line(...A, ...B, 'bar' + cl);
+                    if (i === q.me && (on || !q.most)) front += on ? rect(mx - 19, my - 11, 38, 22, 'tagb', 6) + text(mx, my + 5.5, num(Math.round(F * 10) / 10), 'tx dark', 15) : circ(mx, my, 10, 'num') + text(mx, my + 5, '？', 'tx dark', 13);
+                    if (!on && q.most) front += `<g data-tap="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 根桿子">${line(A[0] + (B[0] - A[0]) * 0.16, A[1] + (B[1] - A[1]) * 0.16, A[0] + (B[0] - A[0]) * 0.84, A[1] + (B[1] - A[1]) * 0.84, 'hitl')}</g>`; return;
+                }
                 if (on && i === q.me) { const g = c ? 0.2 : 0.08, at = f => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; s += line(...A, ...at(0.5 - g), 'bar' + cl) + line(...at(0.5 + g), ...B, 'bar' + cl); front += text(mx, my + 7, '✂', 'tx', 20); } else s += line(...A, ...B, 'bar' + cl); if (!on && i === q.me) front += circ(mx, my, 10, 'num') + text(mx, my + 5, '？', 'tx dark', 13);
             });
-            q.loads.forEach(i => { const [x, y] = P[i], up = q.bars.some(([a, b]) => { const o = a === i ? b : b === i ? a : -1; return o >= 0 && q.nodes[o][1] > q.nodes[i][1] + 5 && Math.abs(q.nodes[o][0] - q.nodes[i][0]) < 20; }); if (up) s += vArrow(x, y - 48, 1, 30) + text(x, y - 54, '壓這裡', 'tx', 13); else s += line(x, y, x, y + 34, 'rope') + rect(x - 17, y + 34, 34, 28, 'box') + text(x, y + 53, '重', 'tx on', 15); });
+            q.loads.forEach((i, j) => { const [x, y] = P[i], up = !q.wt && q.bars.some(([a, b]) => { const o = a === i ? b : b === i ? a : -1; return o >= 0 && q.nodes[o][1] > q.nodes[i][1] + 5 && Math.abs(q.nodes[o][0] - q.nodes[i][0]) < 20; }); if (up) s += vArrow(x, y - 48, 1, 30) + text(x, y - 54, '壓這裡', 'tx', 13); else s += line(x, y, x, y + 34, 'rope') + rect(x - 17, y + 34, 34, 28, 'box') + text(x, y + 53, q.wt ? q.wt[j] : '重', 'tx on', 15); });
             s += P.map(p => circ(...p, 4.5, 'pin')).join('') + front; if (on) s += text(10, 24, '紅：被拉', 'tx l redt', 14) + text(W / 2, 24, '藍：被壓', 'tx bluet', 14) + text(W - 10, 24, '虛線：沒出力', 'tx r', 14); return s;
+        },
+        // ── 結構題 ──
+        force(q, T, st) { return DRAW.truss(q, T, st); },
+        spare(q, T, st) {
+            const add = q.kind === 'add', nm = '甲乙丙丁', ord = [q.ans, ...[0, 1, 2, 3].filter(i => i !== q.ans), q.ans], step = 1.9, k = T === null ? -1 : Math.min(4, Math.floor(T / step)), now = k < 0 ? -1 : ord[k], mv = now < 0 ? null : q.moves[now], t = T === null ? 0 : T - k * step, a = mv ? 13 * Math.sin(t * 5.2) * Math.min(1, t * 2) : now < 0 ? 0 : 1.6 * Math.sin(t * 30) * Math.exp(-t * 5), P = q.nodes.map((p, i) => mv ? [p[0] + mv[i][0] * a, p[1] + mv[i][1] * a] : i < 2 ? p : [p[0] + a, p[1]]); let s = rect(14, 246, W - 28, 7, 'ground'), front = '';
+            [0, 1].forEach(i => { const [x, y] = q.nodes[i]; s += `<path d="M${x} ${y}l-13 24h26Z" class="stand"/>`; });
+            const tag = (i, A, B) => { const x = (A[0] + B[0]) / 2, y = (A[1] + B[1]) / 2; front += circ(x, y, 12, 'num' + (T !== null && i === q.ans ? ' win' : '')) + text(x, y + 5.5, nm[i], 'tx dark', 15) + (st.done ? '' : `<g data-tap="${i}" role="button" tabindex="0" aria-label="${nm[i]}">${circ(x, y, 19, 'hit')}</g>`); };
+            q.bars.forEach(([u, v], i) => { const j = add ? -1 : q.picks.indexOf(i), gone = j >= 0 && j === now; s += line(...P[u], ...P[v], gone ? 'bar gone' : 'bar' + (T !== null && q.tight.includes(i) ? ' grey' : '')); if (j >= 0) tag(j, P[u], P[v]); });
+            if (add) q.picks.forEach(([u, v], j) => { s += line(...P[u], ...P[v], j === now ? 'bar green' : 'bar maybe'); tag(j, P[u], P[v]); });
+            s += P.map(p => circ(...p, 5, 'pin')).join('') + front; return s + (now < 0 ? '' : text(W / 2, 22, `${add ? '補上' : '拿掉'}${nm[now]}：${mv ? '會晃' : '站得穩'}`, 'tx ' + (mv ? 'redt' : 'okt'), 16));
+        },
+        bend(q, T) {
+            const x0 = 36, ux = (W - 72) / BL, y0 = 128, on = T !== null, X = x => x0 + x * ux, grow = on ? q.snap ? ease(T / 2) : ease(T / 1.4) * (1 + 0.16 * Math.sin(T * 7) * Math.exp(-T * 1.4)) : 0, brk = q.snap && on && T > 2 ? Math.min(1, (T - 2) * 2.5) : 0, px = q.snap ? q.pts[q.ans] : 0, amp = q.snap ? 20 : 34, Y = i => y0 + q.y[i] * amp * grow; let s = '';
+            q.wall.forEach(x => { s += rect(x ? X(x) : X(x) - 16, y0 - 46, 16, 92, 'ground'); });
+            for (let i = 0; i <= BL; i++) s += line(X(i), 222, X(i), i % 3 ? 226 : 230, 'rod'); s += line(X(0), 222, X(BL), 222, 'rod');
+            q.sup.forEach(x => { s += `<path d="M${f1(X(x))} ${y0 + 5}l-12 24h24Z" class="stand"/>`; }); const P = q.y.map((_, i) => [X(i / BN), Y(i)]), path = a => a.length > 1 ? `<path d="M${a.map(p => p.map(f1).join(' ')).join('L')}" class="plank"/>` : '';
+            if (brk) { const c = px * BN, l = P.slice(0, c + 1), r = P.slice(c), held = (a, b) => q.wall.some(x => x >= a && x <= b) || q.sup.filter(x => x >= a && x <= b && x !== px).length > 1, tip = (a, sg) => { const at = a[sg > 0 ? a.length - 1 : 0], turn = -sg * brk * 0.1, [ox, oy] = a[sg > 0 ? 0 : a.length - 1]; return held(...(sg > 0 ? [0, px] : [px, BL])) ? a.map(p => [p[0] - sg * 2 * brk, p[1]]) : a.map(p => [ox + (p[0] - ox) * Math.cos(turn) + (p[1] - oy) * Math.sin(turn) - sg * 2 * brk, oy - (p[0] - ox) * Math.sin(turn) + (p[1] - oy) * Math.cos(turn)]); }; s += path(tip(l, 1)) + path(tip(r, -1)) + text(X(px), P[c][1] - 14, '💥', 'tx', 22); } else s += path(P);
+            q.hinge.forEach(x => { s += circ(X(x), Y(x * BN), 6, 'pin'); });
+            if (!brk) q.load.forEach(l => { const x = X(l.x), y = Y(l.x * BN); s += l.p > 0 ? line(x, y + 4, x, y + 26, 'rope') + rect(x - 14, y + 26, 28, 26, 'box') + text(x, y + 44, q.snap ? l.p : '重', 'tx on', 14) : vArrow(x, y + 38, -1, 28) + text(x, y + 56, '往上推', 'tx', 12); });
+            if (q.snap) q.pts.forEach((x, i) => { const y = y0 - 58; s += line(X(x), y + 12, X(x), y0 - 8, 'dash') + circ(X(x), y, 12, 'num' + (on && i === q.ans ? ' win' : '')) + text(X(x), y + 5.5, 'ABCD'[i], 'tx dark', 15) + (on ? text(X(x), y - 18, num(Math.round(q.m[i] * 10) / 10), 'tx' + (i === q.ans ? ' redt' : ''), 14) : `<g data-tap="${i}" role="button" tabindex="0" aria-label="${'ABCD'[i]}">${rect(X(x) - 15, y - 16, 30, 86, 'hit')}</g>`); });
+            return s;
+        },
+        bridge(q, T, st) {
+            const r = T === null ? null : bridgeTest(q, st.bars), t = T || 0, B = i => bx(q, i), at = {}, big = r && r.F ? Math.max(...r.u.map(Math.abs)) || 1 : 1, bounce = Math.min(1, t * 1.5) * (1 + 0.25 * Math.sin(t * 8) * Math.exp(-t * 1.2)), cut = r && r.over && t > 1.1; if (r) r.used.forEach((n, i) => { const p = B(n); at[n] = r.mv ? [p[0] + r.mv[i][0] * 15 * Math.sin(t * 4.5) * Math.min(1, t * 1.5), p[1] + r.mv[i][1] * 15 * Math.sin(t * 4.5) * Math.min(1, t * 1.5)] : r.F ? [p[0] + r.u[2 * i] / big * 9 * bounce, p[1] + r.u[2 * i + 1] / big * 9 * bounce] : p; });
+            const pos = n => at[n] || B(n); let s = '', front = ''; q.base.forEach((n, i) => { const [x, y] = B(n); s += rect(i ? x - 9 : -8, y + 20, i ? W - x + 20 : x + 17, 260 - y, 'ground', 4) + `<path d="M${x} ${y}l-13 21h26Z" class="stand"/>`; });
+            for (let i = 0; i < q.cols * q.rows; i++) { const [x, y] = B(i); if (q.hide.includes(i)) continue; if (q.rock.includes(i)) s += `<path d="M${x - 11} ${y + 9}l-3 -9 6 -10 12 -2 9 8 1 9 -5 6Z" class="rock"/>`; else if (!q.base.includes(i)) s += circ(x, y, 3.4, 'peg soft'); }
+            q.hang.forEach(n => { const [x, y] = pos(n); s += line(x, y, x, y + 26, 'rope') + rect(x - 16, y + 26, 32, 27, 'box') + text(x, y + 45, q.P, 'tx on', 15); });
+            (r ? r.bars : st.bars.map(k => k.split('-').map(Number))).forEach(([a, b], i) => {
+                const A = pos(a), C = pos(b), F = r && r.F ? r.F[i] : 0, mx = (A[0] + C[0]) / 2, my = (A[1] + C[1]) / 2, bad = cut && Math.abs(F) > q.lim + 1e-9; if (bad && i === r.worst) { const f = z => [A[0] + (C[0] - A[0]) * z, A[1] + (C[1] - A[1]) * z]; s += line(...A, ...f(0.36), 'bar pull') + line(...f(0.64), ...C, 'bar pull'); } else s += line(...A, ...C, 'bar' + (r && r.F ? Math.abs(F) < 0.05 ? ' thin' : F > 0 ? ' pull' : ' push' : ''));
+                if (r && r.F && Math.abs(F) >= 0.05) front += text(mx, my + 4.5, num(Math.round(Math.abs(F) * 10) / 10), 'tx lab' + (bad ? ' hotx' : ''), 12);
+            });
+            [...new Set([...q.base, ...q.hang, ...st.bars.flatMap(k => k.split('-').map(Number))])].forEach(n => { s += circ(...pos(n), 5.5, 'pin'); }); if (!st.done && st.from >= 0 && T === null) s += circ(...B(st.from), 11, 'ring') + [...Array(q.cols * 3).keys()].filter(n => canJoin(q, st.from, n)).map(n => circ(...B(n), 6.5, 'ring soft')).join('');
+            if (!st.done && T === null) for (let i = 0; i < q.cols * 3; i++) if (!q.rock.includes(i)) front += `<g data-tap="${i}" role="button" tabindex="0" aria-label="第 ${Math.floor(i / q.cols) + 1} 排第 ${i % q.cols + 1} 點">${circ(...B(i), 20, 'hit')}</g>`;
+            return s + front + (q.lim ? text(10, 22, `一根最多 ${q.lim} 公斤`, 'tx l', 13) : '') + (r && r.F ? text(W - 10, 22, '紅拉・藍壓', 'tx r dim', 13) : '');
+        },
+        tree(q, T) {
+            const on = T !== null, base = 226, h = 28, cx = W / 2, go = on && T > 1.3 && T < 3.3, t = go ? T - 1.3 : 0, a = go ? Math.min(75, 62 * t * t) * q.side : 0, px = cx + q.E * UX, py = base - q.tree[q.k].y * h, fade = go ? Math.max(0, 1 - Math.max(0, t - 0.95) * 1.6) : 1, w = on ? go ? q.over : parseInt(q.opts[q.ans]) : 0; let s = '';
+            for (let x = -12; x <= 12; x++) s += line(cx + x * UX, 34, cx + x * UX, base, x % 2 ? 'gridl' : 'gridl two'); s += rect(8, base, W - 16, 7, 'ground');
+            const blk = (b, i) => rect(cx + b.l * UX, base - (b.y + 1) * h, (b.r - b.l) * UX, h - 1.5, 'brick ' + (i === q.me ? 'bb' : on && q.grp.includes(i) ? 'by' : 'b' + b.y % 3), 2) + text(cx + (b.l + b.r) / 2 * UX, base - b.y * h - 8.5, i === q.me ? on ? w : '？' : b.w, 'tx on', 15);
+            s += q.tree.map((b, i) => q.grp.includes(i) ? '' : blk(b, i)).join(''); s += `<g transform="rotate(${f1(a)} ${f1(px)} ${f1(py)})" opacity="${f1(fade)}">${q.tree.map((b, i) => q.grp.includes(i) ? blk(b, i) : '').join('')}</g>`;
+            return s + (on ? `<path d="M${f1(px)} ${f1(py + 1)}l-8 13h16Z" class="tri"/>` + text(W / 2, 22, go ? `${q.over} 公斤就倒了` : `${w} 公斤，站得住`, 'tx ' + (go ? 'redt' : 'okt'), 16) : '') + text(W - 10, 250, '一格', 'tx r dim', 12) + line(W - 54, 246, W - 54 + UX, 246, 'rod');
+        },
+        ropes(q, T, st) {
+            const c = q.R === 4 ? 54 : 66, on = [...q.given, ...st.put], U = T === null ? null : ropeLoose(q, on), amp = U ? 0.24 * (0.5 - 0.5 * Math.cos(T * 3)) : 0, ang = Array.from({ length: q.R + q.C }, (_, i) => U && U.has(i) ? amp : 0), P = [];
+            for (let r = 0; r <= q.R; r++) for (let k = 0; k <= q.C; k++) { let x = 0, y = 0; for (let j = 0; j < k; j++) { x += c * Math.cos(ang[q.R + j]); y += c * Math.sin(ang[q.R + j]); } for (let i = 0; i < r; i++) { x -= c * Math.sin(ang[i]); y += c * Math.cos(ang[i]); } P.push([x, y]); }
+            const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, hit = T !== null && !U ? 1.2 * Math.sin(T * 30) * Math.exp(-T * 4) : 0; P.forEach(p => { p[0] += W / 2 - mx + hit; p[1] += H / 2 - my; });
+            const at = (r, k) => P[r * (q.C + 1) + k]; let s = '', bars = '';
+            for (let r = 0; r < q.R; r++) for (let k = 0; k < q.C; k++) {
+                const id = r * q.C + k, A = at(r, k), B = at(r, k + 1), D = at(r + 1, k), E = at(r + 1, k + 1), v = on.find(x => x >> 1 === id), giv = q.given.some(x => x >> 1 === id), pts = [A, B, E, D].map(p => p.map(f1).join(' ')).join('L'); s += `<path d="M${pts}Z" class="cell${v === undefined ? '' : giv ? ' giv' : ' mine'}"/>`;
+                if (v !== undefined) { const [p, z] = v % 2 ? [B, D] : [A, E], slack = Math.max(0, c * Math.SQRT2 - Math.hypot(p[0] - z[0], p[1] - z[1])), sag = Math.sqrt(slack) * 4; s += `<path d="M${p.map(f1)}Q${f1((p[0] + z[0]) / 2)} ${f1((p[1] + z[1]) / 2 + sag)} ${z.map(f1)}" class="cord${giv ? '' : ' mine'}"/>`; } else if (!st.done) s += text((A[0] + E[0]) / 2, (A[1] + E[1]) / 2 + 7, '＋', 'tx dim', 20);
+                if (!giv && !st.done) s += `<path d="M${pts}Z" class="hit" data-tap="${id}" role="button" tabindex="0" aria-label="第 ${r + 1} 排第 ${k + 1} 格"/>`;
+            }
+            for (let r = 0; r <= q.R; r++) for (let k = 0; k <= q.C; k++) { if (k < q.C) bars += line(...at(r, k), ...at(r, k + 1), 'bar'); if (r < q.R) bars += line(...at(r, k), ...at(r + 1, k), 'bar'); }
+            return s + bars + P.map(p => circ(...p, 5, 'pin')).join('');
         },
     });
 
-    // ════ 要自己動手的三個遊戲：點畫面、檢查、給回饋 ════
+    // ════ 要自己動手的遊戲：點畫面、檢查、給回饋 ════
     const HAND = {
         lever: {
             init: q => ({ at: q.boxes.map(() => 0) }), solve(q, st) { st.at = q.sol.slice(); }, ctl: q => `<p class="tip">直接點橫桿上面的格子${q.boxes.length > 1 ? '；再點一次可以拿起來' : ''}</p>`,
@@ -907,11 +1132,30 @@
         },
         brace: {
             init: () => ({ put: [] }), solve(q, st) { st.put = q.sol.slice(); },
-            tap(q, st, k) { k = +k; if (st.put.includes(k)) st.put = st.put.filter(x => x !== k); else if (st.put.length >= q.need) return '斜撐用完了。先點一下剛剛補的，把它拿掉。'; else st.put = [...st.put, k]; return 'move'; },
-            ctl: (q, st) => `<button class="btn" data-do="clear"${st.put.length && !st.done ? '' : ' disabled'}>全部拿掉</button><button class="btn primary" data-do="run"${st.put.length === q.need && !st.done ? '' : ' disabled'}>推推看（${st.put.length}／${q.need}）</button>`, clear(q, st) { st.put = []; },
+            tap(q, st, k) {
+                k = +k; if (q.rope) { const v = st.put.find(x => x >> 1 === k), left = st.put.filter(x => x >> 1 !== k); if (v === undefined && left.length >= q.need) return '繩子用完了。先點幾下剛剛綁的，把它拿掉。'; st.put = v === undefined ? [...left, k * 2] : v % 2 ? left : [...left, v + 1]; return 'move'; }
+                if (st.put.includes(k)) st.put = st.put.filter(x => x !== k); else if (st.put.length >= q.need) return '斜撐用完了。先點一下剛剛補的，把它拿掉。'; else st.put = [...st.put, k]; return 'move';
+            },
+            ctl: (q, st) => `<button class="btn" data-do="clear"${st.put.length && !st.done ? '' : ' disabled'}>全部拿掉</button><button class="btn primary" data-do="run"${st.put.length === q.need && !st.done ? '' : ' disabled'}>推推看（${st.put.length}／${q.need}）</button>`,
+            clear(q, st) { st.put = []; },
             judge(q, st) {
+                if (q.rope) { const U = ropeLoose(q, [...q.given, ...st.put]); return U ? { ok: false, say: '還能往<b>一個方向</b>歪，有的繩子鬆掉了，幫不上忙。先檢查每一橫排、每一直排，是不是都同時有＼和／。' } : { ok: true, say: `繩子只擋一個方向，像<b>單行道</b>。現在從任何一排出發，都能繞一圈回到自己，所以往哪邊推都有繩子拉住。${q.R} 排 ${q.C} 直至少要 2 × ${q.R} = <b>${2 * q.R} 條</b>。` }; }
                 if (groupCount(braceGroups(q.R, q.C, [...q.given, ...st.put])) === 1) return { ok: true, say: `三角形不會變形，四邊形會。每一橫排、每一直排都<b>靠斜撐串在一起</b>，推哪裡都不會歪。${q.R} 排 ${q.C} 直至少要 ${q.R} + ${q.C} − 1 = <b>${q.R + q.C - 1} 根</b>有用的。` };
                 return { ok: false, say: '還是會歪。看看<b>哪幾排自己在晃</b>，把會晃的和不會晃的用一根斜撐連起來。' };
+            },
+        },
+        bridge: {
+            tries: 3, init: () => ({ bars: [], from: -1 }), solve(q, st) { st.bars = q.sol.slice(); st.from = -1; }, clear(q, st) { st.bars = []; st.from = -1; },
+            ctl: (q, st) => `<button class="btn" data-do="clear"${st.bars.length && !st.done ? '' : ' disabled'}>全部拿掉</button><button class="btn primary" data-do="run"${st.bars.length && !st.done ? '' : ' disabled'}>掛上去（${st.bars.length}／${q.K}）</button>`,
+            tap(q, st, k) {      // 點兩個相鄰的點就連起來，再點一次同樣兩點就拿掉；連完停在第二個點，可以一路接下去
+                k = +k; if (st.from === k) { st.from = -1; return 'move'; } if (st.from < 0 || !canJoin(q, st.from, k)) { st.from = k; return 'move'; } const key = barKey(st.from, k), sw = swapDiag(q, st.from, k); if (st.bars.includes(key)) { st.bars = st.bars.filter(x => x !== key); st.from = k; return 'move'; }
+                const rest = sw ? st.bars.filter(x => x !== barKey(...sw)) : st.bars; if (rest.length >= q.K) return `${q.K} 根用完了。把用不到的那根，兩端再點一次就會拿掉。`; st.bars = [...rest, key]; st.from = k; return 'move';
+            },
+            judge(q, st) {
+                const r = bridgeTest(q, st.bars), n = st.bars.length; st.from = -1; if (r.miss) return { ok: false, say: '重物還沒吊起來。<b>每個重物</b>上面的點，都要接到桿子。' };
+                if (r.mv) { const m = r.used.length - 2; return { ok: false, say: `會晃！${n < 2 * m ? `你用了 ${m} 個接點，每個要 2 根才綁得住，至少要 ${2 * m} 根，現在只有 ${n} 根。少用幾個接點，或多補幾根。` : '根數夠，但是<b>綁的地方不對</b>：有的地方綁太緊，晃的那邊不夠。多搭幾個三角形。'}` }; }
+                if (r.over) return { ok: false, say: `站得穩，可是有一根要出 <b>${num(Math.round(r.max * 10) / 10)} 公斤</b>的力，超過 ${q.lim} 就斷了。把架子搭高一點，或讓重物旁邊多一條路分擔。` };
+                return { ok: true, say: `站得穩！${r.used.length - 2} 個接點、${n} 根桿子${n === 2 * (r.used.length - 2) ? '，剛好一個接點 2 根' : ''}。最用力的那根出了 <b>${num(Math.round(r.max * 10) / 10)} 公斤</b>${q.lim ? `，沒有超過 ${q.lim}` : ''}。紅色被拉、藍色被壓。` };
             },
         },
         build: {
@@ -932,7 +1176,7 @@
         },
     };
 
-    // ════ 十六個小遊戲 ════
+    // ════ 二十個小遊戲 ════
     const GAMES = [
         { id: 'gear', name: '齒輪轉哪邊', tag: '齒輪', rule: '咬在一起的兩個齒輪，一定轉<b>反方向</b>。從紅色開始一個一個往藍色數就好；如果有齒輪圍成一圈，數數看是單數還是雙數。', rule4: '離紅色<b>偶數步</b>的齒輪跟紅色同方向，奇數步的相反。卡住的話先找<b>三個圍成一圈</b>的地方，拿掉圈裡的一個，但不能把紅色到藍色的路切斷。' },
         { id: 'build', name: '拼齒輪', tag: '動手', hand: true, rule: '先選大小，再點釘子；點放好的齒輪可以拿下來。藍色旁邊的虛線箭頭是<b>要轉的方向</b>，中間放幾個齒輪會決定方向。' },
@@ -942,51 +1186,64 @@
         { id: 'relay', name: '槓桿接力', tag: '槓桿', rule: '一根一根看。三角形的支點在兩端<b>中間</b>，一邊下去另一邊就上來；支點在<b>最旁邊</b>，兩端一起上、一起下。', rule4: '兩端動的距離，跟<b>離支點的長度</b>成正比。支點在最旁邊的時候，要量支點到每一端的<b>全長</b>，不是只看中間那一段。' },
         { id: 'pulley', name: '滑輪省多少', tag: '滑輪', rule: '不要數滑輪，要數<b>有幾段繩子吊著箱子那一組</b>。每一段分擔一樣多的重量；但是省了力，就要多拉繩子。', rule4: '每個動滑輪都有<b>兩段繩子</b>在吊，力氣減一半，再傳給上面那一個。所以是一直 ÷ 2，不是數總共幾段。拉的長度反過來，一直 × 2。' },
         { id: 'press', name: '水壓大力士', tag: '水壓', rule: '水裡的壓力到處一樣，所以<b>面積大幾倍，力氣就大幾倍</b>。但左邊擠過去的水量固定，面積大的那邊會升得比較少。', rule4: '三邊相通，<b>每 1 份面積撐的重量都一樣</b>。壓左邊的時候，另外兩個一起升，可以當成一個面積加起來的大活塞。' },
-        { id: 'stack', name: '會不會倒', tag: '重心', rule: '從最上面開始，一層一層看：<b>上面那幾塊合起來的重心</b>，有沒有落在下面那塊積木的範圍裡？只要一層沒有就會倒。', rule4: '重量不同時，重心會<b>偏向比較重的那塊</b>。先找最重的那塊在哪裡，再一層一層看合起來的重心有沒有超出下面那塊。' },
+        { id: 'stack', name: '會不會倒', tag: '重心', rule: '從最上面開始，一層一層看：<b>上面那幾塊合起來的重心</b>，有沒有落在下面那塊積木的範圍裡？只要一層沒有就會倒。', rule4: '重量不同時，重心會<b>偏向比較重的那塊</b>。先找最重的那塊在哪裡，再一層一層看合起來的重心有沒有超出下面那塊。', rule5: '一塊一塊檢查：<b>它和它上面全部</b>合起來的重心，要落在它跟下面那塊碰到的範圍裡。找到最危險的那條邊，把它當蹺蹺板的支點，算兩邊的重量 × 格數。' },
         { id: 'link', name: '紅點畫什麼', tag: '連桿', rule: '先看紅點被什麼限制住：離一個軸<b>永遠一樣遠</b>，就是圓或弧線；<b>卡在軌道裡</b>就是直線；兩種都不是，多半是扁圈。', rule4: '抓幾個位置來想：把手在<b>最上、最下、最左、最右</b>的時候，紅點各在哪裡？小圓在大圓裡滾的話，想想邊上的點和正中心的點差在哪。' },
-        { id: 'brace', name: '鐵架補斜撐', tag: '動手', hand: true, rule: '三角形不會變形，四邊形會。點格子補斜撐，讓<b>每一橫排、每一直排</b>都能靠斜撐一個接一個連起來，不要浪費在已經連好的地方。' },
+        { id: 'brace', name: '鐵架補斜撐', tag: '動手', hand: true, rule: '三角形不會變形，四邊形會。點格子補斜撐，讓<b>每一橫排、每一直排</b>都能靠斜撐一個接一個連起來，不要浪費在已經連好的地方。', rule5: '點一下綁＼，再點一下換成／，再點拿掉。一條繩子只擋得住一個方向，所以<b>每一橫排、每一直排都要同時有＼和／</b>，而且不能分成互不相干的兩群。' },
         { id: 'water', name: '哪杯先滿', tag: '水管', rule: '水漲到<b>最低的洞</b>就會流走，不會再往上漲。如果那個洞的水管被紅色塞子塞住，才會繼續漲到下一個洞。' },
-        { id: 'planet', name: '行星齒輪', tag: '齒輪', fresh: true, rule: '假裝自己<b>站在三角架上</b>看，就變回普通齒輪：太陽轉一圈，外圈往反方向轉「太陽齒數 ÷ 外圈齒數」圈。最後再把架子自己轉的圈數加回去。' },
-        { id: 'combo', name: '大機關', tag: '綜合', fresh: true, rule: '先從紅色一個一個傳，<b>齒輪咬合和交叉皮帶會換方向</b>，直的皮帶不會。再看繩子掛哪邊：順時針轉時，左邊的繩子往上、右邊的往下。' },
-        { id: 'mobile', name: '吊飾平衡', tag: '槓桿', fresh: true, rule: '每根桿子左右的<b>重量 × 格數</b>一樣。從知道重量的箱子開始，算出旁邊那箱，加起來就是整串的重量，再往上一根算。' },
-        { id: 'truss', name: '拉還是壓', tag: '結構', fresh: true, rule: '想像把那根<b>剪斷</b>，架子會怎麼垮？兩端越分越開，就是原本在<b>拉住</b>；越靠越近，就是原本在<b>撐住</b>；完全不動，就是沒出力。' },
+        { id: 'planet', name: '行星齒輪', tag: '齒輪', rule: '假裝自己<b>站在三角架上</b>看，就變回普通齒輪：太陽轉一圈，外圈往反方向轉「太陽齒數 ÷ 外圈齒數」圈。最後再把架子自己轉的圈數加回去。' },
+        { id: 'combo', name: '大機關', tag: '綜合', rule: '先從紅色一個一個傳，<b>齒輪咬合和交叉皮帶會換方向</b>，直的皮帶不會。再看繩子掛哪邊：順時針轉時，左邊的繩子往上、右邊的往下。' },
+        { id: 'mobile', name: '吊飾平衡', tag: '槓桿', rule: '每根桿子左右的<b>重量 × 格數</b>一樣。從知道重量的箱子開始，算出旁邊那箱，加起來就是整串的重量，再往上一根算。' },
+        { id: 'truss', name: '拉還是壓', tag: '結構', rule: '想像把那根<b>剪斷</b>，架子會怎麼垮？兩端越分越開，就是原本在<b>拉住</b>；越靠越近，就是原本在<b>撐住</b>；完全不動，就是沒出力。', rule5: '想「力 × 距離」：重物離得越遠，上下兩排越用力，吊車看<b>靠牆</b>、橋看<b>中間</b>。斜的桿子要撐上下的力，重物多的那一側比較辛苦。' },
+        { id: 'force', name: '出多少力', tag: '結構', fresh: true, rule: '在那一格<b>切一刀</b>，只看其中一邊。斜的：那一邊上下差多少，全靠它撐，再 × 5 ÷ 高。平的：拿另外兩根交叉的點當支點，<b>力 × 距離 ÷ 高</b>。' },
+        { id: 'spare', name: '哪根多餘', tag: '結構', fresh: true, rule: '沒釘住的接點，每個要<b>2 根</b>才站得穩。從只接 2 根的接點開始，把它連同那 2 根一起<b>遮起來</b>，一直遮到不能再遮，剩下的那塊就是綁太緊的地方。' },
+        { id: 'bend', name: '樑怎麼彎', tag: '結構', fresh: true, rule: '支點像翹翹板：這邊往下壓，過了支點的<b>另一邊就往上翹</b>。問哪裡斷的話，算每個點旁邊的<b>力 × 格數</b>，最大的先斷；圓圈能轉，永遠是 0。' },
+        { id: 'bridge', name: '自己搭橋', tag: '動手', fresh: true, hand: true, rule: '點兩個相鄰的點就接一根，再點一次拿掉。<b>一個接點配 2 根</b>，多搭三角形就不會晃；架子<b>搭得越高</b>，每根出的力越小。可以試 3 次。' },
     ];
-    const byId = Object.fromEntries(GAMES.map(g => [g.id, g])), LEVELS = [1, 1, 2, 2, 3], BOSSES = [4, 4, 4, 4, 4], LV = ['', '簡單', '普通', '困難', '魔王'];
+    const byId = Object.fromEntries(GAMES.map(g => [g.id, g])), LEVELS = [1, 1, 2, 2, 3], LV = ['', '簡單', '普通', '困難', '魔王', '地獄'];
+    const HELLS = ['force', 'spare', 'bend', 'bridge', 'truss', 'stack', 'brace'];      // 地獄只有結構題
+    // 三種模式：ids 有哪些遊戲、lv 一輪 5 題的難度、stars／best 存在哪、juice 一輪幾瓶、more 測驗幾瓶、gift 測驗的禮物
+    const MODES = {
+        easy: { ids: GAMES.map(g => g.id), lv: LEVELS, stars: 'stars', best: 'mix', quiz: '綜合測驗', desc: '隨機 12 種各一題', icon: '⭐', cup: '🏆', juice: 1, more: 2, gift: 'gear' },
+        boss: { ids: GAMES.map(g => g.id), lv: [4, 4, 4, 4, 4], stars: 'boss', best: 'bossMix', name: '魔王', quiz: '魔王測驗', desc: '隨機 12 種各一題', icon: '🔥', cup: '👑', juice: 2, more: 4, gift: 'crown' },
+        hell: { ids: HELLS, lv: [5, 5, 5, 5, 5], stars: 'hell', best: 'hellMix', name: '地獄', quiz: '地獄測驗', desc: '12 題結構題', icon: '💀', cup: '🏗️', juice: 3, more: 6, gift: 'tower' },
+    };
 
     const $ = id => document.getElementById(id), STORE = 'jfk-mech-v1';
     let store = {}; try { store = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { store = {}; }
     if (typeof store !== 'object' || Array.isArray(store)) store = {};
-    if (!store.stars || typeof store.stars !== 'object') store.stars = {};      // stars 每個遊戲最多幾顆星、rounds 玩完幾輪、mix 綜合測驗最高分
-    if (!store.boss || typeof store.boss !== 'object') store.boss = {};      // boss 魔王的星星、bossMix 魔王測驗最高分、mode 選單停在哪一邊
+    for (const k of ['stars', 'boss', 'hell']) if (!store[k] || typeof store[k] !== 'object') store[k] = {};      // stars 每個遊戲最多幾顆星、rounds 玩完幾輪、mix 綜合測驗最高分
+    // boss、hell 是魔王和地獄的星星，bossMix、hellMix 是測驗最高分，mode 選單停在哪一邊
+    if (!Object.keys(MODES).includes(store.mode)) store.mode = 'easy';
     const save = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* 存不了照樣能玩 */ } };
-    const starsOf = (id, boss) => Math.max(0, Math.min(3, Math.floor((boss ? store.boss : store.stars)[id]) || 0)), starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+    const starsOf = (id, mode = 'easy') => Math.max(0, Math.min(3, Math.floor(store[MODES[mode].stars][id]) || 0)), starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
     // R：這一輪（list 每題的 [遊戲, 難度]、res 每題對錯）；Q：現在這一題；st：這一題的狀態
     let R = null, Q = null, st = null, g = null, t0 = null, raf = 0, seen = [];
     const calm = matchMedia('(prefers-reduced-motion: reduce)'), scene = $('scene'), LOOPS = ['gear', 'belt', 'link', 'relay', 'build'];
-    const DUR = { combo: 2.6, mobile: 5, truss: 9, lever: 4, pulley: 2, press: 3.5, stack: 2.6, brace: 9 };
-    const durOf = () => LOOPS.includes(g.id) ? 1e9 : Q.dur ? Q.dur : g.id === 'water' ? Q.path.length * 0.75 + 0.5 : DUR[g.id];
+    const DUR = { combo: 2.6, mobile: 5, truss: 9, force: 5, spare: 9.4, bend: 4, bridge: 7, lever: 4, pulley: 2, press: 3.5, stack: 2.6, brace: 9 };
+    const durOf = () => LOOPS.includes(g.id) ? 1e9 : Q.dur ? Q.dur : Q.tree ? 3.4 : g.id === 'water' ? Q.path.length * 0.75 + 0.5 : DUR[g.id];
     function paint(T) { const a = document.activeElement, k = a && a.dataset && scene.contains(a) ? a.dataset.tap : null; scene.innerHTML = DRAW[g.id](Q, T, st); if (k !== null) { const e = scene.querySelector(`[data-tap="${k}"]`); if (e) e.focus({ preventScroll: true }); } }
     function play() {
         cancelAnimationFrame(raf); t0 = performance.now();
-        if (calm.matches) { t0 = null; return paint(g.id === 'link' ? 3.4 : g.id === 'relay' ? 1.3 : g.id === 'brace' ? 0.5 : g.id === 'truss' ? 0.8 : LOOPS.includes(g.id) ? 0.2 : durOf()); }      // 減少動態效果：直接畫結果
+        if (calm.matches) { t0 = null; return paint(g.id === 'link' ? 3.4 : g.id === 'relay' ? 1.3 : g.id === 'brace' ? 0.5 : ['truss', 'force', 'bridge'].includes(g.id) ? 0.8 : g.id === 'stack' && Q.tree ? 1 : g.id === 'spare' ? 9.4 : LOOPS.includes(g.id) ? 0.2 : durOf()); }      // 減少動態效果：直接畫結果
         const tick = now => { const T = Math.max(0, (now - t0) / 1000), d = durOf(); paint(Math.min(T, d)); if (T < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
     }
     const still = () => { cancelAnimationFrame(raf); paint(null); };
 
     const THUMB = ['<circle cx="20" cy="13" r="10"/>', '<path d="M4 13H36"/>', '<path d="M6 20A19 19 0 0 1 34 20"/>', '<ellipse cx="20" cy="13" rx="16" ry="7"/>'];
     function curveIcon(P) { const x = P.map(p => p[0]), y = P.map(p => p[1]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y), k = Math.min(56 / (x1 - x0), 38 / (y1 - y0)); return `<svg viewBox="0 0 64 44" class="curve" aria-hidden="true"><path d="M${P.map(p => f1(32 + (p[0] - (x0 + x1) / 2) * k) + ' ' + f1(22 + (p[1] - (y0 + y1) / 2) * k)).join('L')}Z"/></svg>`; }
+    function beamIcon(y, q) { const X = x => 4 + x / BL * 56; return `<svg viewBox="0 0 64 44" class="curve beamc" aria-hidden="true">${q.wall.map(x => `<path class="wl" d="M${x ? 62 : 2} 8V36"/>`).join('')}${q.sup.map(x => `<path class="su" d="M${f1(X(x))} 23l-4 7h8Z"/>`).join('')}<path d="M${y.map((v, i) => f1(X(i / BN)) + ' ' + f1(22 + v * 16)).join('L')}"/></svg>`; }
     function controls() {
         const c = $('ctl'); c.style.setProperty('--n', g.hand ? 3 : Q.only ? 1 : Q.opts.length);
         c.className = 'ctl' + (g.hand ? ' hand' : Q.only ? '' : ' n' + Q.opts.length);
-        c.innerHTML = g.hand ? HAND[g.id].ctl(Q, st) : Q.only ? `<p class="tip">${Q.tip || '直接點上面的杯子'}</p>` : Q.opts.map((o, i) => `<button class="btn opt${st.done ? i === Q.ans ? ' ok' : i === st.pick ? ' no' : '' : ''}" data-opt="${i}"${Q.curves ? ` aria-label="${o}"` : ''}${st.done ? ' disabled' : ''}>${Q.curves ? curveIcon(Q.curves[i]) : Q.shape ? `<svg viewBox="0 0 40 26" aria-hidden="true">${THUMB[i]}</svg>` : ''}${Q.curves ? '' : o}</button>`).join('');
+        c.innerHTML = g.hand ? HAND[g.id].ctl(Q, st) : Q.only ? `<p class="tip">${Q.tip || '直接點上面的杯子'}</p>` : Q.opts.map((o, i) => `<button class="btn opt${st.done ? i === Q.ans ? ' ok' : i === st.pick ? ' no' : '' : ''}" data-opt="${i}"${Q.curves ? ` aria-label="${o}"` : ''}${st.done ? ' disabled' : ''}>${Q.curves ? Q.y ? beamIcon(Q.curves[i], Q) : curveIcon(Q.curves[i]) : Q.shape ? `<svg viewBox="0 0 40 26" aria-hidden="true">${THUMB[i]}</svg>` : ''}${Q.curves ? '' : o}</button>`).join('');
         $('next').disabled = !st.done; $('hint').textContent = st.done ? '再看一次' : g.hand && st.miss ? '看答案' : '提示';
     }
     const say = (t, cls = '') => { $('fb').className = 'fb ' + cls; $('fb').innerHTML = t; };      // 都是自己寫的句子，沒有使用者輸入
     function dots() { $('dots').innerHTML = R.list.map((_, i) => `<i class="${R.res[i] === true ? 'ok' : R.res[i] === false ? 'no' : i === R.i ? 'now' : ''}"></i>`).join(''); $('dots').setAttribute('aria-label', `第 ${R.i + 1} 題，共 ${R.list.length} 題，答對 ${R.res.filter(x => x).length} 題`); }
     function load() {
         const [id, lv] = R.list[R.i]; g = byId[id]; let key;
-        for (let k = 0; k < 30; k++) { Q = GEN[id](lv, Math.random); key = id + Q.ask + (Q.ans ?? JSON.stringify(Q.put || Q.pegs || Q.given)) + (Q.kind || '') + (Q.pt || ''); if (!seen.includes(key)) break; }      // 最近出過的先不要
+        for (let k = 0; k < 30; k++) { Q = GEN[id](lv, Math.random); key = id + Q.ask + (Q.ans ?? JSON.stringify(Q.put || Q.pegs || Q.given)) + (Q.F || Q.y || '').slice(0, 6) + (Q.kind || '') + (Q.pt || ''); if (!seen.includes(key)) break; }      // 最近出過的先不要
         seen = [...seen, key].slice(-12); if (Q.turnMax || Q.turns && id === 'ratio') Q.dur = Math.max(2.5, Math.min(7, (Q.turnMax || Math.max(...Q.turns.map(Math.abs))) * 0.8));
         st = { ...(g.hand ? HAND[id].init(Q) : {}), done: false, miss: false, pick: -1 };
         $('gname').textContent = (R.mix ? '測驗・' : '') + g.name; $('glv').textContent = LV[lv]; $('ask').innerHTML = Q.ask; say('先自己想想看，想不到再按「提示」。', 'idle'); $('next').textContent = R.i === R.list.length - 1 ? '看成績' : '下一題'; dots(); controls(); still();
@@ -995,7 +1252,8 @@
     function choose(i) { if (!Q || st.done || g.hand || !(i in Q.opts)) return; st.pick = i; finishQ(i === Q.ans, Q.why); }
     function act(r) {      // 動手的題目：'run' 檢查、'move' 只是動了一下、其他是提醒的話
         if (r === 'run') {
-            const j = HAND[g.id].judge(Q, st); if (j.ok) return finishQ(!st.miss, j.say, st.miss ? '<b class="y">成功了！</b>' : '');
+            const j = HAND[g.id].judge(Q, st), left = (HAND[g.id].tries || 1) - (st.tried = (st.tried || 0) + 1); if (!j.ok && left > 0) { controls(); say(j.say + `（還可以試 ${left} 次）`, 'bad'); return play(); }
+            if (j.ok) return finishQ(!st.miss, j.say, st.miss ? '<b class="y">成功了！</b>' : '');
             st.miss = true; R.res[R.i] = false; dots(); controls(); say(j.say, 'bad'); return play();
         }
         if (r !== 'move') { say(r, 'bad'); return; }
@@ -1003,43 +1261,43 @@
     }
     function tap(k) { if (!Q || st.done) return; if (Q.tap) return choose(+k); if (g.hand) act(HAND[g.id].tap(Q, st, k)); }
     function next() { if (!st || !st.done) return; if (++R.i < R.list.length) return load(); R.i--; finish(); }
-    function start(id, boss = false) {
-        if (window.jfkResultHide) jfkResultHide(); const mix = id === 'mix';
-        R = { id, mix, boss, i: 0, res: [], list: mix ? shuffle(Math.random, GAMES.map(x => x.id)).slice(0, 12).map((x, i) => [x, boss ? 4 : i < 4 ? 1 : i < 9 ? 2 : 3]) : (boss ? BOSSES : LEVELS).map(l => [id, l]) };
+    function start(id, mode = 'easy') {
+        if (window.jfkResultHide) jfkResultHide(); const mix = id === 'mix', o = MODES[mode], deck = mix ? [...shuffle(Math.random, o.ids), ...shuffle(Math.random, o.ids)].slice(0, 12) : [];
+        R = { id, mix, mode, i: 0, res: [], list: mix ? deck.map((x, i) => [x, mode === 'easy' ? i < 4 ? 1 : i < 9 ? 2 : 3 : o.lv[0]]) : o.lv.map(l => [id, l]) };
         $('menu').hidden = true; $('play').hidden = false; scrollTo(0, 0); load();
     }
     function menu() { cancelAnimationFrame(raf); Q = R = null; if (window.jfkResultHide) jfkResultHide(); $('play').hidden = true; $('menu').hidden = false; cards(); }
     function finish() {
-        cancelAnimationFrame(raf); const n = R.res.filter(x => x).length, all = R.list.length, { id, boss } = R; let icon = '🔧', title, lines, rec = false; store.rounds = (Number(store.rounds) || 0) + 1;
+        cancelAnimationFrame(raf); const n = R.res.filter(x => x).length, all = R.list.length, { id, mode } = R, o = MODES[mode]; let icon = '🔧', title, lines, rec = false; store.rounds = (Number(store.rounds) || 0) + 1;
         if (R.mix) {
-            const key = boss ? 'bossMix' : 'mix', juice = boss ? 4 : 2; rec = n > (Number(store[key]) || 0); if (rec) store[key] = n; save(); icon = n >= 10 ? (boss ? '👑' : '🏆') : '⚙️'; title = `${boss ? '魔王測驗' : '綜合測驗'} ${n}／${all}`;
-            const miss = [...new Set(R.list.filter((_, i) => !R.res[i]).map(x => byId[x[0]].name))]; lines = [miss.length ? '再練練：' + miss.slice(0, 4).join('、') + (miss.length > 4 ? '…' : '') : '十二種機械全部答對！', n >= 9 ? `答對 9 題以上，送果汁龍 ${juice} 瓶蘋果汁` : `答對 9 題就有 ${juice} 瓶蘋果汁`];
-            if (window.jfkReward && n >= 9) jfkReward('mech', juice, n >= 10 ? { gift: boss ? 'crown' : 'gear' } : {});
+            rec = n > (Number(store[o.best]) || 0); if (rec) store[o.best] = n; save(); icon = n >= 10 ? o.cup : '⚙️'; title = `${o.quiz} ${n}／${all}`;
+            const miss = [...new Set(R.list.filter((_, i) => !R.res[i]).map(x => byId[x[0]].name))]; lines = [miss.length ? '再練練：' + miss.slice(0, 4).join('、') + (miss.length > 4 ? '…' : '') : '十二題全部答對！', n >= 9 ? `答對 9 題以上，送果汁龍 ${o.more} 瓶蘋果汁` : `答對 9 題就有 ${o.more} 瓶蘋果汁`];
+            if (window.jfkReward && n >= 9) jfkReward('mech', o.more, n >= 10 ? { gift: o.gift } : {});
         } else {
-            const s = n === 5 ? 3 : n === 4 ? 2 : n === 3 ? 1 : 0; rec = s > starsOf(id, boss); if (rec) (boss ? store.boss : store.stars)[id] = s; save(); icon = s ? (boss ? '🔥' : '⭐') : '🔧'; title = `${g.name}${boss ? '・魔王' : ''} ${n}／${all}　${starText(s)}`;
-            lines = [s === 3 ? (boss ? '魔王題全部一次答對，你是機械大師！' : '全部一次答對！可以去挑戰魔王了') : s ? '全部一次答對就有 3 顆星' : '答對 3 題就有星星，看一下解說再來一次']; if (window.jfkReward && s) jfkReward('mech', boss ? 2 : 1);
+            const s = n === 5 ? 3 : n === 4 ? 2 : n === 3 ? 1 : 0; rec = s > starsOf(id, mode); if (rec) store[o.stars][id] = s; save(); icon = s ? o.icon : '🔧'; title = `${g.name}${o.name ? '・' + o.name : ''} ${n}／${all}　${starText(s)}`;
+            lines = [s === 3 ? { easy: '全部一次答對！可以去挑戰魔王了', boss: HELLS.includes(id) ? '魔王題全部一次答對！上面還有地獄' : '魔王題全部一次答對，你是機械大師！', hell: '地獄題全部答對，可以去蓋房子了！' }[mode] : s ? '全部一次答對就有 3 顆星' : '答對 3 題就有星星，看一下解說再來一次']; if (window.jfkReward && s) jfkReward('mech', o.juice);
         }
         if (window.jfkPetCheer && n >= all * 0.8) jfkPetCheer('你好會看機械！');
         menu(); history.replaceState(null, '', location.pathname + location.search);
-        if (window.jfkResult) jfkResult({ icon, title, lines, record: rec, again: () => go(id, boss), againLabel: '再玩一輪' });
+        if (window.jfkResult) jfkResult({ icon, title, lines, record: rec, again: () => go(id, mode), againLabel: '再玩一輪' });
     }
 
     // ════ 選單：每張卡的小圖就是那個遊戲的一題 ════
     const sheets = {};
-    const sheet = boss => sheets[boss] = sheets[boss] || GAMES.map((x, i) => {
-        const r = seeded((boss ? 40 : 11) + i), q = GEN[x.id](boss ? 4 : x.id === 'build' || x.id === 'link' ? 2 : 1, r), s = { ...(x.hand ? HAND[x.id].init(q) : {}), done: true }; if (x.id === 'build' || x.id === 'brace') HAND[x.id].solve(q, s);
-        return `<button class="gcard" data-go="${x.id}"><svg viewBox="0 0 ${W} ${H}" class="sc" aria-hidden="true">${DRAW[x.id](q, null, s)}</svg><span class="gt"><b>${x.name}</b><span class="st" data-st="${x.id}"></span></span>${x.hand ? '<em>動手</em>' : x.fresh ? '<em>新</em>' : ''}</button>`;
+    const sheet = mode => sheets[mode] = sheets[mode] || MODES[mode].ids.map(id => byId[id]).map((x, i) => {
+        const r = seeded({ easy: 11, boss: 40, hell: 72 }[mode] + i), q = GEN[x.id](mode !== 'easy' ? MODES[mode].lv[0] : x.id === 'build' || x.id === 'link' ? 2 : 1, r), s = { ...(x.hand ? HAND[x.id].init(q) : {}), done: true }; if (['build', 'brace', 'bridge'].includes(x.id)) HAND[x.id].solve(q, s);
+        return `<button class="gcard" data-go="${x.id}"><svg viewBox="0 0 ${W} ${H}" class="sc" aria-hidden="true">${DRAW[x.id](q, null, s).replace(/ (data-tap|tabindex|role|aria-label)="[^"]*"/g, '')}</svg><span class="gt"><b>${x.name}</b><span class="st" data-st="${x.id}"></span></span>${x.hand ? '<em>動手</em>' : x.fresh ? '<em>新</em>' : ''}</button>`;
     }).join('');
     function cards() {
-        const boss = store.mode === 'boss'; $('grid').innerHTML = sheet(boss); document.querySelectorAll('[data-mode]').forEach(b => { const on = (b.dataset.mode === 'boss') === boss; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-        let sum = 0; GAMES.forEach(x => { const n = starsOf(x.id, boss), e = document.querySelector(`[data-st="${x.id}"]`); sum += n; e.textContent = starText(n); e.setAttribute('aria-label', n + ' 顆星'); });
-        const best = Number(boss ? store.bossMix : store.mix) || 0; $('sum').textContent = `${sum}／${GAMES.length * 3}`; $('mixname').textContent = boss ? '魔王測驗：隨機 12 種各一題' : '綜合測驗：隨機 12 種各一題'; $('mixbest').textContent = best ? `最高 ${best}／12` : '還沒玩過';
+        const mode = store.mode, o = MODES[mode]; $('grid').innerHTML = sheet(mode); document.querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        let sum = 0; o.ids.forEach(id => { const n = starsOf(id, mode), e = document.querySelector(`[data-st="${id}"]`); sum += n; e.textContent = starText(n); e.setAttribute('aria-label', n + ' 顆星'); });
+        const best = Number(store[o.best]) || 0; $('sum').textContent = `${sum}／${o.ids.length * 3}`; $('mixname').textContent = `${o.quiz}：${o.desc}`; $('mixbest').textContent = best ? `最高 ${best}／12` : '還沒玩過';
     }
     $('rules').innerHTML = GAMES.map(x => `<li><b>${x.name}</b>：${x.rule}</li>`).join('');
 
-    // 網址：#gear 是一般、#gear-boss 是魔王、#mix 和 #mix-boss 是測驗
-    function go(id, boss = store.mode === 'boss') { const h = id + (boss ? '-boss' : ''); if (location.hash === '#' + h) start(id, boss); else location.hash = h; }
-    function route() { const [id, b] = location.hash.slice(1).split('-'); if (byId[id] || id === 'mix') start(id, b === 'boss'); else menu(); }
+    // 網址：#gear 是一般、#gear-boss 是魔王、#brace-hell 是地獄；#mix、#mix-boss、#mix-hell 是測驗
+    function go(id, mode = store.mode) { const h = id + (mode === 'easy' ? '' : '-' + mode); if (location.hash === '#' + h) start(id, mode); else location.hash = h; }
+    function route() { const [id, m] = location.hash.slice(1).split('-'), mode = Object.keys(MODES).includes(m) ? m : 'easy'; if (MODES[mode].ids.includes(id) || id === 'mix') start(id, mode); else menu(); }
     addEventListener('hashchange', route);
     document.addEventListener('click', e => {
         const b = e.target.closest('[data-go], [data-opt], [data-do], [data-size], [data-mode]'); if (!b || b.disabled) return; const d = b.dataset;
@@ -1060,7 +1318,7 @@
         if (/^[1-9]$/.test(e.key) && !Q.only) choose(e.key - 1); else if (e.key === 'Enter' && st.done && !e.target.closest('button, a')) next();
     });
     $('next').onclick = next; $('quit').onclick = () => { history.replaceState(null, '', location.pathname + location.search); menu(); scrollTo(0, 0); };
-    $('hint').onclick = () => { if (st.done) return play(); if (g.hand && st.miss) { HAND[g.id].solve(Q, st); return finishQ(false, HAND[g.id].judge(Q, st).say, '<b>答案是這樣。</b>'); } say('<b>提示：</b>' + (R.list[R.i][1] === 4 && g.rule4 || g.rule), 'idle'); };
+    $('hint').onclick = () => { if (st.done) return play(); if (g.hand && st.miss) { HAND[g.id].solve(Q, st); return finishQ(false, HAND[g.id].judge(Q, st).say, '<b>答案是這樣。</b>'); } say('<b>提示：</b>' + (g['rule' + R.list[R.i][1]] || g.rule), 'idle'); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden && t0 !== null && st && st.done && R) play(); });
     route();
     </script>
